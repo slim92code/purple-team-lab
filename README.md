@@ -145,8 +145,9 @@ condition the 24-hour benign window did not contain — a Sysmon restart, a four
 real internet egress — so the baseline that measured "zero false positives across 78,495 reads"
 measured that correctly and still supports a narrower claim than it was read as making.
 
-**One finding recurs across the hardening work and is worth stating on its own.** Six times, in six
-different products, a control reported success and held no state: a Splunk rule correct on disk and
+**One finding recurs across the hardening work and is worth stating on its own.** Repeatedly, across
+different products (the [matrix](v4/coverage-matrix.md) enumerates the instances), a control
+reported success and held no state: a Splunk rule correct on disk and
 stale in memory until reloaded; a domain-wide Kerberos setting that turns out to be a *preference*
 the KDC overrides on request; `Add-MpPreference` storing ASR rules nowhere and returning no error;
 three Windows services that cannot be configured even by an administrator; and a firewall log

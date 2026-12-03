@@ -323,7 +323,9 @@ Rule 10 was added after the v3 run. Rule 2 keys on RC4, which is the canonical
 Kerberoasting signal, and here it has never had an event to match: 30 days of `4769` traffic
 is 1,649 tickets, every one of them `0x12` (AES-256), zero RC4. Rule 10 keys on the SPN
 owner instead of the encryption type, which is what survives a domain on AES. It is noisier
-and ships unscheduled in the Splunk pack until a per-environment SPN allowlist exists.
+and ~~ships unscheduled in the Splunk pack until a per-environment SPN allowlist exists~~ **is
+scheduled on the instance (`enableSched = 1`), turned on once the SPN allowlist was in place —
+corrected 3 Dec 2026**.
 
 Rule 2 is kept rather than deleted, and not only as a reference for older domains. RC4 is
 ~~not blocked~~ **no longer obtainable** on `MARVEL.LOCAL` — but only since 10 Nov 2026 and only by
@@ -340,7 +342,8 @@ Pass-the-Ticket step of the v3 run obtained a `4768` TGT for it at `0x17`.
 > [the v4 matrix](../v4/coverage-matrix.md). The roast came
 back AES because `GetUserSPNs` requested no specific etype and the KDC issued the strongest
 one both sides shared. Rule 2 therefore still covers the explicit downgrade, which this
-domain would honour; what it cannot see is the default-etype roast, which is what a current
+domain ~~would honour~~ **honoured until 10 Nov 2026** (lever 4 now makes the KDC refuse RC4 — see
+the matrix); what it cannot see is the default-etype roast, which is what a current
 toolchain produces. The two rules cover different halves of the same technique, so it is
 worth knowing which half your environment exposes before trusting either alone.
 
