@@ -33,9 +33,10 @@ no mark for that will score every effective control as a coverage loss.
 gap in the run. Collapsing them would let an unrun phase read as a working detection.
 
 **How a verdict is obtained.** By re-running the shipped search verbatim over a window that
-contains the attack — not by reading triggered-alert history. Two of the fifteen attack-facing
-searches ship with `enableSched = 0` and never run on a schedule at all, so for those an absent
-alert carries no information. Where the search as run differs from `savedsearches.conf` in any
+contains the attack — not by reading triggered-alert history. ~~Two~~ **Three** of the fifteen
+attack-facing searches ship with `enableSched = 0` and never run on a schedule at all (`#12` Verify
+Account Lockout, `#13` RC4 Anomaly, `#15` Large Outbound Transfer — corrected 3 Dec 2026), so for
+those an absent alert carries no information. Where the search as run differs from `savedsearches.conf` in any
 way, the difference is stated in the cell.
 
 That rule is strict on purpose, because a near-miss version of a search answers a different
