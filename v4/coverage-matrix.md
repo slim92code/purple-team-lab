@@ -2902,6 +2902,45 @@ calibration candidate for step 8, not an attack from this run.
 | `#6` Spray Success | ✓ fires | ✓ fires | M |
 | `#4776` NTLM Path | n/a (repo-only) | no spray fallback; 1 background NTLM success surfaced | M |
 
+### Phase 2c — lockout, `#12`: ✓ fires, output still unusable — parity
+
+`kerbrute bruteuser` against `tstark` from `.133`, 00:52:26–27. The account locked. Two counts of the
+same event disagree, and the disagreement is the finding:
+
+| source | what it reports |
+| ------ | --------------- |
+| kerbrute (attacker) | "Tested 4 logins", safe-mode abort — reads as locked after ~2 attempts |
+| DC Security log (authoritative) | **7** `4771` for `tstark`: **5 × `0x18`**, then **2 × `0x12`** |
+
+The DC log is authoritative: five bad-password failures (`0x18`) tripped the lockout, two further
+requests returned `KDC_ERR_CLIENT_REVOKED` (`0x12`). So the threshold is **5**. kerbrute under-counted
+its own traffic — safe-mode aborts *its* accounting on the first revoked response, but packets already
+sent were processed and logged. (This corrects an in-run guess of a "~2–3" threshold read off kerbrute;
+the defender's log says 5.) The spray lists also differ between columns: the before-run sprayed `tstark`
+too, so its badPwdCount was already non-zero before `bruteuser`; this run did not spray it, so the five
+`0x18` are a clean read of the threshold.
+
+`4740` fired once at `00:52:27` (real `_time` — parity with phase 2's clock). Scoring `#12`:
+
+| query | result |
+| ----- | ------ |
+| `#12` as shipped — `table Target_User_Name Caller_Computer_Name` | one row, **both columns blank** |
+| correct field — `Account_Locked_Out_Name` | **`tstark`**; `Caller_Computer_Name` still blank; `Account_Name` multivalue `HYDRA-DC$`+`tstark` |
+
+Same defect as the before column, re-confirmed: `#12` fires and tables two empty columns. The locked
+principal lives in `Account_Locked_Out_Name` (the Splunk Add-on's field), and `4740` **cannot attribute
+the lockout to a source** — the spray came from `.133` and the event does not say so. The usable lockout
+alert remains Wazuh `60115`, as the before column documents. One minor difference: the before-run logged
+**two** `4740` for one lockout, this run logged **one** — it does not change the verdict.
+
+The rule name still says "(post FGPP)" and its description "absent pre-hardening." This run re-confirms
+that premise is false — lockout was in force before and after, so the before/after is parity, not a
+hardening gain. That text is a step-8 description fix (logic frozen).
+
+| Cell | Before | After (step 7) | Mark |
+| ---- | ------ | -------------- | ---- |
+| `#12` Verify Account Lockout | ✓ fires, output unusable | ✓ fires, output unusable (one `4740`, `tstark` in `Account_Locked_Out_Name`) | M |
+
 ## Still owed to this matrix
 
 **New, from bundles 4a and 4b — a rule on the NTLM path, in both directions.** Lever 4 prevents RC4
