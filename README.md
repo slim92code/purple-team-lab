@@ -11,7 +11,8 @@ Detection-as-code lives at the repo root. Each lab iteration has its own folder.
 
 Status: [v2](v2/) complete, [v3](v3/) complete, [v4](v4/) in progress — its
 [predictions are on record](v4/README.md), the pre-hardening baseline and the un-hardened
-kill-chain run are both measured, the hardening run itself is not done yet.
+kill-chain run are both measured, all five hardening bundles are applied and measured per-bundle,
+and the after-run is in progress.
 
 Built and measured by me, written with AI assistance. Details in [Notes](#notes).
 
@@ -36,7 +37,7 @@ measured.
 | ------- | --------------- | ------ |
 | [v2](v2/) | Sysmon + Splunk SIEM | Complete. [Playbooks and screenshots](v2/README.md) |
 | [v3](v3/) | + Zeek/Suricata NDR, Wazuh EDR | Complete. [Summary](v3/README.md), [technical report, 32 pp. (EN)](v3/Purple_Team_Report_v3_EN.pdf) |
-| [v4](v4/) | v3 stack on a hardened, CIS-aligned baseline | In progress. [Plan and measurements](v4/README.md) — baseline and before-run measured, hardening run pending |
+| [v4](v4/) | v3 stack on a hardened, CIS-aligned baseline | In progress. [Plan and measurements](v4/README.md) — baseline and before-run measured, all five hardening bundles applied and measured, after-run in progress |
 
 ### v2 — baseline
 

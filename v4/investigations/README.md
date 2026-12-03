@@ -20,8 +20,10 @@ reasoning over it.
 | [CASE-08 — the alerts give the ends of the chain and not the links](CASE-08-the-middle-of-the-chain-is-unalerted.md) | 6, 7 | Three true positives, no alerts. The estate detects acquisition and egress, not movement. |
 | [CASE-09 — a catch-up alert for a three-day-old attack suppressed a live one](CASE-09-a-stale-alert-suppressed-a-live-one.md) | 2a | Two false alerts, one missed real one. No rule defect — a scheduler behaviour colliding with a throttle. |
 
-Every cell in the before-run column with a finding now has a case file. What remains of step 5 is
-the hunts and the incident report.
+Every cell in the before-run column with a finding now has a case file. ~~What remains of step 5 is
+the hunts and the incident report.~~ **Step 5 is complete (updated 3 Dec 2026):** the
+[two hunts](../hunts/) and the [incident report](../incident-report.md) were written 7 Nov; CASE-09
+was added 9 Nov, so this index lists nine case files, not eight.
 
 ## A convention worth stating once
 
