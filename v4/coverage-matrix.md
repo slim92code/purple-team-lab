@@ -2847,14 +2847,60 @@ caught every request the SIEM missed:
 Before = after: nothing in five bundles targets recon, and the DC still does not write `4768` `0x6`
 for a no-preauth AS-REQ.
 
-**Background noted, not contamination.** The same window shows `.138 → .135`, 5 AS-REQs, one unknown
-principal, at `00:33` — three minutes before the recon and from SPIDERMAN, not the attacker. It does
-not touch `#11` (different source) and looks like a host resolving a stale principal; flagged in case
-it recurs.
+**Background noted, not contamination — cause since confirmed.** The same window shows `.138 → .135`,
+5 AS-REQs, one unknown principal, at `00:33` — three minutes before the recon. The source is SPIDERMAN,
+and the operator confirms it was their own: a failed attempt to open an elevated PowerShell on SPIDERMAN
+under a DC account (the `hydra-dc` login), which is why an unknown principal appears. It is operator
+activity, not the attacker and not a lab artifact, and it does not touch `#11` (different source).
 
 | Cell | Before | After (step 7) | Mark |
 | ---- | ------ | -------------- | ---- |
 | `#11` Kerbrute Enum | ✗ silent, structural | ✗ silent, structural — demonstrated | M |
+
+### Phase 2 — spray, `#6`: ✓ fires · `#5`: ✗ silent (below threshold) · `#4776`: no fallback
+
+`kerbrute passwordspray` from `.133`, 00:40:59–00:41:00, the 7-name list, one password (`Password1`).
+One valid: **`fcastle:Password1`** — parity. **No `0xE`** anywhere in the result, so the spray stayed on
+AES Kerberos and did not downgrade to NTLM.
+
+Windows `4768`/`4771` from `.133` (landed `00:41:01`, real `_time` — this is what confirms the Windows
+clock for the run):
+
+| EventCode | code | Account | count |
+| --------- | ---- | ------- | ----- |
+| `4768` | `0x0` | `fcastle` | 2 |
+| `4771` | `0x18` | `Administrator` | 2 |
+| `4771` | `0x18` | `SQLService` | 2 |
+| `4771` | `0x18` | `pparker` | 2 |
+
+**Population control.** Seven names sprayed; the three *existing* accounts with the wrong password wrote
+`4771` `0x18` (Administrator, SQLService, pparker), the one with the right password wrote `4768` `0x0`
+(fcastle), and the non-existent names (frankcastle, peterparker) and the disabled Guest produced nothing
+in-window. Measured failure population: exactly 3 distinct accounts from one source.
+
+`#6` Spray Success — its transaction groups by source IP and needs both a `4768` `0x0` and a `4771` in
+the same 10-minute window with `eventcount>5`. The `.133` transaction holds 8 events (six `4771`, two
+`4768` `0x0`), both codes present → **fires**. Parity with before.
+
+`#5` Password Spray — counts distinct `4771` (`0x18`/`0xE`) accounts per 5-minute bucket per source,
+threshold `≥5`. Measured 3 `< 5` → **silent**, and not because the rule is broken: the spray list is
+smaller than the threshold. Same imprecision noted before — the threshold is uncalibrated against a
+realistic small spray. Parity.
+
+`#4776` NTLM path (repo-only, run by hand) — the window holds exactly one `4776`: `Administrator` `0x0`.
+Because `administrator` is a watched account, the rule as written **would return this row** (its filter
+keeps a watched-account NTLM success). But it is a single background NTLM success, not spray traffic:
+kerbrute speaks Kerberos, and the spray's own auth is the Kerberos `4768`/`4771` above with no `0xE`.
+Two separate facts, both kept: **(a)** the spray did **not** fall back to NTLM — AES-only (lever 4) did
+not erase its Kerberos evidence, so `#5`/`#6`/`#13` keep their population; **(b)** there is one
+background NTLM-as-`Administrator` success in the environment that this rule would surface — a
+calibration candidate for step 8, not an attack from this run.
+
+| Cell | Before | After (step 7) | Mark |
+| ---- | ------ | -------------- | ---- |
+| `#5` Password Spray | ✗ silent, below threshold | ✗ silent, below threshold (3 `< 5`) | M |
+| `#6` Spray Success | ✓ fires | ✓ fires | M |
+| `#4776` NTLM Path | n/a (repo-only) | no spray fallback; 1 background NTLM success surfaced | M |
 
 ## Still owed to this matrix
 
