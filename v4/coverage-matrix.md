@@ -2820,6 +2820,42 @@ measurement half is fixed in advance, per phase: the rule's SPL over the run's w
 population control that proves the events the rule reads exist in that window. **Every cell gets
 both**, because this column has already produced three zeros that meant three different things.
 
+## After-run (step 7), measured 4 Dec 2026 — the fresh full re-run
+
+Built only from live outputs of this run, cell by cell. The earlier 13 Nov partial was reconstructed
+from memory and reverted; nothing here is carried from it. Pre-flight confirmed the estate still hard
+and clean after the gap: AES lever 4 `= 24`, firewall `Block`, `RunAsPPL = 1` on THEPUNISHER and
+absent on SPIDERMAN, no `\Updater` task and no leftover binaries on either workstation, all five
+sources flowing, Kali on `.133`. The three rules added 10 Nov remain repo-only (not on the instance),
+so their cells are measured by running their SPL by hand. Attacker is `192.168.182.133`.
+
+**Clock:** Zeek `_time` lands at real time (the recon landed at `00:36:44`, matching the Kali clock);
+the Windows `_time` behaviour is confirmed on phase 2, where Kerberos failures actually appear.
+
+### Phase 1 — recon, `#11`: ✗ silent, structural — demonstrated
+
+`kerbrute userenum` from `.133`, 00:36:44, 59 usernames, **1 valid (`administrator`)** — parity. Ran
+under AES-only with **no `0xE`**: contingency 2 does not trigger for recon.
+
+Windows: **no `4768`, no `4771`, no `0x6`** from `.133`. Silent, and the zero is demonstrated — Zeek
+caught every request the SIEM missed:
+
+| orig | resp | AS-REQs | distinct clients | DC response |
+| ---- | ---- | ------- | ---------------- | ----------- |
+| `192.168.182.133` | `.135` | 59 | 59 | `KDC_ERR_C_PRINCIPAL_UNKNOWN` (fakes) + `KDC_ERR_PREAUTH_REQUIRED` (`administrator`) |
+
+Before = after: nothing in five bundles targets recon, and the DC still does not write `4768` `0x6`
+for a no-preauth AS-REQ.
+
+**Background noted, not contamination.** The same window shows `.138 → .135`, 5 AS-REQs, one unknown
+principal, at `00:33` — three minutes before the recon and from SPIDERMAN, not the attacker. It does
+not touch `#11` (different source) and looks like a host resolving a stale principal; flagged in case
+it recurs.
+
+| Cell | Before | After (step 7) | Mark |
+| ---- | ------ | -------------- | ---- |
+| `#11` Kerbrute Enum | ✗ silent, structural | ✗ silent, structural — demonstrated | M |
+
 ## Still owed to this matrix
 
 **New, from bundles 4a and 4b — a rule on the NTLM path, in both directions.** Lever 4 prevents RC4
