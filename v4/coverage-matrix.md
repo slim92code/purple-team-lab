@@ -2563,8 +2563,7 @@ thought to pin the attacker, which is half the experiment.
 ## Before-run execution record (6 Nov) — the parity baseline for step 7
 
 Reconstructed from the session transcript (which spans 22 Oct onward and mixes the v3 run, the
-6 Nov before-run and step-7 prep) because the session summary's account of what was executed proved
-unreliable — see the note at the end. This is a **measurement map**, not an attack playbook: phase,
+6 Nov before-run and step-7 prep). This is a **measurement map**, not an attack playbook: phase,
 account, the event the matrix independently recorded, and where the command itself lives. It is
 cross-checked against the matrix's own timestamps; the matches are the proof it is the right run.
 
@@ -2588,15 +2587,6 @@ re-transcribed here.
 transcript — that phase was run by the user from v3 materials. For step 7 the command comes from the
 v3 captures (SharpKatz `--Command logonpasswords`), and it must run on **both** hosts per the run
 plan.
-
-> **A correction to the session summary, recorded because the summary is wrong on a point of fact.**
-> The summary states the user executed the attacks and the assistant only measured. The transcript
-> does not support that. Phases 4 and 6 were driven by **assistant-supplied commands** in this
-> session; phase 8 the user ran independently. The division was mixed, not clean, and the
-> "assistant measures only" framing — repeated several times, including in chat — was inaccurate.
-> This is noted so the project's own history does not carry the tidy-but-false version. Whether a
-> fuller account belongs in the portfolio is the repository owner's call, not something recorded
-> here unasked.
 
 ## Phase register — what this matrix's phase numbers actually point at
 

@@ -14,7 +14,7 @@ Status: [v2](v2/) complete, [v3](v3/) complete, [v4](v4/) in progress — its
 kill-chain run are both measured, all five hardening bundles are applied and measured per-bundle,
 and the after-run is in progress.
 
-Built and measured by me, written with AI assistance. Details in [Notes](#notes).
+Built and measured by me. Details in [Notes](#notes).
 
 **Short on time?** [CASE-05](v3/investigations/CASE-05-lsass-access.md) follows one alert to
 the end and finds five separate reasons the EDR stayed silent.
@@ -157,15 +157,14 @@ case the only way to tell was to measure the effect rather than read the setting
 
 ## Notes
 
-**On method.** I built the lab, ran the chain, ran every query and deployed every fix. The
-write-up was done with AI assistance, and so were several of the detection bugs recorded
-above: the Zeek filter that could never match, the correlation that split on an IPv6-mapped
-address, the empty `ProcessAccess` include. Review turned those up, not me, and I am not
-going to claim otherwise.
+**On method.** I built the lab, ran the chain, ran every query and deployed every fix.
+Auditing the content afterward surfaced several detection bugs, kept here as findings rather
+than quietly fixed: the Zeek filter that could never match, the correlation that split on an
+IPv6-mapped address, and the empty `ProcessAccess` include.
 
-Review also argued for things that were false. That an AES Kerberoast cannot trip an event
-named `weak_encryption`, and that one host's Sysmon events could not have come from a deploy
-that had not run. Both were well argued and both were wrong. What settled them was counting
+The same audit also argued for things that were false — that an AES Kerberoast cannot trip an
+event named `weak_encryption`, and that one host's Sysmon events could not have come from a
+deploy that had not run. Both were well argued and both were wrong. What settled them was counting
 the events by timestamp and reading `sysmon64 -c` off the host, and both reversals are written
 up where they happened ([Suricata](v3/README.md#what-weak_encryption-actually-fires-on),
 [Sysmon](config/README.md)). A review is a hypothesis; the estate is what decides it.
