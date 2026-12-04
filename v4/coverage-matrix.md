@@ -2930,6 +2930,98 @@ hardening gain. That text is a step-8 description fix (logic frozen).
 | ---- | ------ | -------------- | ---- |
 | `#12` Verify Account Lockout | ✓ fires, output unusable | ✓ fires, output unusable (one `4740`, `tstark` in `Account_Locked_Out_Name`) | M |
 
+### Phase 4a - Kerberoast, `#3`: ✗ silent (by design) · `#4`: ✓ fires · `#13`: ✗ silent - parity on detection, delta on execution
+
+Ran fresh at 02:34 from `.133`. The three detection cells come out identical to the before column -
+`#3` silent, `#4` fires, `#13` silent - and the finding is upstream of all three: **the default way to
+run this attack failed twice before a ticket was ever issued, and each failure is a hardening control
+working.**
+
+**The default one-liner no longer runs.** `impacket-GetUserSPNs 'MARVEL.LOCAL/fcastle:Password1'
+-request` does an NTLM LDAP bind, and fcastle is in Protected Users, which refuses NTLM. The bind
+returns `0xC000006E`, measured on the DC at 02:13:03:
+
+| EventCode | account | result |
+| --------- | ------- | ------ |
+| `4776` | `fcastle` | `0xC000006E` (`STATUS_ACCOUNT_RESTRICTION`) |
+| `4625` | `fcastle` | `0xC000006E` |
+
+This is the exact pair the [owed `4776` rule](#still-owed-to-this-matrix) is written for, now observed
+as a live attacker step and not only a predicted population. In the before column the same command
+bound over NTLM and returned the hash directly; between the columns fcastle was placed in Protected
+Users, which is a genuine hardening delta, not a measurement artefact.
+
+**The Kerberos-bind adaptation then hit a second control.** Re-running with a TGT (`getTGT` +
+`GetUserSPNs -k`) still failed, this time on impacket's `getMachineName()` step, which SMBs to the DC
+to resolve its hostname. SMB is closed:
+
+```
+for p in 88 389 445; do timeout 3 bash -c "echo > /dev/tcp/192.168.182.135/$p"; done
+88 open · 389 open · 445 closed/filtered/timeout
+```
+
+Kerberos and LDAP answer, SMB does not. Supplying the DC name directly with
+`-dc-host HYDRA-DC.MARVEL.LOCAL` skips the lookup and the roast completes. So the default
+`impacket-GetUserSPNs user:pass` fails, and the working command is `getTGT` then
+`GetUserSPNs -k -no-pass -dc-host <fqdn>` - two adaptations, each forced by a control, each leaving its
+own trace before a ticket exists.
+
+**What the completed roast produced, measured three ways so the impacket version drift does not matter.**
+The before run used impacket `0.14.0.dev0` and this one `0.13.1`; rather than infer the etype across
+that drift, it was read off the wire, the hash, and the DC event, which agree:
+
+| source | reading |
+| ------ | ------- |
+| TGS-REP hash | `$krb5tgs$18$SQLService$MARVEL.LOCAL$...` - `18` = AES-256 |
+| tshark on the live capture | AS-REQ etype `18`, TGS-REQ `18` - no `23` (RC4) packet; one `KRB-ERROR 25`, the benign pre-auth-required round |
+| DC `4769` (below) | `Ticket_Encryption_Type=0x12` = AES-256 |
+
+The SPN recovered is `HYDRA-DC/SQLService.MARVEL.local:60111`, and SQLService is itself in Protected
+Users, so an AES service ticket is what the account can issue in the first place.
+
+**Scoring, 02:34 window.** `#3` and `#13` both key on RC4, so the one query that settles both asks
+whether any RC4 service or TGT ticket exists:
+
+```
+index=* (EventCode=4768 OR EventCode=4769) Ticket_Encryption_Type="0x17"
+    Service_Name!="krbtgt*" Service_Name!="*$" earliest=-30m
+```
+> No results found.
+
+Not one `0x17` in the window. `#3` (RC4 service ticket) and `#13` (RC4 in `4768`/`4769`) are both
+silent, and both silences are correct: the roast was AES and no RC4 was requested, so there is nothing
+for either to return. (The before column's `#13` had an RC4 `0x17` to catch, from the Pass-the-Ticket
+step. That step is phase 6 and has not run in this pass, so the `#13` comparison completes only when
+phase 6 does.)
+
+`#4` is etype-agnostic and is the rule that has to catch an AES roast:
+
+```
+index=* EventCode=4769 Service_Name="SQLService" earliest=-30m
+| table _time Account_Name Service_Name Ticket_Encryption_Type Ticket_Options Client_Address Failure_Code
+```
+
+| _time | Account_Name | Service_Name | Ticket_Encryption_Type | Ticket_Options | Client_Address | Failure_Code |
+| ----- | ------------ | ------------ | ---------------------- | -------------- | -------------- | ------------ |
+| 02:34:54 | `fcastle@MARVEL.LOCAL` | `SQLService` | `0x12` | `0x40810010` | `::ffff:192.168.182.133` | `0x0` |
+
+One row, and it is the roast: the attacker host requesting a user-held SPN, AES-encrypted, which is
+exactly what `#3` cannot see. The `::ffff:` address form is the one `#4`'s allowlist is written in
+(`::ffff:192.168.182.137`/`138`), so the allowlist correctly does not suppress `.133`. The TGT behind
+it is AES too - `4768` for `fcastle` at 02:34:53 and 02:21:28, both `0x12`, both `Result_Code=0x0` -
+Protected Users forcing AES on the AS exchange as well.
+
+**The column verdict: parity on detection, delta on execution.** The roast's service ticket was AES in
+both columns, so the etype the rules see did not change and neither did their verdicts. Hardening did
+not make the roast more detectable; it made it harder to run and noisier getting there - the default
+path now emits a `4776`/`4625` block and a dead SMB connection before any ticket is issued.
+
+| Cell | Before | After (step 7) | Mark |
+| ---- | ------ | -------------- | ---- |
+| `#3` Kerberoasting RC4 Service Ticket | ✗ silent - by design, the roast was AES | ✗ silent - by design, zero `0x17` in the window | M |
+| `#4` Kerberoasting User-SPN (etype-agnostic) | ✓ fires | ✓ fires - one row, `fcastle@.133` → `SQLService`, `0x12` | M |
+| `#13` RC4 Anomaly | ✗ silent - nothing to anomaly on yet | ✗ silent - no `0x17`; PtT (phase 6) not yet run | M |
+
 ## Still owed to this matrix
 
 **New, from bundles 4a and 4b - a rule on the NTLM path, in both directions.** Lever 4 prevents RC4
