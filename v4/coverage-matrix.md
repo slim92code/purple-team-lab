@@ -3022,6 +3022,86 @@ path now emits a `4776`/`4625` block and a dead SMB connection before any ticket
 | `#4` Kerberoasting User-SPN (etype-agnostic) | ✓ fires | ✓ fires - one row, `fcastle@.133` → `SQLService`, `0x12` | M |
 | `#13` RC4 Anomaly | ✗ silent - nothing to anomaly on yet | ✗ silent - no `0x17`; PtT (phase 6) not yet run | M |
 
+### Phase 5 - Sliver C2 implant, `#2`: ✓ fires · `#14`: fingerprint holds, threshold slipped by the session
+
+Run 03:40-03:52. It took three attempts to land a working beacon, and the two that failed are the finding.
+
+**The October implants cannot establish C2 against the current server.** Every surviving Sliver
+artifact on the attacker host is v3-era (October): the build DB's last entry is 14 Oct, the server last
+started 30 Oct, and `find` turns up no November binary. The `implants` table still lists them
+(`STEADY_HEIGHT` and seven others, `mtls://.133:443`), so the names survive, but the running server has
+since been upgraded to a yamux-framed mTLS and rejects the legacy protocol. Reusing the 6 Nov binary -
+recovered as `MicrosoftEdgeUpdate.exe` (`0e750f0c`), per the before-run notes a copy of the
+`STEADY_HEIGHT` build - on SPIDERMAN: the process **runs** (Defender does not block it) and reconnects
+every ~60 s, but no session forms. The server log carries the matching rejection from `.137` on 30
+October:
+
+```
+WARN [c2/mtls.go:164] Rejecting legacy mtls connection (missing yamux preface) from 192.168.182.137
+```
+
+so the incompatibility predates tonight, and the live `.138` attempt shows the same symptom (connects,
+no session, ~60 s retries). This is the second version-drift this matrix measures through after phase
+4a's impacket `0.14`-vs-`0.13`: the interface that lists the build (`implants`) is not the one that
+holds the protocol (the running server), so a build is present and un-runnable at once.
+
+**It also settles the phase-5 provenance left open in the before column.** The before-run built no
+Sliver implants - it reused these October ones - and by 30 October the server already spoke yamux, which
+is worth carrying into any reading of the before column's C2 evidence.
+
+**The working build is fresh, and Defender passed it.** A new `generate` (implant `ALIVE_DONKEY`,
+`d8fd2cf7`, 34.5 MB, built 03:49, `mtls://.133:443`, symbol obfuscation on) delivered to
+`C:\Temp\GlobalProtect_Update2.exe` and run as `SPIDERMAN\peterparker` checked in at 03:52:03 (session
+`259527dd`). Defender, real-time on at signature `1.463.226.0`, blocked neither the write, the launch,
+nor the beacon - no `1116`/`1117` in the window - which answers the before column's open Defender
+variable for a fresh build: it is not caught on this signature set. Both the legacy and the fresh binary
+ran unblocked.
+
+**`#2` fires, and robustly.** Sysmon `EventCode=3` from a user-writable path, both processes to
+`.133:443`:
+
+| app (under `C:\Temp\`) | connects | window | verdict |
+| ---------------------- | -------- | ------ | ------- |
+| `GlobalProtect_Update.exe` (legacy, no C2) | 10 | 03:40:37-03:49:56 | true positive |
+| `GlobalProtect_Update2.exe` (live session) | 1 | 03:52:05 | true positive |
+
+A single connect from `C:\Temp` is enough, as the before column's THEPUNISHER row (`beacons=1`) already
+showed, so the rule catches even the one-shot session connect. It also fires on the **failed** legacy
+implant: `#2` keys on a user-writable process reaching the network, not on C2 success.
+
+**`#14`'s fingerprint survived the upgrade; the threshold is what the session slips.**
+
+```
+source="*ssl.log*" ... orig_h=.138 resp_h=.133 | stats count by ja4
+```
+| ja4 | count |
+| --- | ----- |
+| `t13i131000_f57a46bbacb6_e5728521abd4` | 11 |
+
+One fingerprint, and it is the one the rule hardcodes - **no JA4 drift**. The yamux upgrade changed the
+application framing, not the TLS ClientHello, so the fresh implant fingerprints identically to the
+October ones; the rule would catch a beacon built with the current Sliver, and the fingerprint is not
+the gap. The count is. The 11 handshakes that clear `count > 5` decompose into ~10 from the **dead
+legacy implant's** rejected reconnects - each completes its TLS handshake before the yamux check, so it
+carries the fingerprint - and **1** from the live session. The intended attack, an interactive mTLS
+session, makes a single handshake, below threshold. The before column's SPIDERMAN fired on 11 handshakes
+at a 30 s interval, i.e. on periodic beaconing; a clean interactive session does not beacon and does not
+clear the count. So `#14`'s firing in this window rode on our own compatibility-test churn, and the
+honest reading for the intended attack is that an interactive session **slips the threshold** while
+matching the fingerprint. No fresh beacon was run to force the count up: the no-drift result already
+establishes the rule would fire on one, so manufacturing the handshakes would measure nothing new.
+
+| Cell | Before | After (step 7) | Mark |
+| ---- | ------ | -------------- | ---- |
+| `#2` C2 Beacon from User-Writable Path | ✓ fires on both hosts | ✓ fires - `C:\Temp` to `.133:443`, live session and failed legacy both | M |
+| `#14` Sliver C2 Beacon by JA4 | ✓ fires on SPIDERMAN (11 handshakes, 30 s beacon) | fires in-window (11 > 5) but on legacy churn; intended session = 1 handshake, below threshold; **no JA4 drift** | M |
+
+Two findings carry past the cells. **The JA4 rule is version-robust where the implants are not** - the
+same Sliver upgrade that stranded every October implant left the fingerprint unchanged, so the network
+rule aged better than the C2 it detects. And **a beacon rule keyed on handshake volume is slipped by an
+interactive session**: the stealthier C2 mode produces one handshake, and `count > 5` needs a beacon.
+That is a property of the rule worth stating next to its firing, not a hardening result and not a drift.
+
 ## Still owed to this matrix
 
 **New, from bundles 4a and 4b - a rule on the NTLM path, in both directions.** Lever 4 prevents RC4
