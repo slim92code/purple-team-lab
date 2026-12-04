@@ -3218,23 +3218,36 @@ Output:
 Run in High integrity context
 ```
 
-SharpKatz printed "Run in High integrity context" - confirming the process token is elevated
-(high integrity) - then produced no credential output and no error. High integrity is necessary
-but not sufficient for LSASS credential access; SYSTEM privilege is additionally required to
-call OpenProcess with `PROCESS_VM_READ` against lsass.exe. The implant runs as `peterparker`,
-not a local SYSTEM-equivalent account.
-
-Sliver `getsystem` was attempted immediately after to obtain a SYSTEM token:
+SharpKatz printed "Run in High integrity context" - but `getprivs` run after the failed
+escalation attempts shows this message was inaccurate. The actual token state:
 
 ```
-getsystem
+Privilege Information for GlobalProtect_Update2.exe (PID: 8140)
+Process Integrity Level: Medium
+
+Name                            Attributes
+SeShutdownPrivilege             Disabled
+SeChangeNotifyPrivilege         Enabled, Enabled by Default
+SeUndockPrivilege               Disabled
+SeIncreaseWorkingSetPrivilege   Disabled
+SeTimeZonePrivilege             Disabled
 ```
 
-Result: `[!] Access is denied.`
+`peterparker` is a standard domain user on SPIDERMAN running at **Medium integrity** with no
+`SeDebugPrivilege` and no `SeImpersonatePrivilege`. The implant has only standard user rights.
+SharpKatz's "Run in High integrity context" check is unreliable as a privilege indicator in
+this environment.
 
-`peterparker` does not hold the token rights Sliver's named-pipe impersonation technique
-requires. The attack chain was interrupted at the privilege escalation step, before any
-OpenProcess call against LSASS was made.
+Three escalation paths were attempted and all failed:
+
+```
+getsystem         -> [!] Access is denied.
+steal-token 764   -> Error: unknown command
+migrate --pid 764 -> [!] Access is denied. (rpc FailedPrecondition)
+```
+
+Without local admin rights at minimum, no user-mode technique can open lsass.exe for reading.
+The attack chain was interrupted at the privilege gap, before any OpenProcess call was made.
 
 **THEPUNISHER run.**
 
