@@ -3678,75 +3678,133 @@ Zeek conn.log and ssl.log capture all MTLS traffic. Rule `#15` fires on volume (
 
 **Notable asymmetry.** Wazuh catches the SPIDERMAN escalation that Splunk misses entirely (no shipped rule covers `splunkd` spawning `cmd.exe`). Splunk `#9` catches the persistence that Wazuh misses (no built-in Wazuh rule for 4698). Both layers are silent on Phase 12 - the detection gap there is the persistent MTLS channel, not a gap in any single layer.
 
-## Step 8 benign window with internet - rule #15 calibration, measured 4 Dec 2026
+## Step 8 benign window with internet - rule #15 measured, 4 Dec 2026
 
-Step 8 is the second benign window, with working internet egress on all three guests. Its purpose is to calibrate the `#15 Large Outbound Transfer` threshold against real Windows Update, Defender update, and browser egress - the false positive floor the step 7 run could not see because internet was broken.
+> **The first version of this section, committed as `7fa32f3`, is withdrawn.** It reported four
+> false positives for `#15`, recommended a blanket RFC1918 exclusion and a 50 MB threshold, and
+> named a "shipped rule gap" in forwarder traffic. All three were wrong and they had one cause:
+> the ad-hoc query behind them did not carry the shipped rule's exclusions, which already cover
+> `192.168.182.131:9997`, `192.168.182.150:1514` and `.135` / `.137` as destinations. That is the
+> `#15` row of [the table of near-miss searches](#marks) for the second time. The RFC1918
+> exclusion would also have blinded the rule to this lab's own exfil, because the C2 and the SMB
+> target (`.133`, `.138`) are RFC1918 addresses. It is left on the page rather than deleted, for
+> the reason the other withdrawn readings in this file are. Everything below is the shipped search
+> text with only the threshold removed.
 
-**Internet connectivity fix (applied before this window):** Two-fault root cause - VMware NAT advertises an IPv6 ULA prefix (fd15:4ba5:5a2b:1008::/64) with no route to internet, and DNS was lossy (UDP/53 to .135 had one timeout before resolving). Fix: `DisabledComponents = 0x20` via GPO + `Disable-NetAdapterBinding -Name "Ethernet0" -ComponentID ms_tcpip6` on all three hosts + 8.8.8.8 as secondary DNS on SPIDERMAN (.138) and THEPUNISHER (.137). Verified with curl on all three hosts.
+Step 8 is the second benign window, with working egress on all three guests, and exists to measure
+`#15`'s false-positive floor against real internet traffic - the condition the 6 November baseline
+could not contain ([CASE-06](investigations/CASE-06-exfil-uncalibrated-threshold.md)).
 
-**Calibration query (Splunk, Zeek conn.log via positional rex, 10-minute buckets):**
+**Internet fix applied first.** Two overlapping faults: the VMware NAT advertises an IPv6 ULA prefix
+with no route out, and UDP/53 from the guests to the DC is lossy. Fixed with
+`DisabledComponents = 0x20` by GPO, `Disable-NetAdapterBinding -ComponentID ms_tcpip6` on all three
+hosts, and `8.8.8.8` as secondary DNS on SPIDERMAN and THEPUNISHER. Verified with `curl` on each
+host. Windows Update stayed blocked by the `NoAutoUpdate=1` policy; a manual `UsoClient` scan did
+not visibly start a download, so **Windows Update traffic is not in this window.**
+
+### Measurement 1 - the shipped rule, threshold removed, top 10 buckets
 
 ```spl
-index=main source="*conn.log*" NOT _raw="#*" earliest=-8h latest=now
-| rex field=_raw "^(?P<ts>\S+)\t\S+\t(?P<orig_h>\S+)\t(?P<orig_p>\S+)\t(?P<resp_h>\S+)\t(?P<resp_p>\S+)\t(?P<proto>\S+)\t(?P<service>\S+)\t(?P<duration>\S+)\t(?P<orig_bytes>\S+)"
+source="*conn.log*" NOT _raw="#*" earliest=-10h
+| rex field=_raw "^(?P<ts>\S+)\t\S+\t(?P<orig_h>\S+)\t(?P<orig_p>\S+)\t(?P<resp_h>\S+)\t(?P<resp_p>\S+)\t(?P<proto>\S+)\t(?P<service>\S+)\t(?P<duration>\S+)\t(?P<orig_bytes>\S+)\t(?P<resp_bytes>\S+)"
+| where orig_h!="-" AND (match(orig_h,"^192\.168\.182\.") OR match(orig_h,"^fd15:4ba5:5a2b:1008:")) AND NOT match(resp_h,"^192\.168\.182\.13[57]$") AND NOT (resp_h="192.168.182.131" AND resp_p="9997") AND NOT (resp_h="192.168.182.150" AND resp_p="1514")
 | eval orig_bytes=if(orig_bytes="-",0,tonumber(orig_bytes))
-| where NOT match(resp_h,"^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.|fd|::1$|fe80)")
-| where orig_h!="192.168.182.133"
-| bin _time span=10m
-| stats sum(orig_bytes) as total_bytes dc(resp_h) as dests by _time orig_h
-| where total_bytes > 10485760
-| eval MB=round(total_bytes/1024/1024,1)
-| sort -total_bytes
+| bucket _time span=10m
+| stats sum(orig_bytes) as bytes_out dc(resp_h) as dests values(resp_p) as ports by _time orig_h
+| eval mb_out=round(bytes_out/1024/1024,2)
+| sort -bytes_out
+| head 10
+| table _time orig_h mb_out dests ports
 ```
 
-**Raw result - buckets above 10 MB threshold:**
+**All ten rows are THEPUNISHER (`192.168.182.137`), 73.83 to 79.80 MB per bucket, ports 443 and 80.** That
+is the Sliver beacon from step 7, still alive. Two consequences: the shipped rule at 10 MB fires on
+every one of those buckets with a margin above 7x, and **THEPUNISHER is not benign in this
+window**, so its traffic cannot be part of the floor.
 
-| `_time` | `orig_h` | `MB` | `dests` |
-| ------- | -------- | ---- | ------- |
-| 17:10 | 192.168.182.138 (SPIDERMAN) | 14.1 | 27 |
-| 19:30 | 192.168.182.135 (HYDRA-DC) | 14.8 | 9 |
-| 21:30 | 192.168.182.138 (SPIDERMAN) | 10.6 | 36 |
-| 21:40 | 192.168.182.135 (HYDRA-DC) | 34.3 | 4 |
+### Measurement 2 - the same search with the C2 destination removed
 
-Four buckets fired in a benign window with no attack. All four are false positives from the 10 MB threshold.
+Identical, plus `AND resp_h!="192.168.182.133"` in the `where`, and `head 15`.
 
-**Attribution query for HYDRA-DC 34.3 MB (4 destinations):**
+| `_time` | `orig_h` | MB | dests |
+| ------- | -------- | -- | ----- |
+| 4 Dec 16:00 | `192.168.182.138` (SPIDERMAN) | **12.63** | 30 |
+| 4 Dec 23:30 | `192.168.182.135` (HYDRA-DC) | 1.76 | 101 |
+| 5 Dec 00:00 | `192.168.182.1` | 1.13 | 1 |
+| 4 Dec 23:40 | `192.168.182.135` | 1.07 | 73 |
+| 4 Dec 23:30 | `192.168.182.137` | 1.00 | 70 |
+| 4 Dec 23:30 | `192.168.182.138` | 0.97 | 71 |
+
+The remaining nine rows run down to 0.49 MB. Removing `.133` collapses THEPUNISHER from 74-80 MB to
+about 1 MB, which attributes the whole beacon volume to that one destination. The four buckets the
+withdrawn reading called false positives (SPIDERMAN 17:10 and 21:30, HYDRA-DC 19:30 and 21:40) are
+absent from this output: the shipped exclusions remove them.
+
+### Measurement 3 - attributing the one bucket above 10 MB
 
 ```spl
-index=main source="*conn.log*" NOT _raw="#*" earliest=-3h latest=-2h
-| rex field=_raw "^(?P<ts>\S+)\t\S+\t(?P<orig_h>\S+)\t(?P<orig_p>\S+)\t(?P<resp_h>\S+)\t(?P<resp_p>\S+)\t(?P<proto>\S+)\t(?P<service>\S+)\t(?P<duration>\S+)\t(?P<orig_bytes>\S+)"
+source="*conn.log*" NOT _raw="#*" earliest="12/04/2026:16:00:00" latest="12/04/2026:16:10:00"
+| rex field=_raw "^(?P<ts>\S+)\t\S+\t(?P<orig_h>\S+)\t(?P<orig_p>\S+)\t(?P<resp_h>\S+)\t(?P<resp_p>\S+)\t(?P<proto>\S+)\t(?P<service>\S+)\t(?P<duration>\S+)\t(?P<orig_bytes>\S+)\t(?P<resp_bytes>\S+)"
+| where orig_h="192.168.182.138" AND NOT match(resp_h,"^192\.168\.182\.13[357]$") AND NOT (resp_h="192.168.182.131" AND resp_p="9997") AND NOT (resp_h="192.168.182.150" AND resp_p="1514")
 | eval orig_bytes=if(orig_bytes="-",0,tonumber(orig_bytes))
-| where orig_h="192.168.182.135"
-| stats sum(orig_bytes) as bytes by resp_h resp_p
-| eval MB=round(bytes/1024/1024,1)
+| stats sum(orig_bytes) as bytes count as conns by resp_h resp_p
+| eval MB=round(bytes/1024/1024,2)
 | sort -bytes
 | head 10
 ```
 
-**Attribution result:**
+| `resp_h` | port | bytes | conns | MB |
+| -------- | ---- | ----- | ----- | -- |
+| **`20.209.97.107`** | 443 | **13,150,667** | 3 | 12.54 |
+| `48.209.109.33` | 443 | 16,567 | 4 | 0.02 |
+| `95.101.23.81` | 443 | 14,623 | 8 | 0.01 |
 
-| `resp_h` | `resp_p` | `MB` |
-| -------- | -------- | ---- |
-| **192.168.182.131** | **9997** | **43.8** |
-| 48.209.109.37 | 443 | 0.0 |
-| 48.209.109.54 | 443 | 0.0 |
-| 192.168.182.2 | 53 | 0.0 |
-| 239.255.255.250 | 3702 | 0.0 |
+One external address, three connections, 99% of the bucket. **It is the same address the before-run
+attributed its false positive to**: `20.209.97.107:443`, 13,091,342 bytes on THEPUNISHER on 6
+November (see the `#15` cell above). Two hosts, four weeks apart, near-identical volume to one
+Microsoft address: a recurring service upload, not attacker traffic. The process behind it is **not
+named** - a Sysmon `EventCode=3` query on SPIDERMAN for that destination would, and it is owed.
 
-**192.168.182.131:9997 is the Splunk indexer's forwarder receive port.** The entire 34.3 MB bucket is Splunk Universal Forwarder on HYDRA-DC shipping logs to the central SIEM. This is internal traffic, not internet egress - the calibration query was not filtering RFC1918 destinations when this measurement was taken.
+### What this measures
 
-**Corrected calibration with RFC1918 exclusion.** After excluding `192.168.182.0/24` (and other RFC1918 ranges) from `resp_h`, HYDRA-DC's external internet egress drops to near zero. The true benign false-positive floor from internet traffic is SPIDERMAN at 14.1 MB/10 min.
+| Quantity | Value | Source |
+| -------- | ----- | ------ |
+| Benign floor, everything except one source | at most 1.76 MB per 10 min | Measurement 2 |
+| Benign outlier, recurring | 12.5 to 12.63 MB per 10 min, one Azure address, 3 connections | Measurement 3, 6 Nov cell |
+| Lowest measured true positive | **14.3 MB** - the 6 Nov IPv4 exfil from `.137`, ports 80, 138, 443, 8080 | `#15` cell above |
+| C2 beacon | 73.83 to 79.80 MB per 10 min | Measurement 1 |
 
-**Conclusions for rule `#15`:**
+**The threshold is not moved, and the data is why.** The recurring benign outlier (12.63 MB) and the
+lowest true positive (14.3 MB) are 1.7 MB apart. A threshold that clears the outlier with any
+margin - 25 MB, the 50 MB first proposed - **stops the rule firing on the IPv4 exfil**, which is a
+detection regression bought to silence one row. A threshold inside the 1.7 MB gap has no margin on
+either side. Volume alone cannot separate this benign upload from a small exfil; the destination can
+(one Microsoft address over three connections, against an exfil on port 8080), which is the triage rule
+CASE-06 states: attribute the destination before judging a row. `#15` stays at 10 MB, and its
+measured false-positive profile is **one recurring source, seen once in this window and once on 6
+November.**
 
-| Finding | Detail |
-| ------- | ------ |
-| **10 MB/10 min threshold is too low** | 2 false positives from SPIDERMAN alone in one evening window (14.1 MB, 10.6 MB) from browser telemetry and Windows activity |
-| **Splunk Forwarder egress must be excluded** | HYDRA-DC's dominant outbound flow is .131:9997 (Splunk forwarder); without an RFC1918 exclusion, every DC log-forwarding burst triggers the rule |
-| **Recommended threshold with RFC1918 exclusion** | 50 MB/10 min clears all observed benign peaks; Sliver MTLS beacon on THEPUNISHER generated 60-88 MB/10 min to a single destination (.133:443) - still caught |
-| **Attribution remains required** | At 50 MB threshold SPIDERMAN is below (max 14.1 MB external); THEPUNISHER at 60+ MB to one C2 IP is distinguishable from SPIDERMAN's 14.1 MB to 27 CDN IPs by destination count alone |
+### Limits of this window
 
-**Shipped rule gap identified.** The shipped `#15` search lacks an RFC1918 exclusion on `resp_h`. Internal forwarder traffic to Splunk (port 9997), domain replication, and monitoring traffic to sensors all generate large `orig_bytes` bursts that the rule counts as exfiltration candidates. The fix is one `NOT match(resp_h,"^192\.168\.")` clause already present in the corrected calibration query above.
+- **About ten hours of one day.** The floor is a lower bound, not a distribution.
+- **No Windows Update, no browsing session on THEPUNISHER.** The before-run's other two traffic
+  classes were not exercised, so a Windows Update upload burst is untested.
+- **THEPUNISHER carries a live implant**, so its egress is measured with `.133` excluded as a
+  destination, which is a different search from the shipped one.
+- **`192.168.182.1`** (the VMnet8 host adapter, the analyst's browser to Splunk Web on `.131:8000`)
+  is counted by the rule. 1.13 MB at most, so it affects no threshold; it is an allowlist
+  candidate only if it ever grows.
+
+### What changed in the repository
+
+Nothing in `search =`. The `description` of `#15` said the threshold was a placeholder and told the
+reader to expect Windows Update and browser false positives; it now states the measurement above.
+The live instance is deployed by hand and keeps the old description text until redeployed, which
+changes no behaviour.
+
+| Cell | Before-run | Step 8 | Mark |
+| ---- | ---------- | ------ | ---- |
+| `#15` Large Outbound Transfer | fires on both exfils, one false positive on a placeholder threshold | threshold measured and kept at 10 MB; one recurring benign source, 12.6 MB, 1.7 MB below the lowest true positive; attribution required | M |
 
 ## Still owed to this matrix
 

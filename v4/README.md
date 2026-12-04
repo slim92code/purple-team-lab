@@ -5,14 +5,14 @@
 > The plan below was written before the work started and its predictions are left unchanged, so
 > they stay auditable. **Nothing in the plan is a result.** What has been measured since is in
 > dated sections, each carrying the date it was measured - those are results. The distinction
-> between the two is the point of this page. Last updated 3 Dec 2026.
+> between the two is the point of this page. Last updated 4 Dec 2026.
 >
 > | | |
 > | --- | --- |
 > | Written 24 Oct | scope, hardening baseline, firewall GPO design, logging change, residual-gap risk register |
-> | Measured since | sensor persistence (30 Oct), CIM sourcetype fix rolled out and verified (31 Oct), pre-hardening baseline verified across all five feeds and snapshotted on all seven VMs, both logging gaps closed and verified - `wazuh-vm` heartbeat with an 18th search, and the Zeek bookkeeping-file ingest (2 Nov), the benign baseline over a full 24h window (3 Nov), the guests' internet fault root-caused (6 Nov), the before-run chain executed and measured into [`coverage-matrix.md`](coverage-matrix.md) - twelve Splunk cells, three N/E, two phases that have no Splunk rule, the Wazuh/Suricata/Zeek layers for five phases, and the week's alert history (6 Nov) - and step 5 complete: nine [case files](investigations/) (CASE-09 added 9 Nov), two [hunts](hunts/) and the [incident report](incident-report.md) (7 Nov) - then all five hardening bundles applied and measured per-bundle (9-10 Nov) and three new detection rules written (10 Nov) |
+> | Measured since | sensor persistence (30 Oct), CIM sourcetype fix rolled out and verified (31 Oct), pre-hardening baseline verified across all five feeds and snapshotted on all seven VMs, both logging gaps closed and verified - `wazuh-vm` heartbeat with an 18th search, and the Zeek bookkeeping-file ingest (2 Nov), the benign baseline over a full 24h window (3 Nov), the guests' internet fault root-caused (6 Nov), the before-run chain executed and measured into [`coverage-matrix.md`](coverage-matrix.md) - twelve Splunk cells, three N/E, two phases that have no Splunk rule, the Wazuh/Suricata/Zeek layers for five phases, and the week's alert history (6 Nov) - and step 5 complete: nine [case files](investigations/) (CASE-09 added 9 Nov), two [hunts](hunts/) and the [incident report](incident-report.md) (7 Nov) - then all five hardening bundles applied and measured per-bundle (9-10 Nov) and three new detection rules written (10 Nov), then the step 8 benign window with internet and the `#15` threshold measured (4 Dec) |
 > | Next | revert the three Windows endpoints to `v4-post-benign`, then hardening bundle by bundle |
-> | Not yet done | the after-run (step 7, in progress), the after columns of the matrix, the honeypot rule, the second benign window with internet |
+> | Not yet done | the after-run (step 7, in progress), the after columns of the matrix, the honeypot rule, the other items on the step 8 list below (`#2` allowlist, `#12` description, the duplicate rule) |
 > | Completed labs | [v2](../v2/) and [v3](../v3/) |
 >
 > It is published first on purpose. v4's deliverable is a before/after detection-coverage
@@ -504,7 +504,8 @@ of them measures a change to it:
    calibrates both against real egress - Windows Update, OneDrive, browser traffic - and moves
    them from "threshold lab-specific" to measured. **The root cause was found on 6 November
    and is not the NAT** - see the dated note below. Step 8 now begins with that fix rather than
-   with a diagnosis.
+   with a diagnosis. **Measured 4 Dec 2026** - the fix was applied and `#15` measured against real egress;
+   see [the matrix](coverage-matrix.md#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026).
 
 Snapshot order: `v4-pre-hardening` (done) → `v4-post-logging` → `v4-post-benign` → one per bundle.
 
