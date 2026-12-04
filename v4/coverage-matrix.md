@@ -3102,6 +3102,94 @@ rule aged better than the C2 it detects. And **a beacon rule keyed on handshake 
 interactive session**: the stealthier C2 mode produces one handshake, and `count > 5` needs a beacon.
 That is a property of the rule worth stating next to its firing, not a hardening result and not a drift.
 
+### Phase 6 - Pass-the-Ticket: no coverage, same as before - and a clean three-step trace behind the silence
+
+Run 13:04-13:22 from the SPIDERMAN session. The before column's finding was "no rule in any layer." This
+run reproduces that finding and adds the mechanism: the request was tried three ways, two blocked, one
+succeeded, and the two blocks are both logged - just not by anything built to read them as an attack.
+
+**RC4, as Rubeus defaults to, is refused before any credential check.**
+
+```
+execute-assembly Rubeus.exe asktgt /user:SQLService /password:... /ptt
+[X] KRB-ERROR (14) : KDC_ERR_ETYPE_NOTSUPP
+```
+
+DC: `4771`, `SQLService`, `Failure_Code=0xE`, from `.138`, 13:04:25. Lever 4 rejects the encryption type
+at the protocol level, before the KDC evaluates whether the password is even right.
+
+**AES, the adaptation, failed too - but not from the hardening.** `/enctype:aes256` got past the etype
+check and into real pre-auth, and failed there:
+
+```
+[X] KRB-ERROR (24) : KDC_ERR_PREAUTH_FAILED
+```
+
+DC: `4771`, `SQLService`, `Failure_Code=0x18`, from `.138`, 13:05:01 - the same failure code `#5`'s spray
+rule watches for, from a single account, which does not clear its `unique_users>=5` threshold.
+
+**Cross-tool check, because Rubeus's own failure does not mean the credential is wrong.** Rubeus prints
+the NTLM hash it derived (`F4AB68F27303BCB4024650D8FC5F973A`); computed independently
+(`MD4(UTF-16LE("MYpassword123#"))`) it matches exactly, so the password reached the tool intact. The
+AES256 failure is therefore Rubeus v1.6.4 deriving the wrong salt for this account, not a blocked
+credential. `impacket-getTGT` with the same password, same account, succeeded outright:
+
+```
+impacket-getTGT -dc-ip 192.168.182.135 'MARVEL.LOCAL/SQLService:MYpassword123#'
+[*] Saving ticket in SQLService.ccache
+```
+
+DC: `4768`, `SQLService`, `0x12` (AES256), `Result_Code=0x0`, from `.133`, 13:22:24. This is the same
+shape as phase 4a's `-dc-host` workaround: the default tool call fails, and the failure is the tool's,
+not the control's, so a second tool completes the step. No `4776`/`4625` anywhere in this sequence - the
+whole exchange, successful and failed alike, stayed Kerberos-only.
+
+**The ticket was then actually passed, not just acquired.** `ticketConverter.py` to `.kirbi`, uploaded to
+`C:\Temp`, `Rubeus ptt /ticket:<path>` from the SPIDERMAN session: `[+] Ticket successfully imported!`.
+`klist` confirms it sitting in `peterparker`'s logon session (`LUID 0x6e788`) as `SQLService`'s TGT,
+survives the implant reconnecting (same LUID, new C2 session) because the ticket lives in the OS logon
+session, not the implant process. **The 4-hour window - `13:22:24` to `17:22:24` exactly - is Protected
+Users' enforced TGT lifetime cap, doing its job.** The import itself is a local LSA call and touches no
+network, so it is invisible to the DC by construction - the only trace of this phase is the acquisition
+sequence above, not the injection.
+
+One unexplained item, noted rather than chased: `klist` also showed a second cached ticket, `administrator
+@ MARVEL.LOCAL` for `cifs/HYDRA-DC`, `ok_as_delegate`, issued 03:23:46 the same morning - not ours, origin
+unknown, left for a dedicated look rather than folded into this measurement.
+
+| Cell | Before | After (step 7) | Mark |
+| ---- | ------ | -------------- | ---- |
+| Pass-the-Ticket (no shipped rule, any layer) | attack confirmed; nothing alerts | attack confirmed (AES, via a second tool after two failed attempts); nothing alerts | M |
+
+### Phase 7 - WinRM lateral movement: logic matches, still not deployed - parity
+
+Immediately after the PtT import, from the same SPIDERMAN session:
+
+```
+execute -o powershell.exe -Command "Invoke-Command -ComputerName THEPUNISHER -Authentication Kerberos -ScriptBlock { whoami; hostname }"
+marvel\sqlservice
+THEPUNISHER
+```
+
+SQLService's injected ticket authenticated a remote command on THEPUNISHER with no password entered on
+that host at all - lateral movement on the stolen ticket, confirmed by the remote shell's own identity.
+
+**DC and network, both clean reads.** `4769` for `SQLService@MARVEL.LOCAL`, `Service_Name=THEPUNISHER$`
+(the HOST SPN WinRM authenticates against), `0x12` AES256, `Result_Code=0x0`, from `.138`, 13:52:26 - no
+`4776`/`4625` alongside it. Zeek `conn.log` shows three TCP connections, `.138`→`.137:5985`,
+`service=http`, 13:52:26-13:52:28 - the WinRM shell's open/invoke/close sequence.
+
+**The before column's Sigma rule, translated to SPL by hand because it has no Splunk saved search, matches
+again.** Before: 6 of 7 connections matched the rule's logic; here, all 3 of 3 do - the connection count
+differs because this run issued one short remote command rather than the before column's longer session,
+and the rule's logic (`id.resp_p=5985`, cross-subnet, non-DC) does not care about count. The verdict is
+unchanged: **the logic matches and nothing on this estate alerts**, because the rule still only exists in
+`v3_ndr.yml` and never shipped as a Splunk search.
+
+| Cell | Before | After (step 7) | Mark |
+| ---- | ------ | -------------- | ---- |
+| WinRM Lateral Movement (Sigma only, not deployed) | logic matches 6 of 7 connections; nothing alerts | logic matches 3 of 3 connections; nothing alerts | M |
+
 ## Still owed to this matrix
 
 **New, from bundles 4a and 4b - a rule on the NTLM path, in both directions.** Lever 4 prevents RC4
