@@ -1,11 +1,11 @@
-# CASE-06 — Scheduled task persistence, scored the same as OneDrive
+# CASE-06 - Scheduled task persistence, scored the same as OneDrive
 
 | | |
 | --- | --- |
 | Alert | Windows `4698`, Wazuh rule `60228` at **level 4** |
 | Fired | 20 Oct 2026 |
 | Severity | Reported as low. Actually critical. |
-| MITRE | [T1053.005 — Scheduled Task](https://attack.mitre.org/techniques/T1053/005/) |
+| MITRE | [T1053.005 - Scheduled Task](https://attack.mitre.org/techniques/T1053/005/) |
 | Verdict | True positive that arrived looking like routine noise. |
 | Handed from | [CASE-05](CASE-05-lsass-access.md) |
 

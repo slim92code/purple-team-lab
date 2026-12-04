@@ -1,11 +1,11 @@
-# Benign baseline — false-positive rate per rule
+# Benign baseline - false-positive rate per rule
 
 Every detection in this repo has been tested against an attack. None had been measured against
 normal activity, which is the first thing anyone running a SOC asks, because alert fatigue is
 what kills detection programmes.
 
 This file is written **before** the measurement, so the method is on record ahead of the
-results — the same reason v4's predictions were committed before the hardening run. The results
+results - the same reason v4's predictions were committed before the hardening run. The results
 section is empty until the window closes.
 
 ---
@@ -16,16 +16,16 @@ section is empty until the window closes.
 that is the one hard condition.
 
 **Opened:** 2026-11-02 16:19 CET (15:19 UTC). **Closes:** 2026-11-03 16:19 CET.
-**Superseded twice. The measured window is 2026-11-02 18:40 CET to 2026-11-03 18:40 CET** —
+**Superseded twice. The measured window is 2026-11-02 18:40 CET to 2026-11-03 18:40 CET** -
 see section 6. The intermediate restart read: **the window was restarted at 2026-11-02 17:45 CET (16:45 UTC) and closes
 2026-11-03 17:45 CET.** See section 5 below.
 
 The timestamp is the indexer's own clock, not a host's, so the window boundaries and the
 `_indextime` values the results are drawn from come from the same source.
 
-All five feeds were verified live immediately before opening the window — `WinEventLog`,
+All five feeds were verified live immediately before opening the window - `WinEventLog`,
 `XmlWinEventLog`, `zeek`, `suricata`, `wazuh`, plus the `wazuh:heartbeat` added in the step-2
-logging pass — each under one minute stale.
+logging pass - each under one minute stale.
 
 ### The activity is generated, not waited for
 
@@ -39,7 +39,7 @@ long the window ran.
 | --------------------- | ------------------------- | ------------------------ |
 | `Purple - C2 Beacon from User-Writable Path` | processes sending traffic from `Temp` / `AppData` / `ProgramData` / `Users\Public` | OneDrive running on SPIDERMAN and THEPUNISHER (see below) |
 | `Purple - Kerberoasting User-SPN Ticket (etype-agnostic)` | legitimate service tickets for SPNs held by user accounts | repeated `klist get` against the `SQLService` SPN from two domain principals |
-| `Purple - Large Outbound Transfer` | legitimate bulk **egress** (`orig_bytes`, what an internal host sends) | file uploads to the share and an initial sync of a sizeable folder. **Not downloads** — those are almost entirely `resp_bytes` and never touch this rule's source |
+| `Purple - Large Outbound Transfer` | legitimate bulk **egress** (`orig_bytes`, what an internal host sends) | file uploads to the share and an initial sync of a sizeable folder. **Not downloads** - those are almost entirely `resp_bytes` and never touch this rule's source |
 
 Plus ordinary use: Office documents opened and saved, files read from and written to the share,
 browsing, logon and logoff cycles across the three Windows hosts, scheduled-task and update
@@ -54,8 +54,8 @@ host:
 
 | Process | Events / 24h | Host |
 | ------- | ------------ | ---- |
-| `…\AppData\Local\Microsoft\OneDrive\26.189.0928.0009\OneDrive.Sync.Service.exe` | 9 | SPIDERMAN |
-| `…\AppData\Local\Microsoft\OneDrive\OneDriveStandaloneUpdater.exe` | 2 | SPIDERMAN |
+| `...\AppData\Local\Microsoft\OneDrive\26.189.0928.0009\OneDrive.Sync.Service.exe` | 9 | SPIDERMAN |
+| `...\AppData\Local\Microsoft\OneDrive\OneDriveStandaloneUpdater.exe` | 2 | SPIDERMAN |
 
 Thin, and on one host out of three. OneDrive was started on THEPUNISHER so the allowlist would
 cover two, which immediately produced a **third** binary name, `OneDrive.exe`. It was not started
@@ -63,7 +63,7 @@ on HYDRA-DC: OneDrive on a domain controller is not a realistic scenario, so tha
 reported as not applicable rather than as a measured zero.
 
 **The allowlist has to key on a path pattern, not a path.** The version number sits inside the
-path — `…\OneDrive\26.189.0928.0009\…` — so an allowlist built on the full path would break
+path - `...\OneDrive\26.189.0928.0009\...` - so an allowlist built on the full path would break
 silently at the next OneDrive update, opening a gap with no alert to announce it. Three
 different binary names across two hosts make the same point from the other side. The pattern is
 therefore `*\AppData\Local\Microsoft\OneDrive\*`.
@@ -78,7 +78,7 @@ the whole time.
 
 A `4769` for a user-held SPN does not occur spontaneously in a quiet lab, and
 `Purple - Kerberoasting User-SPN Ticket (etype-agnostic)` is blocked specifically on "an
-allowlist of routinely requested SPNs" — an allowlist that cannot be built from a window in
+allowlist of routinely requested SPNs" - an allowlist that cannot be built from a window in
 which no SPN was requested. Left alone, this window would run for 24 hours and leave that rule
 exactly as unschedulable as before.
 
@@ -91,7 +91,7 @@ have wasted the window on its own:
   filters out, which is indistinguishable from having generated nothing.
 - **The workstation users are local accounts, not domain accounts.** `whoami` on SPIDERMAN
   returns `spiderman\peterparker`, and `klist get` from that session fails with `0x8009030e`,
-  "no credentials are available in the security package" — a local account has no TGT to request
+  "no credentials are available in the security package" - a local account has no TGT to request
   a service ticket with. The domain principals are `pparker`, `fcastle`, `tstark`,
   `Administrator` and `SQLService`; `peterparker` and `frankcastle` exist only locally on the
   workstations.
@@ -107,9 +107,9 @@ have wasted the window on its own:
   loopback Kerberos.
 
 The SPN is `HYDRA-DC/SQLService.MARVEL.local:60111`. A verification request from
-`MARVEL\pparker` on SPIDERMAN produced the target event — `4769`, `Service_Name=SQLService`,
+`MARVEL\pparker` on SPIDERMAN produced the target event - `4769`, `Service_Name=SQLService`,
 `Account_Name=pparker@MARVEL.LOCAL`, `Ticket_Encryption_Type=0x12`,
-`Client_Address=::ffff:192.168.182.138` — and, usefully, two machine-account requests
+`Client_Address=::ffff:192.168.182.138` - and, usefully, two machine-account requests
 (`HYDRA-DC$`, `SPIDERMAN$`) that the rule's `Service_Name!="*$"` filter correctly excludes.
 
 ---
@@ -118,7 +118,7 @@ The SPN is `HYDRA-DC/SQLService.MARVEL.local:60111`. A verification request from
 
 **A zero means one of two different things and they must not be collapsed.** Either the rule had
 the opportunity to fire on benign activity and did not, or nothing in the window exercised its
-false-positive source at all. The second is not a clean rule but an **unmeasured** one — the same
+false-positive source at all. The second is not a clean rule but an **unmeasured** one - the same
 distinction the coverage matrix draws with `M` and `→`. Each rule below therefore records whether
 the window actually exercised what it keys on, and a rule whose source was never exercised does
 not graduate to "threshold measured" on the strength of a zero.
@@ -129,7 +129,7 @@ was added here, because execution found a case none of them covered:
 | End state | Meaning |
 | --------- | ------- |
 | Scheduled, threshold measured | the window exercised this rule's false-positive source and the number holds |
-| Scheduled, threshold lab-specific | calibrated here, but the window could not represent a real estate — carries a note saying what to re-measure |
+| Scheduled, threshold lab-specific | calibrated here, but the window could not represent a real estate - carries a note saying what to re-measure |
 | Unscheduled, source not producible here | the rule is sound but this environment does not generate its false-positive class at all, measured rather than assumed |
 | Deleted | the rule is wrong, not merely uncalibrated |
 
@@ -137,20 +137,20 @@ was added here, because execution found a case none of them covered:
 
 A false-positive rate measured here is **not** one measured in production, for a specific reason
 rather than as a disclaimer: three Windows hosts and five domain accounts generate a fraction of
-a real estate's benign noise. `Purple - C2 Beacon` is the clearest case — its false positives
+a real estate's benign noise. `Purple - C2 Beacon` is the clearest case - its false positives
 come from legitimate `AppData` egress, and with two users and almost no SaaS traffic an allowlist
 derived from this window is **incomplete by construction**. The same holds for
 `Purple - Large Outbound Transfer`, whose threshold reflects this segment and nothing else.
 
 The window is 24 hours rather than the full week the 24 October plan called for. That gives
 roughly 144 ten-minute windows per host, so a 99th percentile would sit one or two samples from
-the maximum — a near-maximum, not a tail estimate. The outbound-transfer threshold is therefore
+the maximum - a near-maximum, not a tail estimate. The outbound-transfer threshold is therefore
 taken from the **95th** percentile with the sample count recorded beside it, and ships in the
 "threshold lab-specific" state.
 
 ---
 
-## Method revision, 2 Nov 2026 — two corrections made after the window opened
+## Method revision, 2 Nov 2026 - two corrections made after the window opened
 
 Both were found by review against the repo, before any result was computed. They are recorded
 here rather than silently applied, because the method was committed first precisely so that
@@ -164,7 +164,7 @@ The method as committed said to generate the benign `4769` from `MARVEL\pparker`
 and `v3/attack/README.md` records the roast as made "with the `pparker` credential".
 
 An allowlist built on either principal would have suppressed the Kerberoasting detection in the
-before-run and the after-run alike — the measurement `CASE-02` exists to make. The benign window
+before-run and the after-run alike - the measurement `CASE-02` exists to make. The benign window
 would have quietly disarmed the rule it was meant to calibrate.
 
 `tstark` is the only enabled domain principal the attack never uses, so the benign requests come
@@ -188,11 +188,11 @@ have been set aside with the exclusion recorded rather than quietly dropped.
 That zero covers only the first twenty minutes of the window, so it is re-checked twice before any
 result is computed:
 
-1. **Over the whole window, once it closes** — the same query bounded
+1. **Over the whole window, once it closes** - the same query bounded
    `earliest="11/02/2026:16:19:00" latest="11/03/2026:16:19:00"`.
 2. **With a positive control, because a bare zero proves nothing.** The same query widened to
    `earliest="11/02/2026:15:50:00"` must return the `pparker` row from 15:59:49. If it does not,
-   the zero was an artefact of the query — wrong field, wrong sourcetype, wrong bound — and not a
+   the zero was an artefact of the query - wrong field, wrong sourcetype, wrong bound - and not a
    fact about the window. This is the same discipline the Zeek filter check needed: there, two
    absent junk files meant nothing until a control file proved the forwarder was still scanning.
 
@@ -201,7 +201,7 @@ result is computed:
 The method called for `*\AppData\Local\Microsoft\OneDrive\*`, chosen to survive the version
 number embedded in the path. It solves that and creates something worse: it trusts **anything** in
 a directory the user can write to, so an implant dropped beside OneDrive would be allowlisted into
-invisibility — by the very rule whose whole premise is that user-writable paths are suspicious.
+invisibility - by the very rule whose whole premise is that user-writable paths are suspicious.
 
 The filenames are pinned and the wildcard is confined to the version folder:
 
@@ -213,13 +213,13 @@ The filenames are pinned and the wildcard is confined to the version folder:
 
 Version drift is still handled, and a new binary appearing in that folder alerts instead of
 inheriting trust. If OneDrive later ships a fourth binary, the rule fires once and the allowlist
-is extended deliberately — which is the correct failure direction.
+is extended deliberately - which is the correct failure direction.
 
-### 3. How a false positive is counted — firings are not the unit
+### 3. How a false positive is counted - firings are not the unit
 
 No search in the pack sets `alert.suppress`. The thirteen scheduled searches run eight every 10
 minutes, four every 15, one every 5; the detection rules look back over `-24h@h`. A single benign event therefore satisfies its rule again at **every**
-subsequent run for a full 24 hours — roughly 144 times for a 10-minute schedule.
+subsequent run for a full 24 hours - roughly 144 times for a 10-minute schedule.
 
 So the false-positive rate is counted as **distinct events, or distinct result groups**, never as
 firings. Counting firings would inflate every number by two orders of magnitude and make the
@@ -245,7 +245,7 @@ events and the in-window zero before 17:06 is a real zero.
 
 **Kali stayed off, with a control.** A search for `192.168.182.133` inside the window returns
 nothing; the same search over the preceding seven days returns rows. Those rows are all
-HYDRA-DC `EventCode=47` — its time service has `192.168.182.133` configured as a manual NTP peer
+HYDRA-DC `EventCode=47` - its time service has `192.168.182.133` configured as a manual NTP peer
 and logs that it is unreachable. So a mention of that address in a DC log is **not** evidence
 that Kali is up; traffic sourced from it in `zeek` or `suricata` is.
 
@@ -262,7 +262,7 @@ whose timestamps the guest's own clock does not show.
 
 **Sleep was disabled on all three Windows hosts** (`standby-timeout` AC and DC = 0, hibernate
 off) and continuity was then checked before restarting: every five-minute bucket from 17:10
-carried data for all five reporting hosts — HYDRA-DC, SPIDERMAN, THEPUNISHER, security-vm and
+carried data for all five reporting hosts - HYDRA-DC, SPIDERMAN, THEPUNISHER, security-vm and
 wazuh-vm.
 
 Restarting cost one hour of calendar time and buys a window with no gap to explain. It also
@@ -272,10 +272,10 @@ therefore made again inside it, and the clean-window check and its `pparker` pos
 run against the new bounds:
 `earliest="11/02/2026:17:45:00" latest="11/03/2026:17:45:00"`.
 
-### 6. Measured overnight, 2–3 Nov 2026 — the window bound moves to 18:40
+### 6. Measured overnight, 2-3 Nov 2026 - the window bound moves to 18:40
 
 **The whole lab froze from about 18:05 to 18:40.** Bucketing by host showed no data at all for
-18:10, 18:20 and 18:30 — on all five reporting hosts at once, and never backfilled. A gap on
+18:10, 18:20 and 18:30 - on all five reporting hosts at once, and never backfilled. A gap on
 every guest simultaneously is the hypervisor host, not a guest. The cause was most likely the host's own
 power management, as with the workstation gaps: idle sleep and background throttling of
 `vmware-vmx.exe`. Fixed on the host by the High performance plan, sleep and hibernate off,
@@ -297,14 +297,14 @@ day. A share, `BenignShare`, was created on SPIDERMAN at 23:51 (`5142`), benign 
 **The window ran without internet egress.** The guests route to the VMware NAT gateway
 (`192.168.182.2`, reachable) but nothing beyond it answers; the host itself has internet and
 no VPN. The condition did not change during the window: Sysmon `EventCode=3` to non-RFC1918
-addresses runs at a steady 2–8 attempts per hour per workstation from 18:40 onward, with no
+addresses runs at a steady 2-8 attempts per hour per workstation from 18:40 onward, with no
 step. So it is recorded as a condition of this window, not repaired mid-measurement.
 
-> **Corrected, 6 Nov 2026 — the cause here is wrong, and the conclusion drawn from it is too
+> **Corrected, 6 Nov 2026 - the cause here is wrong, and the conclusion drawn from it is too
 > strong.** "Nothing beyond the gateway answers" was inferred from Sysmon `EventCode=3` counts,
 > and `EventCode=3` records that a process *opened* a connection, not that anything replied. The
 > shipped Sysmon config logs NetworkConnect only for processes under `C:\Users`, `C:\ProgramData`,
-> `C:\Temp\` and a few similar paths, so those 130 events were never the total — they were the
+> `C:\Temp\` and a few similar paths, so those 130 events were never the total - they were the
 > suspicious-path subset. Zeek, which does see replies, records **137 MB returned to SPIDERMAN
 > from 173 external addresses** inside this same window, and 19.7 MB to THEPUNISHER from 168.
 >
@@ -320,9 +320,9 @@ step. So it is recorded as a condition of this window, not repaired mid-measurem
 **`C2 Beacon` was exercised anyway, because the rule keys on the attempt, not the session.** Of
 130 external connection attempts in the window, 126 are OneDrive from `AppData` on both
 workstations, all to Microsoft addresses on 443:
-`…\OneDrive\OneDrive.exe` (THEPUNISHER) and `…\OneDrive\<version>\OneDrive.Sync.Service.exe`
-(both). **The version folder differs by host** — `26.195.1006.0007` on THEPUNISHER,
-`26.189.0928.0009` on SPIDERMAN — which is the case the version-folder wildcard exists for. Every
+`...\OneDrive\OneDrive.exe` (THEPUNISHER) and `...\OneDrive\<version>\OneDrive.Sync.Service.exe`
+(both). **The version folder differs by host** - `26.195.1006.0007` on THEPUNISHER,
+`26.189.0928.0009` on SPIDERMAN - which is the case the version-folder wildcard exists for. Every
 benign attempt matches the pinned allowlist. The remaining four are `powershell.exe` to
 `8.8.8.8:53`: the diagnostic DNS tests made during the window, from `System32`, which the rule
 does not key on. With real internet there would be more processes (browser updaters, Teams),
@@ -334,14 +334,14 @@ from THEPUNISHER to `\\SPIDERMAN\BenignShare`. Three findings came out of that o
 - **The transfer went over IPv6.** Both workstations register a ULA address
   (`fd15:4ba5:5a2b:1008::/64`, the VMware NAT IPv6 prefix) in DNS, and addressing the share by
   name made SMB prefer it. Zeek logged three parallel SMB connections (multichannel,
-  `krb,gssapi,smb`) totalling 53.5 MB `orig_bytes` within seconds — five times the rule's
+  `krb,gssapi,smb`) totalling 53.5 MB `orig_bytes` within seconds - five times the rule's
   10 MB threshold. The rule filters `match(orig_h,"^192\.168\.182\.")` and never sees it. That
   is not a calibration gap; the rule is blind to an address family.
 - **Zeek missed about a third of the bytes.** The same three connections carry 26.9 MB of
   `missed_bytes`: packets the sensor did not capture under a burst. A byte threshold derived
   from Zeek counts therefore under-reads exactly the large transfers it is meant to catch.
-- **The workstations' IPv6 source addresses rotate.** THEPUNISHER sent from `…:5cc0` at 11:26 and
-  from `…:91d0` at 11:39 (temporary addresses). An IPv6-aware rule cannot pin a host by address
+- **The workstations' IPv6 source addresses rotate.** THEPUNISHER sent from `...:5cc0` at 11:26 and
+  from `...:91d0` at 11:39 (temporary addresses). An IPv6-aware rule cannot pin a host by address
   the way the IPv4 rules do.
 
 So this rule ends the window **unscheduled, blind to IPv6**: it has to cover IPv6 before it can
@@ -356,26 +356,26 @@ the rotation wrote `ossec-alerts-02.json.gz` as a zero-byte file, so the 2 Novem
 Vulnerability Detection (`ossec.conf`, backed up as `ossec.conf.bak-vd`) and clearing its
 directories (disk 100% → 59%); alerts reached Splunk again from 11:12.
 
-No Splunk detection reads the `wazuh` sourcetype — only the two pipeline-health searches do —
+No Splunk detection reads the `wazuh` sourcetype - only the two pipeline-health searches do -
 so the false-positive measurement of the Splunk rules is unaffected. Wazuh's own rules have no
 data for this window and are measured separately.
 
-> **Root-caused, 9 Nov 2026 — the DC's "+1h rendering" is a timezone, and it was correct until
+> **Root-caused, 9 Nov 2026 - the DC's "+1h rendering" is a timezone, and it was correct until
 > 25 October.** This page records elsewhere that HYDRA-DC renders event times one hour ahead of
 > Splunk's `_time`. That is not a rendering quirk. Measured on the DC:
 >
 > | | |
 > | --- | --- |
 > | `Get-Date` | `2026-11-09 15:51:42 **+02:00**` |
-> | `tzutil /g` | `FLE Standard Time_dstoff` — UTC+2, **DST disabled** |
-> | Same instant, UTC | `13:51:42` — correct to within a minute of an external reference |
+> | `tzutil /g` | `FLE Standard Time_dstoff` - UTC+2, **DST disabled** |
+> | Same instant, UTC | `13:51:42` - correct to within a minute of an external reference |
 > | `w32tm /query /status` | `Source: Free-running System Clock`, stratum 1, `LOCL` |
 >
 > **The clock is right and the label is wrong.** Belgrade is `Central European Standard Time`,
 > UTC+1. The DC is set to FLE, UTC+2, with DST switched off, so it displays local time an hour
 > ahead while its UTC is accurate. Kerberos works because Kerberos uses UTC; Splunk `_time` is
 > correct because Splunk resolves to an absolute instant, which is why it matched the
-> exfiltration server's own `Date: … GMT` header to the second.
+> exfiltration server's own `Date: ... GMT` header to the second.
 >
 > **And it explains why this only appeared in v4.** EU daylight saving ended on 25 October 2026:
 >
@@ -383,12 +383,12 @@ data for this window and are measured separately.
 > | --- | ---- | --------------- | ------------------------ |
 > | v2 lab | 1 Jun 2026 | CEST, UTC+2 | **matches** |
 > | v3 kill chain | 20 Oct 2026 | CEST, UTC+2 | **matches** |
-> | This benign window | 2–3 Nov 2026 | CET, UTC+1 | one hour ahead |
+> | This benign window | 2-3 Nov 2026 | CET, UTC+1 | one hour ahead |
 > | v4 before-run | 6 Nov 2026 | CET, UTC+1 | one hour ahead |
 >
 > The DC's timezone was accidentally correct for both earlier labs because both ran in summer
 > time. It became an hour ahead three days before the v4 work that noticed it. So this was never
-> a defect that went unobserved — it did not exist until late October, and the first measurement
+> a defect that went unobserved - it did not exist until late October, and the first measurement
 > taken after it started is the one that recorded it.
 >
 > **Two consequences worth carrying.** v2 and v3 screenshot timestamps are reliable as written;
@@ -397,8 +397,8 @@ data for this window and are measured separately.
 > And because DST is disabled rather than mis-set, the offset is seasonal: it returns to zero when
 > European summer time resumes in late March 2027.
 >
-> **Deliberately not fixed.** Nothing measurable is wrong — UTC is accurate, Kerberos is
-> unaffected, `_time` is correct — and changing the DC's timezone between the before and after
+> **Deliberately not fixed.** Nothing measurable is wrong - UTC is accurate, Kerberos is
+> unaffected, `_time` is correct - and changing the DC's timezone between the before and after
 > columns would alter the estate for a display-layer cosmetic. It is documented instead, and the
 > correction belongs with the step 8 work.
 
@@ -414,7 +414,7 @@ fixes against the v3 run: the 20 October data the repo cites (the spray `Purple 
 was measured against, and the JA4 beacon) is gone from Splunk. The cause is in `_internal`, not
 in a snapshot: `main` was capped at `maxTotalDataSizeMB = 500`, every other index on the box was
 on the 488 GB default, and no frozen path was set, so each time the index reached 500 MB Splunk
-deleted its oldest buckets — reason logged as `maxTotalDataSize=524288000 bytes`. Six freezes
+deleted its oldest buckets - reason logged as `maxTotalDataSize=524288000 bytes`. Six freezes
 ran inside this window (2 Nov 18:51, 18:57, 19:00, 20:55, 23:28; 3 Nov 10:52), the last one
 taking the bucket that held 20 October.
 
@@ -445,21 +445,21 @@ counts as clean where the control is non-zero.
 | 5 | Password Spray | 0 | 2 × `4771` (`Administrator`, mistyped password) | scheduled, threshold measured |
 | 6 | Spray Success | 0 | 2 × `4771`, 26 × `4768` | scheduled, threshold measured |
 | 7 | SAM Hive Dump via reg save | 0 | 29,939 × `4688` | scheduled, threshold measured |
-| 8 | DCSync from non-DC | 0 | 778 × `4662` † | scheduled — **but see the correction below: none of those 778 is this rule's input** |
+| 8 | DCSync from non-DC | 0 | 778 × `4662` † | scheduled - **but see the correction below: none of those 778 is this rule's input** |
 | 9 | Scheduled Task Persistence | 0 | 1 × `4698` (benign) | scheduled, threshold measured |
 | 10 | LSASS Access | **0** | **78,495** Sysmon EID 10 reads of `lsass.exe` | scheduled, threshold measured |
 | 11 | Kerbrute User Enumeration | 0 | 26 × `4768` | scheduled, threshold measured |
 | 12 | Verify Account Lockout | 0 | lockout policy already in force (see README) | schedulable now |
-| 13 | RC4 Anomaly | 0 | 71 × `4769`, zero RC4 | ~~schedulable after AES-only~~ — **corrected 10 Nov 2026: schedulable only after the DC's own machine Kerberos policy forbids RC4. The three Active Directory levers are preferences and the KDC issues RC4 on demand under all of them, so `0x17` stays a live finding rather than an anomaly. Also, this row's control covers `4769` only — the rule was reading the wrong message type, see [CASE-03](investigations/CASE-03-rc4-wrong-message-type.md)** |
+| 13 | RC4 Anomaly | 0 | 71 × `4769`, zero RC4 | ~~schedulable after AES-only~~ - **corrected 10 Nov 2026: schedulable only after the DC's own machine Kerberos policy forbids RC4. The three Active Directory levers are preferences and the KDC issues RC4 on demand under all of them, so `0x17` stays a live finding rather than an anomaly. Also, this row's control covers `4769` only - the rule was reading the wrong message type, see [CASE-03](investigations/CASE-03-rc4-wrong-message-type.md)** |
 | 14 | Sliver C2 Beacon by JA4 | 0 | Zeek continuous across the window | scheduled, threshold measured |
 | 15 | Large Outbound Transfer | **4 rows** | see below | **unscheduled** |
 
-> **† Corrected, 9 Nov 2026 — the 778 are not rule 8's input.** This row reads as though the rule
+> **† Corrected, 9 Nov 2026 - the 778 are not rule 8's input.** This row reads as though the rule
 > was measured against a populated event stream. It was not. `Purple - DCSync from non-DC` needs
 > `4662` events whose `Properties` carry a replication control-access GUID, and those are written
 > by the **Directory Service Access** audit subcategory, which `auditpol` shows **disabled on all
 > three hosts**. Checked against seven days of data: of 1,653 `4662` events across the estate,
-> **not one** carries a replication GUID — they are `WMI Namespace` and `SecretObject` accesses,
+> **not one** carries a replication GUID - they are `WMI Namespace` and `SecretObject` accesses,
 > monitoring-agent traffic of the same kind as the `4674` floor described in
 > [the matrix](coverage-matrix.md).
 >
@@ -469,28 +469,28 @@ counts as clean where the control is non-zero.
 >
 > Worth naming the shape rather than just the fix: a measured number that looks like coverage and
 > is not. The same page already records three false positives the window could not see; this is
-> the inverse — benign volume the window **did** see and that was never relevant.
+> the inverse - benign volume the window **did** see and that was never relevant.
 
 **The strongest number is rule 10:** zero alerts across 78,495 benign reads of LSASS in a day.
 The exclusions were tuned on 935 sampled reads in v3; they held at eighty times that volume.
 
-> **Qualified, 6 Nov 2026 — the number is right and the claim built on it was too strong.** The
+> **Qualified, 6 Nov 2026 - the number is right and the claim built on it was too strong.** The
 > same rule run over seven days returns two benign rows this window could not contain:
 > `C:\Windows\Sysmon64.exe` reading `lsass.exe` with `0x1FFFFF` on HYDRA-DC, on 30 and 31 October.
 > Both follow a Sysmon service start on the DC by about a minute, and this window contains no
-> Sysmon restart — so a 24-hour sample was structurally unable to see a false positive whose
+> Sysmon restart - so a 24-hour sample was structurally unable to see a false positive whose
 > trigger is an administrative event. Zero across 78,495 reads remains exactly what was measured.
 > What it supports is **"none in twenty-four hours"**, not "zero false positives", and the
 > difference matters because the hardening bundles restart Sysmon and reboot the DC repeatedly.
 > The full measurement, including why the exclusion is not being added yet, is in
 > [the before-run section of the v4 README](README.md#before-run-detection-measurement-6-nov-2026--two-cells-closed-and-a-false-positive-source-the-benign-window-could-not-see).
-> This is a limit of the window's length, not an error in the count — but it is the second time
+> This is a limit of the window's length, not an error in the count - but it is the second time
 > on this page that a one-day sample has been read as a general property, and that pattern is the
 > finding.
 
 **The one rule that fired is the exfiltration rule, and it fired on the monitoring.** All four
 rows are telemetry: forwarders to Splunk on `9997` and Wazuh agents on `1514`. Three of them sit
-in the 18:40 interval — the backlog flush when the lab came back from the host-wide freeze — and
+in the 18:40 interval - the backlog flush when the lab came back from the host-wide freeze - and
 the fourth is HYDRA-DC at 21:20, shipping the 32,878-event spike it logged then. Excluding
 `.131:9997` and `.150:1514`, the largest egress any host produced in a ten-minute bucket was
 0.29 MB against a 10 MB threshold. So the rule needs a telemetry exclusion, it needs to see IPv6

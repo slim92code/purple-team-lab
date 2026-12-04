@@ -1,11 +1,11 @@
-# CASE-03 — Pass-the-Ticket with the cracked service account
+# CASE-03 - Pass-the-Ticket with the cracked service account
 
 | | |
 | --- | --- |
 | Alert | `4768` TGT request, reviewed during the CASE-02 hunt |
 | Fired | 20 Oct 2026, 12:38 |
 | Severity | High |
-| MITRE | [T1550.003 — Pass the Ticket](https://attack.mitre.org/techniques/T1550/003/) |
+| MITRE | [T1550.003 - Pass the Ticket](https://attack.mitre.org/techniques/T1550/003/) |
 | Verdict | True positive. Domain Admin credential in use from a workstation. |
 | Handed from | [CASE-02](CASE-02-kerberoasting.md) |
 

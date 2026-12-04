@@ -1,11 +1,11 @@
-# CASE-04 — The lockout alert fires correctly and cannot say which account
+# CASE-04 - The lockout alert fires correctly and cannot say which account
 
 | | |
 | --- | --- |
 | Alert | `Purple - Verify Account Lockout` returns two rows. Both output columns are empty. |
 | Fired | 6 Nov 2026, 11:32:05.998 and 11:32:05.999 CET |
 | Severity | Medium. The control worked; the alert cannot describe what it did. |
-| MITRE | [T1110.003 — Password Spraying](https://attack.mitre.org/techniques/T1110/003/) (the lockout is the defence, not the attack) |
+| MITRE | [T1110.003 - Password Spraying](https://attack.mitre.org/techniques/T1110/003/) (the lockout is the defence, not the attack) |
 | Verdict | True positive, unusable output. Two causes, one of them not the rule's fault. |
 | Cell | [`#12` in the coverage matrix](../coverage-matrix.md) |
 
@@ -29,13 +29,13 @@ This rule ships with `enableSched = 0`, so it has no triggered-alert history and
 would carry no information. It was measured by running the search.
 
 **What actually happened:** `kerbrute bruteuser` against `tstark` with six wrong passwords at
-11:32:05–06, four and a half seconds after the spray in
+11:32:05-06, four and a half seconds after the spray in
 [CASE-01](CASE-01-password-spray-undercount.md). The account locked. The defence worked.
 
 ## 2. Questions
 
 1. Is the data missing, or is the rule asking for it by the wrong name?
-2. Both columns are empty — is it one fault or two?
+2. Both columns are empty - is it one fault or two?
 3. If `4740` cannot name the source, what can?
 4. Does any other layer have what this one is missing?
 
@@ -63,7 +63,7 @@ index=main sourcetype=wazuh rule.id=60115 earliest=-1d latest=now
 | Field | Value |
 | ----- | ----- |
 | `Account_Locked_Out_Name` | `tstark` |
-| `Account_Locked_Out_Security_ID` | `S-1-5-21-…-1110` |
+| `Account_Locked_Out_Security_ID` | `S-1-5-21-...-1110` |
 | `user`, `src_user` | `tstark` |
 | `Account_Name` | multivalue: `HYDRA-DC$`, `tstark` |
 
@@ -72,7 +72,7 @@ The Splunk Add-on for Windows extracts the locked-out principal as `Account_Lock
 column where the entire point of the alert belongs.
 
 This is the third instance in this repository of a rule keyed on a field name that was guessed
-rather than read off the data — the [Zeek Kerberoasting
+rather than read off the data - the [Zeek Kerberoasting
 filter](../../detections/sigma/v3_ndr.yml) and the `props.conf` sourcetype were the first two.
 Like both of those, it was not found by reading the rule. It was found by running it and looking
 at the output.
@@ -100,7 +100,7 @@ service credential or a user with a bad cached password.
 
 ### 4.3 What can attribute it is already running
 
-Attribution requires the failures, not the lockout — `4771` carries `Client_Address` and `4740`
+Attribution requires the failures, not the lockout - `4771` carries `Client_Address` and `4740`
 does not. `Purple - Spray Success` correlates exactly that, and it fired on this chain with the
 attacker host named:
 
@@ -114,7 +114,7 @@ written as if independent.
 
 ### 4.4 The EDR has the field the SIEM is missing
 
-Wazuh `60115` — *user account locked out (multiple login errors)* — fired at level 9 on the same
+Wazuh `60115` - *user account locked out (multiple login errors)* - fired at level 9 on the same
 two events:
 
 | `_time` | rule.level | targetUserName | eventID | subjectUserName |
@@ -126,7 +126,7 @@ two events:
 
 **This changes the shape of the fix.** The estate already has the locked-out account on an
 alerting path; what it lacks is routing. So the owed work is not "repair the Splunk extraction"
-but "take the lockout alert from the layer that already names the account" — which touches no
+but "take the lockout alert from the layer that already names the account" - which touches no
 Splunk rule, and therefore does not disturb the before/after comparison at all.
 
 It is the clearest operational return in this column from reading more than one layer, and it
@@ -139,7 +139,7 @@ the field is empty, the Wazuh cell says a lockout fired. The useful sentence is 
 wrote the event twice and the rule tables both, so an analyst sees two rows for one lockout.
 
 Minor on its own. Worth recording because duplicate rows are how a feed loses an analyst's trust,
-and because any count built on this rule — "how many lockouts today" — is wrong by a factor of
+and because any count built on this rule - "how many lockouts today" - is wrong by a factor of
 two.
 
 ### 4.6 The rule's name describes a hardening change that predates v4
@@ -148,7 +148,7 @@ Not a new finding, and
 [already corrected in the v4 plan](../README.md): the rule ships as *Verify Account Lockout (post
 FGPP)* with the description *"confirms FGPP lockout now fires on spray attempts (absent
 pre-hardening)"*. The fine-grained password policy has been in force on `Domain Users` since
-4 June 2026 — lockout after five failures in thirty minutes — so the lockout is the current
+4 June 2026 - lockout after five failures in thirty minutes - so the lockout is the current
 state, not a v4 change.
 
 It is restated here because it bears directly on how this cell reads: `#12` fires in the before

@@ -1,8 +1,8 @@
-# Purple Team Home Lab — Lab Setup
+# Purple Team Home Lab - Lab Setup
 
-**Project:** Purple LAB — SOC Analyst Level 2
+**Project:** Purple LAB - SOC Analyst Level 2
 **Domain:** MARVEL.LOCAL
-**Goal:** Purple team portfolio — attack simulation, detection engineering, MITRE ATT&CK mapping
+**Goal:** Purple team portfolio - attack simulation, detection engineering, MITRE ATT&CK mapping
 
 ---
 
@@ -32,7 +32,7 @@
 | frankcastle (fcastle) | Password1 | **Domain Admins** | Compromised via password spray |
 | peterparker (pparker) | (unknown) | Domain Users | Not cracked in v2; the v3 spray does recover it |
 | SQLService | MYpassword123# | **Domain Admins**, has SPN | Kerberoasted |
-| tstark | (unknown) | **Domain Admins** | — |
+| tstark | (unknown) | **Domain Admins** | - |
 | Guest | - | - | Disabled |
 
 > **Account design caveat.** Four of these six accounts are Domain Admins, including the one
@@ -44,8 +44,8 @@
 
 ### Recovered credentials
 
-- **fcastle:Password1** — recovered via password spray (Phase 2)
-- **SQLService:MYpassword123#** — service account with SPN, recovered via Kerberoasting + hashcat offline crack (Phase 4)
+- **fcastle:Password1** - recovered via password spray (Phase 2)
+- **SQLService:MYpassword123#** - service account with SPN, recovered via Kerberoasting + hashcat offline crack (Phase 4)
 
 > No SAM/LSA/cached hashes were recovered. The Phase 6 credential-dumping attempt was
 > blocked (`reg save HKLM\SYSTEM` was denied, local secretsdump failed with no bootkey,
@@ -77,7 +77,7 @@
 - ✅ Splunk_SA_CIM 8.5.0
 
 ### Index structure
-- **`main`** — all events
+- **`main`** - all events
 
 ### Source field map (via `source` field, not `sourcetype`)
 
@@ -158,7 +158,7 @@ auditpol /set /subcategory:"Other Object Access Events" /success:enable /failure
 
 ### 3.7 Forwarder on clients not sending Sysmon logs
 
-**Fix:** Explicit inputs.conf — do not rely on defaults
+**Fix:** Explicit inputs.conf - do not rely on defaults
 
 ### 3.8 SMB port 445 occupied by old Python process
 
@@ -201,7 +201,7 @@ Sysmon config filters network connections only for processes in the watchlist:
 - `certutil.exe` ✅
 - `regsvr32.exe` ✅
 - `rundll32.exe` ✅
-- `C:\Temp\` (user-writable path) ✅ — added as part of Phase 8 detection engineering iteration (behavioral watchlist, not filename-based)
+- `C:\Temp\` (user-writable path) ✅ - added as part of Phase 8 detection engineering iteration (behavioral watchlist, not filename-based)
 
 ---
 
@@ -319,13 +319,13 @@ Paths excluded from scanning (set via GPO on DC):
 - `C:\Windows\` (entire Windows folder)
 - `C:\Windows\Tasks`
 
-Defender stays **enabled** throughout all attacks — realistic enterprise scenario, not staged.
+Defender stays **enabled** throughout all attacks - realistic enterprise scenario, not staged.
 
 ### Defender behavior during testing
 
 | Tool | Defender triggered? | Result |
 |---|---|---|
-| Sliver implant (`GlobalProtect_Update.exe` in C:\Temp) | ❌ | Passes — in exclusion path |
+| Sliver implant (`GlobalProtect_Update.exe` in C:\Temp) | ❌ | Passes - in exclusion path |
 | Mimikatz (`mimikatz.exe`) | ✅ Blocked | "Trojan:Win32/HackTool" |
 | Mimikatz renamed (`m64.exe`) | ✅ Blocked | AMSI catches string `lsadump::dcsync` |
 | Rubeus | ❌ | Passes |
@@ -375,7 +375,7 @@ certipy-ad
 
 # Exploitation
 impacket-* (GetUserSPNs, GetNPUsers, secretsdump, smbserver, smbclient)
-sliver (v1.7.1-0kali4) — C2 framework
+sliver (v1.7.1-0kali4) - C2 framework
 rubeus (apt package)
 mimikatz (/usr/share/windows-resources/mimikatz/x64/)
 hashcat
@@ -398,7 +398,7 @@ hashcat
 ## 10. PRE-FLIGHT CHECKLIST
 
 ### Start all VMs in order:
-1. ✅ HYDRA-DC (DC must be first — DNS dependency)
+1. ✅ HYDRA-DC (DC must be first - DNS dependency)
 2. ✅ Splunk Linux
 3. ✅ THEPUNISHER
 4. ✅ SPIDERMAN (as needed)

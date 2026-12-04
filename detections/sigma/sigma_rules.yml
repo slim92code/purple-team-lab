@@ -1,4 +1,4 @@
-# Purple Team Home Lab — Sigma Detection Pack
+# Purple Team Home Lab - Sigma Detection Pack
 # Detection-as-Code. Vendor-agnostic. Compile to Splunk SPL with:
 #   pip install sigma-cli pysigma-backend-splunk pysigma-pipeline-sysmon
 #   sigma convert -t splunk -p sysmon sigma_rules.yml
@@ -117,7 +117,7 @@ name: kerberos_preauth_failure
 status: experimental
 description: >
     Detects a single source attempting Kerberos pre-authentication (4771) against
-    many distinct accounts in a short window — the spray signature. Lockout is
+    many distinct accounts in a short window - the spray signature. Lockout is
     avoided because each account receives only one bad attempt; correlation on the
     source address, not per-account counts, is what surfaces it.
 references:
@@ -182,7 +182,7 @@ title: SAM/SYSTEM/SECURITY Hive Dump via reg.exe save
 id: 3a39b9eb-fe64-4f3a-96e4-bf4e128547bf
 status: stable
 description: >
-    Detects reg.exe used to save the SAM, SYSTEM, or SECURITY registry hives — the
+    Detects reg.exe used to save the SAM, SYSTEM, or SECURITY registry hives - the
     offline-credential-extraction precursor (feed to secretsdump). reg.exe is a
     legitimate binary; the save verb combined with these hives is the signal.
 references:
@@ -313,13 +313,13 @@ level: high
 
 ---
 
-title: C2 Beacon — Network Connection From User-Writable Path Binary
+title: C2 Beacon - Network Connection From User-Writable Path Binary
 id: fcde59d1-a7c4-43a7-962c-b578bebbff29
 status: experimental
 description: >
     Behavioral C2 detection. Flags any executable running from a user-writable
     directory that initiates network connections, independent of the file name.
-    Deliberately NOT keyed on a specific implant name (e.g. a renamed binary) — an
+    Deliberately NOT keyed on a specific implant name (e.g. a renamed binary) - an
     attacker renames the file trivially; the location + egress behavior is the
     durable signal. Pair with beacon-interval/jitter analysis for fidelity.
 references:
@@ -431,7 +431,7 @@ name: kerberos_unknown_principal
 status: experimental
 description: >
     Detects a single source generating many KDC_ERR_C_PRINCIPAL_UNKNOWN (0x6)
-    responses (4768) in a short window — the kerbrute userenum signature, where
+    responses (4768) in a short window - the kerbrute userenum signature, where
     non-existent principals return 0x6 and existing ones return a pre-auth error.
     Most SIEMs alert only on 4625 and miss this; 4768 with result 0x6 is the tell.
 references:

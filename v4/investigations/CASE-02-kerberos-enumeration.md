@@ -1,11 +1,11 @@
-# CASE-02 — Account enumeration: four detection layers, one holds the evidence, none alerts
+# CASE-02 - Account enumeration: four detection layers, one holds the evidence, none alerts
 
 | | |
 | --- | --- |
 | Alert | **None, from any layer.** |
 | Ran | 6 Nov 2026, 11:03:15 CET |
 | Severity | Low on its own. It supplied the target list for [CASE-01](CASE-01-password-spray-undercount.md). |
-| MITRE | [T1087.002 — Domain Account Discovery](https://attack.mitre.org/techniques/T1087/002/) |
+| MITRE | [T1087.002 - Domain Account Discovery](https://attack.mitre.org/techniques/T1087/002/) |
 | Verdict | True positive, undetected. Structural, not a threshold. |
 | Cell | [`#11` in the coverage matrix](../coverage-matrix.md) |
 
@@ -18,7 +18,7 @@
 2026/11/06 11:03:15 >  Done! Tested 58 usernames (1 valid) in 0.032 seconds
 ```
 
-The lab ships a rule for exactly this — `Purple - Kerbrute User Enumeration (4768 error 0x6)` —
+The lab ships a rule for exactly this - `Purple - Kerbrute User Enumeration (4768 error 0x6)` -
 and it returned nothing. So did everything else.
 
 This case is short, because the answer is not a tuning problem and there is nowhere for the
@@ -28,7 +28,7 @@ it, and in what it says about the other three layers.
 ## 2. Questions
 
 1. Did the rule stay silent because of its threshold, or because its input does not exist?
-2. If the input does not exist, is that audit policy — something fixable — or is it Windows?
+2. If the input does not exist, is that audit policy - something fixable - or is it Windows?
 3. Did the attack reach the KDC at all?
 4. Which of the four layers has evidence, and does any rule act on it?
 
@@ -84,8 +84,8 @@ set, and lowering either number changes nothing.
 Kerberos Authentication Service   Success and Failure
 ```
 
-Failure auditing is on. The hypothesis that this is a misconfiguration — the cheap, hopeful
-explanation — is wrong. **This domain controller does not write a `4768` for a principal that
+Failure auditing is on. The hypothesis that this is a misconfiguration - the cheap, hopeful
+explanation - is wrong. **This domain controller does not write a `4768` for a principal that
 does not exist**, which makes sense once stated: there is no account for the event to be about.
 
 That is the whole finding, and it means the shipped rule is correct against a KDC that behaves
@@ -103,7 +103,7 @@ Fifty-nine `KDC_ERR_C_PRINCIPAL_UNKNOWN` on the wire, all from `192.168.182.133`
 the principal that was tried.
 
 The 57 match the attack exactly: 58 names tested, one valid, 57 unknown. So the KDC received
-every attempt and answered every one with an error — and wrote none of it down. The detection
+every attempt and answered every one with an error - and wrote none of it down. The detection
 problem is not visibility. The evidence is complete, on a sensor that is deployed, indexed and
 queryable.
 
@@ -113,8 +113,8 @@ All four layers, measured:
 
 | Layer | What it has | Rule that fires |
 | ----- | ----------- | --------------- |
-| Windows / Splunk | nothing — no `0x6` is written | `#11` exists and is inert |
-| Wazuh | nothing — its built-in authentication-failure rules key on `4771`, which enumeration never produces | none |
+| Windows / Splunk | nothing - no `0x6` is written | `#11` exists and is inert |
+| Wazuh | nothing - its built-in authentication-failure rules key on `4771`, which enumeration never produces | none |
 | Suricata | the `krb5` traffic, 83 events, no signature on it | none |
 | **Zeek** | **all 59 errors, with principals** | **none** |
 
@@ -148,7 +148,7 @@ on the rule reaches that.
 ## 6. What this changes
 
 **One rule, held until after the hardening run.** A Zeek rule on
-`KDC_ERR_C_PRINCIPAL_UNKNOWN` — one source, many distinct principals, short window. The logsource
+`KDC_ERR_C_PRINCIPAL_UNKNOWN` - one source, many distinct principals, short window. The logsource
 `zeek/kerberos` is already in use by the Kerberoasting rule, so this needs no new telemetry, no
 new parser and no new feed: it is a rule against a field Zeek already extracts into a log already
 indexed.
@@ -162,7 +162,7 @@ what the after column is measuring, which is the one thing this build sequence r
 Three checks separate "the rule is silent" from "the rule cannot work", and in this case they are
 the whole investigation:
 
-1. **Count the event the rule counts** — not the rule's output. An empty rule and an empty source
+1. **Count the event the rule counts** - not the rule's output. An empty rule and an empty source
    look identical and mean opposite things.
 2. **Check the audit policy before concluding anything about the platform.** The hopeful
    explanation is usually configuration, and ruling it out is one command.
@@ -170,6 +170,6 @@ the whole investigation:
    two separate questions, and stopping after the first turns a coverage gap into a reassurance.
 
 The third is the one this case nearly got wrong. "Zeek sees it" was written down first as
-corroboration — proof the attack arrived — and only later as the gap it actually is. Having the
+corroboration - proof the attack arrived - and only later as the gap it actually is. Having the
 evidence and alerting on it are not the same property, and a matrix that records the first can
 read as though it recorded the second.

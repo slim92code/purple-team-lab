@@ -1,4 +1,4 @@
-# Detections — Detection-as-Code
+# Detections - Detection-as-Code
 
 Vendor-agnostic detections (Sigma) + a deployable Splunk pack, version-controlled.
 Shared across the whole lab and grown per iteration: v2 added the host rules, v3 added
@@ -8,9 +8,9 @@ network (Zeek) rules and Wazuh custom rules.
 detections/
 ├── sigma/
 │   ├── sigma_rules.yml              # 10 host rules (Windows/Sysmon), source of truth
-│   └── v3_ndr.yml                   # v3 — 3 network rules (Zeek: krb5, conn, ssl/JA4)
+│   └── v3_ndr.yml                   # v3 - 3 network rules (Zeek: krb5, conn, ssl/JA4)
 ├── wazuh/
-│   └── local_rules.xml             # v3 — 7 rules: LSASS access + 92900 tuning + 60228 gap + pipeline-health
+│   └── local_rules.xml             # v3 - 7 rules: LSASS access + 92900 tuning + 60228 gap + pipeline-health
 └── splunk/
     ├── purple_lab/                  # deployable Splunk app -> copy to etc/apps/
     │   ├── default/
@@ -33,10 +33,10 @@ own. That is the difference between the two lab versions: v2 ran on Free and is 
 as queries, v3 runs on Enterprise and its alerts fire on schedule. Check which you have
 with `| rest /services/licenser/groups | table title, is_active`.
 
-**Search count — the one source of truth (updated 3 Dec 2026; other files link here).** This app
+**Search count - the one source of truth (updated 3 Dec 2026; other files link here).** This app
 ships **21 searches, 15 of them scheduled**, in the repo. The running Splunk **instance** carries
-**18** of them: the three rules added 10 Nov — `NTLM Authentication Path`, `Defender Protection
-Setting Weakened (5007)`, `Defender Threat Detected or Remediated (1116/1117)` — are in this repo but
+**18** of them: the three rules added 10 Nov - `NTLM Authentication Path`, `Defender Protection
+Setting Weakened (5007)`, `Defender Threat Detected or Remediated (1116/1117)` - are in this repo but
 were deliberately not deployed, because enabling a new detection between the before and after
 columns would change what the after column can see; they go live at step 8 and are measured
 meanwhile by running their SPL by hand. Six of the 21 are unscheduled (`Verify Account Lockout`,
@@ -71,7 +71,7 @@ assumed:
 Four searches in `savedsearches.conf` have never been loaded into the running app:
 the etype-agnostic Kerberoasting companion, the JA4 C2 beacon, the large outbound transfer
 and the telemetry gap. Two of them do run, under other names in Splunk's default `search`
-app — `V3 - Sliver C2 JA4 Fingerprint` and `V3 - Suspicious Large Outbound Transfer`, the ad hoc pair
+app - `V3 - Sliver C2 JA4 Fingerprint` and `V3 - Suspicious Large Outbound Transfer`, the ad hoc pair
 described above, still live where they were written. The telemetry-gap search runs in no
 instance at all, which is the same thing its own description says.
 
@@ -90,7 +90,7 @@ without redeploying, which is the undramatic way coverage gets lost.
 Two things were checked on the same pass and were fine, which is worth recording so the note
 is not read as worse than it is. The live searches key on `sourcetype=WinEventLog`, and that
 sourcetype does exist here with 981,067 events, so they match. They also use `src_ip`, which
-the Windows TA does alias from `Client_Address`, so that resolves too — and it carries both
+the Windows TA does alias from `Client_Address`, so that resolves too - and it carries both
 `192.168.182.133` and `::ffff:192.168.182.133` as separate values, which is the same
 inconsistency the
 [spray-success rule](splunk/purple_lab/default/savedsearches.conf) was corrected for, seen
@@ -126,7 +126,7 @@ threshold with a stopped Zeek, empty at the shipped 20); `| rest` confirms 17 lo
 scheduled, and the identical query runs clean ad hoc against the current feeds. The 2 Nov pass added `Purple - Wazuh Sensor Health (single-feed host)` with its own scripted-input heartbeat on wazuh-vm, verified by trigger across all three states (empty on a healthy stack; `manager=inactive` at `hb_age_min=0.7` with wazuh-manager stopped, which is what separates a dead manager from a dead host; clear again on restart). That verification was run as ad-hoc SPL rather than as a deployed saved search, so until the 3 Nov deployment below the running instance still reported 17 loaded with 12 scheduled. The Splunk host has no outbound internet, so the app is updated there by hand rather than by `git pull`. **Deployed 3 Nov 2026** as an app upgrade through Splunk Web (Install app from file, app packaged from this repo at `485811a`, no `local/` overrides on the host, previous app backed up on the Splunk VM as `~/purple_lab.bak-pre-benign`); `| rest` reads back 18 searches with 15 scheduled. That deployment carries the alert tracking and throttling, the three rule fixes verified against the 30 Oct run, the Wazuh Sensor Health search, and the two allowlists measured in the [v4 benign baseline](../v4/benign-baseline.md).
 
 **One thing went wrong on the way and is worth more than the deployment.** The old app was
-backed up to `/opt/splunk/etc/apps/purple_lab.bak-20261030` — inside the apps directory.
+backed up to `/opt/splunk/etc/apps/purple_lab.bak-20261030` - inside the apps directory.
 Splunk loads every directory under `etc/apps/` as an app, so the backup came up as a second
 live one and its twelve stale searches were scheduled alongside the sixteen new ones. `| rest`
 returned 28 rows: the June version of Spray Success and Scheduled Task Persistence firing on
@@ -140,7 +140,7 @@ deployment that existed to close this same class of defect, and it was caught by
 
 #### The searches that were in no app at all
 
-The `| rest` check above reported six `V3 - …` searches in Splunk's default `search` app, and
+The `| rest` check above reported six `V3 - ...` searches in Splunk's default `search` app, and
 the section before this treated them as the ad hoc pair still living where they were written.
 Grepping the filesystem instead of asking Splunk found thirteen:
 
@@ -161,7 +161,7 @@ included. `V3 - Pass-the-Ticket EC4768` was scheduled, running, and absent from 
 made from the admin account. An inventory that changes with the login is not an inventory, and
 nothing about the lab looked wrong from either side of it.
 
-> **Re-measured, 7 Nov 2026 — and the same trap caught the re-measurement.** The v4 before-run
+> **Re-measured, 7 Nov 2026 - and the same trap caught the re-measurement.** The v4 before-run
 > needed to confirm that Pass-the-Ticket really had no coverage before writing that down as a
 > gap, which meant asking the question the way this paragraph says to:
 > `| rest /servicesNS/-/-/saved/searches`. `V3 - Pass-the-Ticket EC4768` has since been deleted
@@ -174,13 +174,13 @@ nothing about the lab looked wrong from either side of it.
 > | enabled but `is_scheduled = 0` | 16 |
 >
 > Twenty-three saved searches named like detections, twenty-two of them inert. **An inventory
-> that counted titles would report 38 detections where 16 run** — so the v3 lesson generalises
+> that counted titles would report 38 detections where 16 run** - so the v3 lesson generalises
 > past namespaces: neither the login nor the title count tells you what fires. The only
 > expression that did was `disabled=0 AND is_scheduled=1` over a namespace wildcard, cross-checked
 > against `index=_audit action=alert_fired`.
 >
 > The one live rule, `Kerberoasting Detection - TGS Source Anomaly`, **fired 28 times in seven
-> days — more than every rule in this pack combined, which managed eight** — with no `actions` set,
+> days - more than every rule in this pack combined, which managed eight** - with no `actions` set,
 > so none of it reached anyone. Its design is better than this pack's equivalent in one respect, a
 > lookup mapping accounts to expected source hosts rather than an allowlist hard-coded in the
 > search, and it depends on two lookup tables that exist on the instance and in no file here.
@@ -188,7 +188,7 @@ nothing about the lab looked wrong from either side of it.
 >
 > **And the re-measurement walked into the same trap one query later.**
 > `| rest /services/alerts/fired_alerts` returned zero rows for that rule while the audit log
-> showed twenty-eight, because `/services/` resolves in the caller's namespace — the exact failure
+> showed twenty-eight, because `/services/` resolves in the caller's namespace - the exact failure
 > this paragraph documents, repeated by someone who had just used the correct form for
 > `saved/searches`. The lesson is not that the trap exists. It is that knowing about it does not
 > prevent walking into it, which argues for a committed inventory query rather than for care.
@@ -218,8 +218,8 @@ search time:
 
 | Source | Add-on | Gives you (no rex) |
 |---|---|---|
-| Windows Security | Splunk Add-on for Microsoft Windows | `Account_Name`, `Service_Name`, `Ticket_Encryption_Type`, `Client_Address`, `Logon_Type`, `Process_Command_Line`, `New_Process_Name`, `Creator_Process_Name`, … |
-| Sysmon | Splunk Add-on for Sysmon | `Image`, `ParentImage`, `CommandLine`, `TargetFilename`, `DestinationIp`, `DestinationPort`, `GrantedAccess`, `SourceImage`, `TargetImage`, `Initiated`, … |
+| Windows Security | Splunk Add-on for Microsoft Windows | `Account_Name`, `Service_Name`, `Ticket_Encryption_Type`, `Client_Address`, `Logon_Type`, `Process_Command_Line`, `New_Process_Name`, `Creator_Process_Name`, ... |
+| Sysmon | Splunk Add-on for Sysmon | `Image`, `ParentImage`, `CommandLine`, `TargetFilename`, `DestinationIp`, `DestinationPort`, `GrantedAccess`, `SourceImage`, `TargetImage`, `Initiated`, ... |
 
 Two detections run via `tstats` against CIM data models rather than raw events. How well
 that works in this lab was measured rather than assumed, and the answer is mixed.
@@ -246,13 +246,13 @@ tagged EID 3 into `Network_Traffic`, and the model stayed at zero even though th
 events across the three hosts in seven days were in the index.
 
 **Fixed 31 Oct 2026** by switching the Sysmon input to `renderXml = 1` on all three hosts, so
-it arrives as `XmlWinEventLog:…`, escapes the Windows add-on's rename and reaches the Sysmon
-TA. Verified live: a OneDrive EID 3 from `C:\Users\…\AppData` mapped into
+it arrives as `XmlWinEventLog:...`, escapes the Windows add-on's rename and reaches the Sysmon
+TA. Verified live: a OneDrive EID 3 from `C:\Users\...\AppData` mapped into
 `Network_Traffic.All_Traffic`, and the C2 beacon search ran against the populated model
 without error. The one shipped search that filtered the old Sysmon `source`,
 `Purple - LSASS Access`, was widened to match both forms; the fields extract identically from
 the XML format, so nothing else changed. The C2 beacon stays unscheduled pending a per-env
-AppData allowlist — the model is no longer the blocker, the false-positive calibration is.
+AppData allowlist - the model is no longer the blocker, the false-positive calibration is.
 The full write-up is in [v4/README.md](../v4/README.md).
 
 The other eleven detections filter on `source=` rather than `sourcetype=`, which is why they
@@ -324,11 +324,11 @@ Kerberoasting signal, and here it has never had an event to match: 30 days of `4
 is 1,649 tickets, every one of them `0x12` (AES-256), zero RC4. Rule 10 keys on the SPN
 owner instead of the encryption type, which is what survives a domain on AES. It is noisier
 and ~~ships unscheduled in the Splunk pack until a per-environment SPN allowlist exists~~ **is
-scheduled on the instance (`enableSched = 1`), turned on once the SPN allowlist was in place —
+scheduled on the instance (`enableSched = 1`), turned on once the SPN allowlist was in place -
 corrected 3 Dec 2026**.
 
 Rule 2 is kept rather than deleted, and not only as a reference for older domains. RC4 is
-~~not blocked~~ **no longer obtainable** on `MARVEL.LOCAL` — but only since 10 Nov 2026 and only by
+~~not blocked~~ **no longer obtainable** on `MARVEL.LOCAL` - but only since 10 Nov 2026 and only by
 one specific control. The service account still holds an RC4 key, and the
 Pass-the-Ticket step of the v3 run obtained a `4768` TGT for it at `0x17`.
 
@@ -342,7 +342,7 @@ Pass-the-Ticket step of the v3 run obtained a `4768` TGT for it at `0x17`.
 > [the v4 matrix](../v4/coverage-matrix.md). The roast came
 back AES because `GetUserSPNs` requested no specific etype and the KDC issued the strongest
 one both sides shared. Rule 2 therefore still covers the explicit downgrade, which this
-domain ~~would honour~~ **honoured until 10 Nov 2026** (lever 4 now makes the KDC refuse RC4 — see
+domain ~~would honour~~ **honoured until 10 Nov 2026** (lever 4 now makes the KDC refuse RC4 - see
 the matrix); what it cannot see is the default-etype roast, which is what a current
 toolchain produces. The two rules cover different halves of the same technique, so it is
 worth knowing which half your environment exposes before trusting either alone.
@@ -372,9 +372,9 @@ detection between the before and after columns changes what the after column can
 
 | Rule | Reads | Why it exists |
 | ---- | ----- | ------------- |
-| `Purple - NTLM Authentication Path (fallback success and policy denial)` | `4776` | Bundle 4a made the KDC refuse RC4 and the authentication **moved to NTLM and succeeded** — no Kerberos event of any kind was written. Bundle 4b then refused that NTLM with `0xC000006E`. One event number carries the hole and the fix; nothing in this pack read `4776`, `4625` or `0xC000006E` before. |
-| `Purple - Defender Protection Setting Weakened (5007)` | `5007`, old/new value parsed | Weakening a protection setting is a standard post-compromise step and Microsoft's own event text says to treat an unexpected one as possible malware. It caught an unintended `PUAProtection` change on the DC within minutes of the channel being forwarded. It parses **direction** rather than counting, because `5007` also carries signature-update noise — 425 events on the DC alone. |
-| `Purple - Defender Threat Detected or Remediated (1116/1117)` | `1116` / `1117`, body parsed with `rex` | Defender has been the most consistently effective control in this estate across the whole project and had no rule and no column. The channel has no TA extractions here, so `Threat_Name`, `Severity_Name` and `Action_Name` are present and **empty** on every event — `Behavior:Win32/DumpLsass.C!attk` was readable on the console and not searchable in the index. |
+| `Purple - NTLM Authentication Path (fallback success and policy denial)` | `4776` | Bundle 4a made the KDC refuse RC4 and the authentication **moved to NTLM and succeeded** - no Kerberos event of any kind was written. Bundle 4b then refused that NTLM with `0xC000006E`. One event number carries the hole and the fix; nothing in this pack read `4776`, `4625` or `0xC000006E` before. |
+| `Purple - Defender Protection Setting Weakened (5007)` | `5007`, old/new value parsed | Weakening a protection setting is a standard post-compromise step and Microsoft's own event text says to treat an unexpected one as possible malware. It caught an unintended `PUAProtection` change on the DC within minutes of the channel being forwarded. It parses **direction** rather than counting, because `5007` also carries signature-update noise - 425 events on the DC alone. |
+| `Purple - Defender Threat Detected or Remediated (1116/1117)` | `1116` / `1117`, body parsed with `rex` | Defender has been the most consistently effective control in this estate across the whole project and had no rule and no column. The channel has no TA extractions here, so `Threat_Name`, `Severity_Name` and `Action_Name` are present and **empty** on every event - `Behavior:Win32/DumpLsass.C!attk` was readable on the console and not searchable in the index. |
 
 All three were verified against their known events on the day they were written, and the third
 returned a row nobody looked for: a detection with **no** remediation, which is the case it keeps
@@ -400,7 +400,7 @@ Modelled across scenarios before and after:
 | Scenario | First version | Shipped version |
 | -------- | ------------- | --------------- |
 | Windows logs 10 min stale | no alert (correct) | no alert (correct) |
-| 68 min — the real incident | alert | alert |
+| 68 min - the real incident | alert | alert |
 | 3 hours | alert | alert |
 | 5 hours | **no alert** | alert |
 | 3 days | **no alert** | alert |
@@ -417,7 +417,7 @@ because a host with no Windows log in the lookback has a null `win` whatever the
 it**, and it is worth being precise about why that worked here when it has not elsewhere. It
 was not spotted by reading the SPL for intent. It was spotted by asking what each command does
 when a value is missing, and walking the null through `chart`, `eval` and `where` one stage at
-a time. Every other dead rule documented here looked correct under that kind of reading too —
+a time. Every other dead rule documented here looked correct under that kind of reading too -
 what they needed was execution. The difference is that this search had never run, so modelling
 it was the only option available.
 
@@ -433,7 +433,7 @@ rewrite: the last Security event THEPUNISHER delivered arrived at `00:17:55`, no
 for 67 minutes 22 seconds, and at `01:25:17` roughly 2,270 events landed at once with delivery
 lags of up to 61 minutes. Keyed on `_indextime` the rule returns that host at a 62-minute gap.
 Keyed on `_time` it returns nothing. For pipeline health the question was never how old the
-newest event is, it is when the host last delivered anything — and a rule that is only
+newest event is, it is when the host last delivered anything - and a rule that is only
 checkable while the failure is still running is a rule nobody can audit afterwards.
 
 *The hosts.* The null-`win` branch, the one the modelling added and scored above every
@@ -467,17 +467,17 @@ alerted on every machine account's service ticket. Caught by reading the lab's o
 suffix test because Windows supplies the bare account name; the same expression is wrong on
 the wire.
 
-**v3 — Wazuh custom rules, `wazuh/local_rules.xml` (EDR tuning + pipeline health)**
+**v3 - Wazuh custom rules, `wazuh/local_rules.xml` (EDR tuning + pipeline health)**
 
 | id | Level | Rule | MITRE |
 |---|---|---|---|
 | 100200 | 12 | Dump-capable `GrantedAccess` mask on `lsass.exe` | T1003.001 |
-| 100201 | 0 | Suppress measured platform LSASS readers (child of 100200) | — |
-| 100205 | 0 | Suppress the same readers under built-in `92900` directly | — |
+| 100201 | 0 | Suppress measured platform LSASS readers (child of 100200) | - |
+| 100205 | 0 | Suppress the same readers under built-in `92900` directly | - |
 | 100210 | 12 | Scheduled task with a PowerShell download cradle | T1053.005 / T1059.001 |
 | 100211 | 10 | Scheduled task with obfuscated/hidden-window launcher | T1053.005 / T1027 |
-| 100300 | 12 | Filebeat → Wazuh indexer delivery failing (pipeline health, added 30 Oct) | — |
-| 100301 | 14 | Delivery failing for ≥5 min — console blind, escalation of `100300` | — |
+| 100300 | 12 | Filebeat → Wazuh indexer delivery failing (pipeline health, added 30 Oct) | - |
+| 100301 | 14 | Delivery failing for ≥5 min - console blind, escalation of `100300` | - |
 
 #### Why `100200` exists
 
@@ -527,27 +527,27 @@ Times UTC.
 
 | Rule | Trigger | Result |
 |---|---|---|
-| — | `wazuh-analysisd -t` | clean (previous version raised `7610`) |
+| - | `wazuh-analysisd -t` | clean (previous version raised `7610`) |
 | `100200` | PowerShell `OpenProcess(lsass, 0x1FFFFF)` | level 12, 11:42:39 |
 | `100201` | 20 platform reads forced through the chain | 0 alerts |
 | `100205` | `MsMpEng.exe` on LSASS at `0x1010` | 0 alerts (was level 12, 32/32) |
 | `100210` | task with `IEX` + `DownloadString` | level 12, 11:48:57 |
 | `100211` | task with `-nop -w hidden -enc` | level 10, 11:49:04 |
 | negative | task running `defrag.exe` | stays `60228` level 4 |
-| negative | task running `powershell.exe -ExecutionPolicy Bypass -File …` | stays `60228` level 4 |
+| negative | task running `powershell.exe -ExecutionPolicy Bypass -File ...` | stays `60228` level 4 |
 
-#### Verification, 30 Oct 2026 — pipeline health
+#### Verification, 30 Oct 2026 - pipeline health
 
 | Rule | Trigger | Result |
 |---|---|---|
-| — | `wazuh-analysisd -t` | clean |
+| - | `wazuh-analysisd -t` | clean |
 | `100300` | `systemctl stop wazuh-indexer` | level 12 at 14:18:18.998, 0.5 s after the log line |
-| `100300` | localfile pointed at the configured name while filebeat wrote elsewhere | **0 alerts** — see below |
+| `100300` | localfile pointed at the configured name while filebeat wrote elsewhere | **0 alerts** - see below |
 | `100300` | localfile pointed at `filebeat*` | **196 alerts in one second**, all replayed from 6 Oct |
 
 Two of those rows are failures and they are the useful ones. The first version watched
 `/var/log/filebeat/filebeat` because that is what `filebeat.yml` configures, while the running
-process held `filebeat.2` open — rotate-on-startup had renamed the file out from under a live
+process held `filebeat.2` open - rotate-on-startup had renamed the file out from under a live
 descriptor. `/proc/<pid>/fd` is the only thing that reports this; the config, the service
 status and `wazuh-analysisd -t` all look correct.
 

@@ -4,16 +4,16 @@
 baseline with two lab-specific changes. Both exist because a detection was written first and
 the telemetry to feed it turned out to be missing.
 
-**Change 1 — `NetworkConnect` for `C:\Temp\` (T1071.001).** The baseline logs `C:\Users`,
+**Change 1 - `NetworkConnect` for `C:\Temp\` (T1071.001).** The baseline logs `C:\Users`,
 `C:\ProgramData` and `C:\Windows\Temp` but not a bare `C:\Temp`, so the Sliver beacon went
 unlogged until the `PurpleLab` rule was added. See the gap-and-fix pair in
 [`v2/README.md`](../v2/README.md).
 
-**Change 2 — `ProcessAccess` for `lsass.exe` (T1003.001).** The baseline ships this section
+**Change 2 - `ProcessAccess` for `lsass.exe` (T1003.001).** The baseline ships this section
 as an `onmatch="include"` with no rule lines, and an include with no rules logs nothing. So
 the baseline produces **zero EID 10**, and the LSASS detections in
 [`detections/`](../detections/): a Sigma rule, a Splunk search and three Wazuh rules, tuned
-against 935 sampled reads — had nothing to match on a host running it unmodified. One
+against 935 sampled reads - had nothing to match on a host running it unmodified. One
 `TargetImage` line for `lsass.exe` closes it. The benign readers are filtered in the
 detection rules rather than here, because excluding them at the sensor would also hide a
 process masquerading as one of them.
@@ -50,7 +50,7 @@ It also means the v3 write-up had the diagnosis right and the attribution wrong.
 was not misconfigured. It was configured exactly as this repo said to configure it.
 
 Worth separating from that: THEPUNISHER's hand-edit also added `C:\Users\` and
-`C:\ProgramData\` to `NetworkConnect`, and both were redundant — the SwiftOnSecurity
+`C:\ProgramData\` to `NetworkConnect`, and both were redundant - the SwiftOnSecurity
 baseline's include list already carries `C:\Users` (as `Usermode`), `C:\ProgramData` and
 `C:\Windows\Temp`. Only `C:\Temp\` was a real gap, which is why that is the single line
 this file adds, and why the v2 write-up can be that precise about which paths the baseline
@@ -123,7 +123,7 @@ two rules unnamed, the two redundant `NetworkConnect` paths, two comments and a 
 unexplained drift in either direction, which is the claim above checked rather than repeated.
 
 The before-dump also settles something this page had wrong. It names the running config as
-`sysmonconfig_fixed_v3.xml` — the file shipped here — so by the time of the test THEPUNISHER
+`sysmonconfig_fixed_v3.xml` - the file shipped here - so by the time of the test THEPUNISHER
 was not running a hand-edit at all. The hand-edited `lsass` line is what produced the v3
 evidence on 20 October, and that stands; but at some point after this file was written it was
 applied to that host too, and the table above kept describing a state that had already moved
@@ -146,13 +146,13 @@ Grouping everything that host had ever sent, by source, showed why:
 
 | Source | Last seen |
 | ------ | --------- |
-| `Perfmon:CPU Load` | 01:23:34 — current |
-| `Perfmon:Available Memory` | 01:23:34 — current |
-| `Perfmon:Network Interface` | 01:23:34 — current |
-| `WinEventLog:Security` | **00:17:54 — stopped** |
-| `WinEventLog:Microsoft-Windows-Sysmon/Operational` | **00:17:49 — stopped** |
-| `WinEventLog:Microsoft-Windows-PowerShell/Operational` | **00:17:53 — stopped** |
-| `WinEventLog:System` | **00:14:32 — stopped** |
+| `Perfmon:CPU Load` | 01:23:34 - current |
+| `Perfmon:Available Memory` | 01:23:34 - current |
+| `Perfmon:Network Interface` | 01:23:34 - current |
+| `WinEventLog:Security` | **00:17:54 - stopped** |
+| `WinEventLog:Microsoft-Windows-Sysmon/Operational` | **00:17:49 - stopped** |
+| `WinEventLog:Microsoft-Windows-PowerShell/Operational` | **00:17:53 - stopped** |
+| `WinEventLog:System` | **00:14:32 - stopped** |
 
 **Every Windows event log channel had stopped about 68 minutes earlier while Perfmon kept
 flowing.** The forwarder was alive; only its Windows Event Log inputs had wedged. It had
@@ -161,7 +161,7 @@ cleared it and every channel resumed within a minute.
 
 This is worse than the gap it was found chasing. A host whose security telemetry is dead but
 whose performance counters keep arriving **looks healthy in every "is this host reporting?"
-check there is.** Host count, event volume, agent status, the forwarder's own service state —
+check there is.** Host count, event volume, agent status, the forwarder's own service state -
 all green, for over an hour, with no Security, Sysmon, PowerShell or Defender events from a
 domain endpoint. An attack on THEPUNISHER in that window would have left nothing in the SIEM.
 

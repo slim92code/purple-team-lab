@@ -1,4 +1,4 @@
-# Lab v3 — Network Detection and Host EDR Layers
+# Lab v3 - Network Detection and Host EDR Layers
 
 **Full technical report (English, 32 pages):**
 [`Purple_Team_Report_v3_EN.pdf`](Purple_Team_Report_v3_EN.pdf). All 26 screenshots, the seven
@@ -70,8 +70,8 @@ Residual gaps, deliberate, and the v4 before-state:
 | Password spray | T1110.003 | Windows `4771`, Zeek `kerberos.log`, Suricata `weak_encryption` |
 | Kerberoasting | T1558.003 | Windows `4769`, Suricata `krb5`, Suricata `weak_encryption` |
 | Pass-the-Ticket | T1550.003 | Windows `4768` TGT for `SQLService` (RC4), Zeek `kerberos.log`, Suricata `weak_encryption` |
-| Lateral movement (WinRM) | T1021.006 | Zeek `conn.log` port 5985, Suricata `REQUEST_AUTH_UNRECOGNIZED` (corroborating only — see [CASE-04](investigations/CASE-04-lateral-movement-winrm.md)) |
-| LSASS access | T1003.001 | Sysmon EID 10, THEPUNISHER only (SPIDERMAN logs no EID 10 at all, screenshot 12 — and not by design, see [`config/`](../config/)) |
+| Lateral movement (WinRM) | T1021.006 | Zeek `conn.log` port 5985, Suricata `REQUEST_AUTH_UNRECOGNIZED` (corroborating only - see [CASE-04](investigations/CASE-04-lateral-movement-winrm.md)) |
+| LSASS access | T1003.001 | Sysmon EID 10, THEPUNISHER only (SPIDERMAN logs no EID 10 at all, screenshot 12 - and not by design, see [`config/`](../config/)) |
 | Scheduled task persistence | T1053.005 | Windows `4698`, Wazuh rule `60228` (screenshot 13) |
 | C2 beaconing | T1071.001 | Zeek `ssl.log`, JA4 TLS fingerprinting |
 
@@ -94,18 +94,18 @@ because the two are not the same here:
 
 That row appears three times above, and getting it right took a measurement that overturned
 the obvious reading. Counting every Suricata record carrying `WEAK_ENCRYPTION` between 11:00
-and 13:00 on the run date returns 25 events — 21 in `krb5` logs and 4 as `event_type=anomaly`.
+and 13:00 on the run date returns 25 events - 21 in `krb5` logs and 4 as `event_type=anomaly`.
 [Screenshot 06](screenshots/06_suricata_anomaly.png) filters to `event_type=anomaly`, so it
 shows those 4 and not the 25; the table below is the full `WEAK_ENCRYPTION` count across both
 event types:
 
 | Time | Count | Direction | Chain step |
 | ---- | ----- | --------- | ---------- |
-| 11:19:17 | 1 | `.138` → `.135` | — |
-| 11:31:09–10 | 11 | `.135` → `.133` | password spray |
+| 11:19:17 | 1 | `.138` → `.135` | - |
+| 11:31:09-10 | 11 | `.135` → `.133` | password spray |
 | 11:32:48 | 5 | `.133` → `.135` | Kerberoasting |
-| 12:20:54 | 1 | `.138` → `.135` | — |
-| 12:31:18 | 3 | `.135` ↔ `.137` | — |
+| 12:20:54 | 1 | `.138` → `.135` | - |
+| 12:31:18 | 3 | `.135` ↔ `.137` | - |
 | 12:38:45 | 2 | `.135` → `.138` | Pass-the-Ticket |
 | 12:42:51 | 2 | `.138` → `.135` | WinRM pivot |
 
@@ -131,7 +131,7 @@ Two clocks appear in this write-up and only one of them is labelled, so read the
 The rule-verification times (24 Oct, `11:36:58` onward) are UTC, taken from Wazuh. The attack
 timeline (20 Oct, `11:31` through `12:43`) is as rendered in Splunk, which displays in the
 instance's own timezone, and the Windows hosts run UTC+2. The two sets are therefore not
-necessarily on the same clock, and nothing here reconciles them — the attack narrative is
+necessarily on the same clock, and nothing here reconciles them - the attack narrative is
 internally consistent because every time in it comes from the same Splunk render.
 
 Nothing in the findings depends on the offset: the intervals that carry meaning are all
@@ -308,61 +308,61 @@ screenshot below.
 All times are from the 20 Oct 2026 run. Zeek queries parse the raw TSV with `rex` to show
 log structure; in production the Zeek TA extracts these fields (see v4).
 
-### 01 — Password spray, network view (T1110.003)
+### 01 - Password spray, network view (T1110.003)
 [![Spray Zeek](screenshots/01_spray_zeek_kerberos.png)](screenshots/01_spray_zeek_kerberos.png)
 > Zeek `kerberos.log`: seven accounts from `192.168.182.133` in 0.6 s. `pparker` succeeds.
 > `jsmith` fails as unknown principal, which produces no Windows `4771`.
 
-### 02 — Password spray, endpoint view (T1110.003)
+### 02 - Password spray, endpoint view (T1110.003)
 [![Spray 4771](screenshots/02_spray_windows_4771.png)](screenshots/02_spray_windows_4771.png)
 > Windows `4771` correlation: single source `192.168.182.133`, five accounts failing
 > pre-authentication.
 
-### 03 — Kerberoasting, AES service ticket (T1558.003)
+### 03 - Kerberoasting, AES service ticket (T1558.003)
 [![Kerberoasting 4769](screenshots/03_kerberoasting_4769.png)](screenshots/03_kerberoasting_4769.png)
 > `4769` for `SQLService`, `Ticket_Encryption_Type=0x12` (AES-256), requested by `pparker`
 > from `192.168.182.133`. v3 uses AES, where v2 used RC4 (`0x17`).
 
-### 04 — Pass-the-Ticket, TGT for the cracked account (T1550.003)
+### 04 - Pass-the-Ticket, TGT for the cracked account (T1550.003)
 [![TGT 4768](screenshots/04_pass_the_ticket_4768.png)](screenshots/04_pass_the_ticket_4768.png)
 > `4768` TGT requested for `SQLService` from `192.168.182.138` (SPIDERMAN) at 12:38, RC4
 > (`0x17`). This is after the roast and the offline crack: Rubeus `asktgt /user:SQLService`
 > with the recovered credential, so Pass-the-Ticket rather than the roast itself.
 
-### 05 — Lateral movement over WinRM (T1021.006)
+### 05 - Lateral movement over WinRM (T1021.006)
 [![WinRM Zeek](screenshots/05_lateral_winrm_zeek.png)](screenshots/05_lateral_winrm_zeek.png)
 > Zeek `conn.log`: three connections `192.168.182.138 → 192.168.182.137` on port `5985`,
 > SPIDERMAN pivoting to THEPUNISHER.
 
-### 06 — Suricata application-layer anomalies
+### 06 - Suricata application-layer anomalies
 [![Suricata anomaly](screenshots/06_suricata_anomaly.png)](screenshots/06_suricata_anomaly.png)
 > Suricata's built-in app-layer anomaly events, not written signatures: `weak_encryption`
-> across the Kerberos exchanges — spray, roast and Pass-the-Ticket alike, because it keys on
+> across the Kerberos exchanges - spray, roast and Pass-the-Ticket alike, because it keys on
 > the etypes offered rather than on the ticket issued, and `REQUEST_AUTH_UNRECOGNIZED` during
-> the 12:42–12:43 WinRM pivot. Both corroborate the Windows and Zeek evidence rather than
+> the 12:42-12:43 WinRM pivot. Both corroborate the Windows and Zeek evidence rather than
 > standing on their own. This view is `event_type=anomaly`, so it shows 4 `weak_encryption`
 > events; the 5-in-25 false-positive rate measured over the run window counts every
-> `WEAK_ENCRYPTION` record (21 `krb5` + 4 anomaly = 25), 5 of which tie to no chain step — see
+> `WEAK_ENCRYPTION` record (21 `krb5` + 4 anomaly = 25), 5 of which tie to no chain step - see
 > the table above. `REQUEST_AUTH_UNRECOGNIZED` also fires on legitimate WinRM, since
 > `Negotiate` is an `Authorization` header Suricata's HTTP parser does not recognise.
 
-### 07 — LSASS access (T1003.001)
+### 07 - LSASS access (T1003.001)
 [![LSASS EID10](screenshots/07_lsass_sysmon_ec10.png)](screenshots/07_lsass_sysmon_ec10.png)
 > Sysmon EID 10 on THEPUNISHER: `notepad.exe` accessing `lsass.exe`, `GrantedAccess
 > 0x1F3FFF`. The query excludes `MsMpEng.exe`, so Defender's routine LSASS access is filtered
 > out and the injected `notepad.exe` surfaces.
 
-### 08 — Persistence, scheduled task (T1053.005)
+### 08 - Persistence, scheduled task (T1053.005)
 [![Persistence 4698](screenshots/08_persistence_updater_4698.png)](screenshots/08_persistence_updater_4698.png)
 > `4698` on THEPUNISHER: task `\Updater`, `powershell.exe -WindowStyle Hidden -c IEX(...
 > update.ps1)`. The download cradle is visible in the command fields.
 
-### 09 — C2 beaconing, JA4 fingerprint (T1071.001)
+### 09 - C2 beaconing, JA4 fingerprint (T1071.001)
 [![JA4](screenshots/09_c2_ja4_fingerprint.png)](screenshots/09_c2_ja4_fingerprint.png)
 > Zeek `ssl.log` filtered on the Sliver JA4 `t13i131000_f57a46bbacb6_e5728521abd4`:
 > 69 beacons from SPIDERMAN, 27 from THEPUNISHER, to `192.168.182.133`.
 
-### 10 — Kerberoasting via Suricata krb5, keyed on signature not IP (T1558.003)
+### 10 - Kerberoasting via Suricata krb5, keyed on signature not IP (T1558.003)
 [![Suricata krb5](screenshots/10_suricata_krb5_kerberoasting.png)](screenshots/10_suricata_krb5_kerberoasting.png)
 > Suricata `krb5` filtered on service tickets whose SPN is neither `krbtgt` nor a machine
 > account (`$`), so the filter keys on the pattern rather than the attacker's address. Three
@@ -370,11 +370,11 @@ log structure; in production the Zeek TA extracts these fields (see v4).
 > `SQLService → HTTP/THEPUNISHER` (the cracked account reused), and
 > `Administrator → cifs/HYDRA-DC`.
 
-### 11 — The alerts running in the lab's own Splunk
+### 11 - The alerts running in the lab's own Splunk
 [![V3 Alerts](screenshots/11_v3_alerts_enabled.png)](screenshots/11_v3_alerts_enabled.png)
 > Six v3 saved alerts, all enabled: spray, Kerberoasting, LSASS, persistence, JA4 C2, large
 > outbound transfer. This is the live instance, not the shipped app, and the two are not the
-> same list — see below.
+> same list - see below.
 
 The lab instance and the [Splunk app in this repo](../detections/splunk/purple_lab) are not
 the same set, which matters if you are trying to reproduce any of this:
@@ -396,17 +396,17 @@ so in its own description: its 10 MB threshold is a placeholder that was never c
 against this estate's normal egress, and shipping an uncalibrated threshold as an enabled
 alert is how an alert queue fills with noise.
 
-The naming is settled on the app's `Purple - …`, which is what a reader can deploy. The case
-files still record the `V3 - …` name the alert carried during the run, alongside the shipped
-one, because the point of a case file is what the analyst actually saw. Those `V3 - …` names
+The naming is settled on the app's `Purple - ...`, which is what a reader can deploy. The case
+files still record the `V3 - ...` name the alert carried during the run, alongside the shipped
+one, because the point of a case file is what the analyst actually saw. Those `V3 - ...` names
 match [screenshot 11](screenshots/11_v3_alerts_enabled.png), the lab's own Alerts list, exactly.
 One caveat for anyone grepping the instance: the ad-hoc searches were also duplicated at the
-app level under slightly varied titles — the JA4 one appears as `V3 - Sliver C2 (JA4)` in the
+app level under slightly varied titles - the JA4 one appears as `V3 - Sliver C2 (JA4)` in the
 deployable `search` app while screenshot 11 shows the enabled copy as `V3 - Sliver C2 JA4
-Fingerprint`. The shipped `Purple - …` name is the stable one; the `V3 - …` names record a
+Fingerprint`. The shipped `Purple - ...` name is the stable one; the `V3 - ...` names record a
 messy live run.
 
-### 12 — The SPIDERMAN LSASS blind spot
+### 12 - The SPIDERMAN LSASS blind spot
 [![Blind spot](screenshots/12_spiderman_lsass_blindspot.png)](screenshots/12_spiderman_lsass_blindspot.png)
 > SPIDERMAN forwarded 1,191 Sysmon process-create events (EID 1) and zero ProcessAccess
 > events (EID 10). THEPUNISHER logged 629 EID 10 over the same period.
@@ -428,21 +428,21 @@ drifting. It was the config, and any third host would have been blind too. The L
 were written, tuned against 935 sampled reads and documented before anyone checked that the
 shipped config emitted EID 10 at all. The config is fixed, and on 25 Oct 2026 it was deployed and
 measured: SPIDERMAN went from 0 EID 10 in seven days to 18 within minutes, HYDRA-DC from 0 to
-20, with the targeted trigger landing as `powershell.exe` reading `lsass.exe` at `0x1F3FFF` —
+20, with the targeted trigger landing as `powershell.exe` reading `lsass.exe` at `0x1F3FFF` -
 the same mask SharpKatz used in the attack run. The before/after is in
 [`config/README.md`](../config/README.md).
 
-### 13 — Wazuh EDR, the scheduled-task rule gap (T1053.005)
+### 13 - Wazuh EDR, the scheduled-task rule gap (T1053.005)
 [![Wazuh rule gap](screenshots/13_wazuh_rule_gap_60228.png)](screenshots/13_wazuh_rule_gap_60228.png)
 > On THEPUNISHER, rule `60228` fired at level 4 for the malicious `\Updater` task and for a
 > benign `\OneDrive Standalone Update Task`. Same rule, same severity. The hidden PowerShell
 > IEX download cradle inside `\Updater` (screenshot 08) is in the event body and is not
 > scored.
 
-### 14 — `100200` on all three agents, and a console that had stopped receiving
+### 14 - `100200` on all three agents, and a console that had stopped receiving
 [![Wazuh 100200 all agents](screenshots/14_wazuh_100200_all_agents.png)](screenshots/14_wazuh_100200_all_agents.png)
 > Taken 29 Oct 2026 after two fixes landed on the same evening. Eight alerts, all level 12,
-> all at `GrantedAccess 0x1f3fff` — the dump-capable mask the rule was tuned for, from
+> all at `GrantedAccess 0x1f3fff` - the dump-capable mask the rule was tuned for, from
 > `powershell.exe` on SPIDERMAN, HYDRA-DC and THEPUNISHER. Before the `ossec.conf` fix only
 > THEPUNISHER could produce one.
 >
@@ -452,17 +452,17 @@ the same mask SharpKatz used in the attack run. The before/after is in
 > agents never forwarded Sysmon at all.
 >
 > The single row from 25 October is the only survivor of the three alerts recorded that
-> week — the rest were on the shard discarded to recover the indexer, which had stopped
+> week - the rest were on the shard discarded to recover the indexer, which had stopped
 > accepting documents entirely between 25 and 29 October. This view was empty for about ten
 > hours of running time while every service reported healthy; see
 > [CASE-05 §4.5](investigations/CASE-05-lsass-access.md#45-and-the-alerts-never-reached-the-console).
 >
 > Two reading notes. The dashboard renders local time, so rows at `13:09` here are the
-> `12:09Z` alerts quoted elsewhere in this repo. And `C:\\Windows\\System32\\…` is JSON
+> `12:09Z` alerts quoted elsewhere in this repo. And `C:\\Windows\\System32\\...` is JSON
 > escaping surfacing in the UI, which is the same doubling the Wazuh rules have to account
 > for in their own patterns.
 
-## Alert triage — case files
+## Alert triage - case files
 
 [`investigations/`](investigations/) holds a triage write-up for every phase of the run: the
 alert, the questions asked, the queries run, the verdict, and the tuning and hardening that
@@ -498,7 +498,7 @@ Committed as deployable rules in [`detections/`](../detections):
   built-in rule produces. `100300` and `100301` are pipeline-health rules added 30 Oct:
   `100300` fires when Filebeat cannot deliver to the Wazuh indexer, `100301` escalates once
   delivery has failed for five minutes. Both are read off a log and shipped by the Splunk
-  forwarder, routed around the indexer they watch — see
+  forwarder, routed around the indexer they watch - see
   [`detections/README.md`](../detections/README.md) and
   [CASE-05 §4.5](investigations/CASE-05-lsass-access.md#45-and-the-alerts-never-reached-the-console).
 
@@ -516,7 +516,7 @@ UTC+2.
 | `100210` | task with `IEX` + `DownloadString` | level 12, 11:48:57 |
 | `100211` | task with `-nop -w hidden -enc` | level 10, 11:49:04 |
 | negative | task running `defrag.exe C: /O` | stays `60228` level 4 |
-| negative | task running `powershell.exe -ExecutionPolicy Bypass -File …` | stays `60228` level 4 |
+| negative | task running `powershell.exe -ExecutionPolicy Bypass -File ...` | stays `60228` level 4 |
 
 The second negative test is the realistic false positive for these rules: a scheduled task
 that legitimately runs PowerShell with `-ExecutionPolicy Bypass`. Neither rule fired on it.
@@ -612,14 +612,14 @@ minutes apart.
 | 11:42:38 | `<if_group>sysmon_event_10</if_group>` | level 12 |
 
 Sysmon recorded both events. These are rule-verification times from 24 October, not the
-20 October attack run — both happen to fall in the same hour of the clock, which is a good
+20 October attack run - both happen to fall in the same hour of the clock, which is a good
 reason to read the date column rather than the time.
 
 **Closed after the run: two of the lab's six alerts had never become rule content.** The JA4
 C2 detection existed only as a Sigma rule with no Splunk search, and the
 large-outbound-transfer alert was written ad hoc during the run and was not in the repo at
-all. Both are in the Splunk app now, the naming is settled on `Purple - …`, and the case
-files record the `V3 - …` name each alert carried at the time alongside it.
+all. Both are in the Splunk app now, the naming is settled on `Purple - ...`, and the case
+files record the `V3 - ...` name each alert carried at the time alongside it.
 
 What is still open is the byte-volume threshold. It ships at 10 MB per 10 minutes and
 unscheduled, because that number was never calibrated against this estate's normal egress.

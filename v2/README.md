@@ -1,4 +1,4 @@
-# Purple Team Home Lab — Active Directory Detection Engineering
+# Purple Team Home Lab - Active Directory Detection Engineering
 
 A self-built Active Directory lab where every attack is run, detected in Splunk, then
 stress-tested for what default tooling misses. The gap is then closed and re-proven.
@@ -101,7 +101,7 @@ DCSync via a DA breaks. The durable fix is tiering, not AV signatures.
 
 ## Screenshots
 
-### 00 — SOC detection dashboard
+### 00 - SOC detection dashboard
 
 [![SOC Dashboard](screenshots/06_dashboard.png)](screenshots/06_dashboard.png)
 > Splunk dashboard for the run: KPI tiles (password-spray events, Kerberoasting RC4 tickets,
@@ -117,19 +117,19 @@ DCSync via a DA breaks. The durable fix is tiering, not AV signatures.
 > taken, like the rest of v2; the lesson is that a KPI tile needs the same scrutiny as a
 > detection rule, and it did not get it here.
 
-### 01 — Password spray (T1110.003)
+### 01 - Password spray (T1110.003)
 
 [![Password Spray](screenshots/01_password_spray.png)](screenshots/01_password_spray.png)
 > Splunk `4771` correlation: single source (`192.168.182.133`), 3 unique accounts in a
 > 5-minute window. No lockout triggered, because the spray sends one bad attempt per account.
 
-### 02 — Kerberoasting, RC4 ticket (T1558.003)
+### 02 - Kerberoasting, RC4 ticket (T1558.003)
 
 [![Kerberoasting](screenshots/02_kerberoasting.png)](screenshots/02_kerberoasting.png)
 > `4769` with `Ticket_Encryption_Type=0x17` (RC4-HMAC) for `SQLService`. On a modern AES
 > domain, RC4 service tickets for user-SPNs are anomalous by definition.
 
-### 03 — Authenticated network logons from the attacker (T1021.002)
+### 03 - Authenticated network logons from the attacker (T1021.002)
 
 [![Network logons](screenshots/03_lateral_movement.png)](screenshots/03_lateral_movement.png)
 > `4624` Logon Type 3 from Kali (`.133`) to THEPUNISHER (`.137`) and the DC: the
@@ -137,13 +137,13 @@ DCSync via a DA breaks. The durable fix is tiering, not AV signatures.
 > ran over Sliver C2 (screenshot 05); `secretsdump` against the DC was blocked at SMB and
 > failed locally, as above.
 
-### 04 — Defender and AMSI block Mimikatz (T1003.001)
+### 04 - Defender and AMSI block Mimikatz (T1003.001)
 
 [![Defender AMSI](screenshots/04_defender_amsi.png)](screenshots/04_defender_amsi.png)
 > `Trojan:PowerShell/Powersploit.C` blocked at the AMSI layer before execution. Alert level
 > Severe. Defender was on throughout the lab.
 
-### 05 — C2 beacon from C:\Temp (T1071.001)
+### 05 - C2 beacon from C:\Temp (T1071.001)
 
 [![C2 Beacon](screenshots/05_c2_beacon.png)](screenshots/05_c2_beacon.png)
 > Sysmon EID 3: `C:\Temp\GlobalProtect_Update.exe` → `192.168.182.133:443` (Sliver mTLS).
@@ -151,7 +151,7 @@ DCSync via a DA breaks. The durable fix is tiering, not AV signatures.
 > `C:\ProgramData` but not a bare `C:\Temp`. The detection keys on location, not filename, so
 > a renamed binary still trips it.
 
-### 06 — Persistence, scheduled task as SYSTEM (T1053.005)
+### 06 - Persistence, scheduled task as SYSTEM (T1053.005)
 
 [![Persistence](screenshots/07_persistence.png)](screenshots/07_persistence.png)
 > `4698` on THEPUNISHER: task `\WindowsUpdateService` running

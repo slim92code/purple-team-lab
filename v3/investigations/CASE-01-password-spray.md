@@ -1,11 +1,11 @@
-# CASE-01 — Password spray against MARVEL.LOCAL
+# CASE-01 - Password spray against MARVEL.LOCAL
 
 | | |
 | --- | --- |
 | Alert | `V3 - Password Spray EC4771` (Splunk) on 20 Oct; shipped as `Purple - Password Spray (multi-user from one source)`, which was not deployed until 30 Oct |
 | Fired | 20 Oct 2026, 11:31 (the ad-hoc search) |
 | Severity | High |
-| MITRE | [T1110.003 — Password Spraying](https://attack.mitre.org/techniques/T1110/003/) |
+| MITRE | [T1110.003 - Password Spraying](https://attack.mitre.org/techniques/T1110/003/) |
 | Verdict | True positive. One account compromised, used 98 seconds later. |
 | Handed to | [CASE-02](CASE-02-kerberoasting.md) |
 
@@ -94,7 +94,7 @@ description: `Purple - Password Spray` counts distinct accounts that emit a `477
 five, but this estate yields only four (`jsmith` is an unknown principal and emits none;
 `Guest` emits `0xE` only while enabled). On 20 Oct `Guest` supplied the fifth, so the
 detection was a clean true positive. With `Guest` since disabled, a repeat spray produced
-four and the rule stayed silent — it is validated in principle but not reliably exercisable in
+four and the rule stayed silent - it is validated in principle but not reliably exercisable in
 this lab. The threshold stays at five; detections are not tuned down to a lab's account count.
 
 ## 6. What the account did next

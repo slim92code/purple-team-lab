@@ -1,11 +1,11 @@
-# CASE-07 — Sliver C2 beaconing, found by JA4 rather than by filename
+# CASE-07 - Sliver C2 beaconing, found by JA4 rather than by filename
 
 | | |
 | --- | --- |
 | Alert | `V3 - Sliver C2 JA4 Fingerprint` (Splunk, ad hoc) over Zeek `ssl.log` on 20 Oct; shipped as `Purple - Sliver C2 Beacon by JA4 Fingerprint`, which was not deployed until 30 Oct |
 | Fired | 20 Oct 2026, across the whole run |
 | Severity | High |
-| MITRE | [T1071.001 — Web Protocols](https://attack.mitre.org/techniques/T1071/001/) |
+| MITRE | [T1071.001 - Web Protocols](https://attack.mitre.org/techniques/T1071/001/) |
 | Verdict | True positive. Two compromised endpoints linked by one fingerprint. |
 | Related | Spans [CASE-03](CASE-03-pass-the-ticket.md) to [CASE-06](CASE-06-persistence-scheduled-task.md) |
 
@@ -66,7 +66,7 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
 | | |
 | --- | --- |
 | Destination | `192.168.182.133`, the non-domain host from CASE-01 |
-| Protocol | HTTPS on 443 — Sliver `https` listener, implant built with `--http` (attack screenshot 04) |
+| Protocol | HTTPS on 443 - Sliver `https` listener, implant built with `--http` (attack screenshot 04) |
 | JA4 | `t13i131000_f57a46bbacb6_e5728521abd4` on both hosts |
 | Volume | 96 sessions total |
 | Implant | Sliver, delivered as `MicrosoftEdgeUpdate.exe` (v2 used `GlobalProtect_Update.exe`) |

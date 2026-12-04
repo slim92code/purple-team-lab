@@ -1,11 +1,11 @@
-# CASE-05 — LSASS access, and five layers of coverage that were not there
+# CASE-05 - LSASS access, and five layers of coverage that were not there
 
 | | |
 | --- | --- |
 | Alert | Sysmon EID 10 in Splunk. **Wazuh produced no alert.** |
 | Fired | 20 Oct 2026, after the 12:42 pivot |
 | Severity | Critical |
-| MITRE | [T1003.001 — LSASS Memory](https://attack.mitre.org/techniques/T1003/001/) |
+| MITRE | [T1003.001 - LSASS Memory](https://attack.mitre.org/techniques/T1003/001/) |
 | Verdict | True positive on one host. Undetectable on another. |
 | Handed from | [CASE-04](CASE-04-lateral-movement-winrm.md) |
 
@@ -91,7 +91,7 @@ host that worked was the accident.
 **Closed 25 Oct 2026.** The `ProcessAccess` rule was added to the shipped
 [`config/sysmonconfig.xml`](../../config/sysmonconfig.xml) and redeployed to all three hosts:
 SPIDERMAN went from 0 EID 10 in seven days to 60 in the first hour, HYDRA-DC from 0 to 49,
-with the targeted trigger landing as `powershell.exe` reading `lsass.exe` at `0x1F3FFF` — the
+with the targeted trigger landing as `powershell.exe` reading `lsass.exe` at `0x1F3FFF` - the
 mask this case file is about. The before/after is in
 [`config/README.md`](../../config/README.md). The verdict above is left as it was recorded on
 20 October; this note is what changed afterwards.
@@ -186,7 +186,7 @@ ERROR [publisher_pipeline_output] failed to publish events: temporary bulk send 
 
 Every bulk in the queue carried documents bound for the broken index, so every bulk failed,
 and filebeat retried the same batch rather than skipping it. Nothing behind it moved. **From
-01:32 on 25 October until it was repaired on the 29th the console indexed nothing at all** —
+01:32 on 25 October until it was repaired on the 29th the console indexed nothing at all** -
 not the `100200` alerts this case file is about, not anything else.
 
 Four days elapsed, and saying so would overstate it. The Wazuh VM is powered off between
@@ -208,7 +208,7 @@ in a file on the same disk.
 **Closed the same evening.** `_cluster/reroute?retry_failed=true` was tried first and changed
 nothing, which is what should happen: retrying does not repair a truncated file.
 `allocate_empty_primary` with `accept_data_loss` on that one shard turned the cluster green,
-and the backlog drained in under two minutes — `2026.10.24` went from 6,333 documents to
+and the backlog drained in under two minutes - `2026.10.24` went from 6,333 documents to
 11,321, and `2026.10.29` was created with 13,962.
 
 The cost is recorded rather than rounded off. Ten `100200` alerts exist across the alert

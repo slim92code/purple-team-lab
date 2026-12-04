@@ -1,9 +1,9 @@
-# Purple Team Home Lab — Detection Playbook
+# Purple Team Home Lab - Detection Playbook
 
-**Project:** Purple LAB — SOC Analyst Level 2
-**Goal:** Detection engineering — SPL queries, MITRE Detection Cards, Splunk dashboard panels
+**Project:** Purple LAB - SOC Analyst Level 2
+**Goal:** Detection engineering - SPL queries, MITRE Detection Cards, Splunk dashboard panels
 
-> **Note on query format.** The SPL queries in this document are *pedagogical*: they parse raw `Message` fields with `rex` to show event structure. **Production detections do not parse Message.** They rely on the Splunk Add-on for Windows and Sysmon Add-on, which already extract all fields (`Account_Name`, `Ticket_Encryption_Type`, `Image`, `DestinationIp`…), and high-volume detections use `tstats` over accelerated CIM data models. The deployable, CIM/TA-normalized version + vendor-agnostic Sigma rules are in `detections/` (see `detections/README.md`).
+> **Note on query format.** The SPL queries in this document are *pedagogical*: they parse raw `Message` fields with `rex` to show event structure. **Production detections do not parse Message.** They rely on the Splunk Add-on for Windows and Sysmon Add-on, which already extract all fields (`Account_Name`, `Ticket_Encryption_Type`, `Image`, `DestinationIp`...), and high-volume detections use `tstats` over accelerated CIM data models. The deployable, CIM/TA-normalized version + vendor-agnostic Sigma rules are in `detections/` (see `detections/README.md`).
 
 ---
 
@@ -19,7 +19,7 @@
 
 ---
 
-## DETECTION CARD #1 — RECONNAISSANCE
+## DETECTION CARD #1 - RECONNAISSANCE
 
 **MITRE Tactic:** Reconnaissance / Discovery
 **MITRE Technique:** T1046 (Network Service Discovery), T1087 (Account Discovery)
@@ -36,7 +36,7 @@ Attacker scans the network with nmap, enumerates users via LDAP/Kerberos, identi
 
 ### Primary SPL Queries
 
-**SPL 1.1 — High number of network connections from a single IP (nmap signature)**
+**SPL 1.1 - High number of network connections from a single IP (nmap signature)**
 
 ```spl
 index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
@@ -47,7 +47,7 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
 | sort - count
 ```
 
-**SPL 1.2 — Kerberos enumeration (kerbrute userenum)**
+**SPL 1.2 - Kerberos enumeration (kerbrute userenum)**
 
 ```spl
 index=main source="WinEventLog:Security" EventCode=4768
@@ -58,7 +58,7 @@ index=main source="WinEventLog:Security" EventCode=4768
 | sort - count
 ```
 
-**SPL 1.3 — LDAP enumeration (BloodHound signature)**
+**SPL 1.3 - LDAP enumeration (BloodHound signature)**
 
 ```spl
 index=main source="WinEventLog:Security" EventCode=4662
@@ -103,7 +103,7 @@ index=main source="WinEventLog:Security" EventCode=4662
 
 ---
 
-## DETECTION CARD #2 — PASSWORD SPRAYING
+## DETECTION CARD #2 - PASSWORD SPRAYING
 
 **MITRE Tactic:** Credential Access
 **MITRE Technique:** T1110.003 (Password Spraying)
@@ -115,7 +115,7 @@ Attacker attempts the same password against multiple user accounts via Kerberos 
 ### Data Sources
 
 - Windows Security EC4771 (Kerberos pre-auth failed)
-- Windows Security EC4768 (TGT requested — success)
+- Windows Security EC4768 (TGT requested - success)
 - Windows Security EC4625 (NTLM auth failed)
 
 ### Primary SPL Queries
@@ -139,7 +139,7 @@ Attacker attempts the same password against multiple user accounts via Kerberos 
 > Zeek machine-account filter in [v3](../v3/README.md): the field format was sitting in a
 > screenshot in the write-up the whole time.
 
-**SPL 2.1 — Password spray detection (multiple users from the same IP in a short window)**
+**SPL 2.1 - Password spray detection (multiple users from the same IP in a short window)**
 
 ```spl
 index=main source="WinEventLog:Security" EventCode=4771
@@ -156,7 +156,7 @@ index=main source="WinEventLog:Security" EventCode=4771
 > uses 5, because 3 distinct accounts from one source in five minutes is something a
 > helpdesk session or a service-account rotation produces often enough in a real estate.
 
-**SPL 2.2 — Spray success identification (4771 followed by 4768)**
+**SPL 2.2 - Spray success identification (4771 followed by 4768)**
 
 ```spl
 index=main source="WinEventLog:Security" (EventCode=4771 OR EventCode=4768)
@@ -167,7 +167,7 @@ index=main source="WinEventLog:Security" (EventCode=4771 OR EventCode=4768)
 | table _time, src_ip, username, EventCode
 ```
 
-**SPL 2.3 — Timeline for detection dashboard**
+**SPL 2.3 - Timeline for detection dashboard**
 
 ```spl
 index=main source="WinEventLog:Security" EventCode=4771 earliest=-24h
@@ -208,7 +208,7 @@ index=main source="WinEventLog:Security" EventCode=4771 earliest=-24h
 
 ---
 
-## DETECTION CARD #3 — EXECUTION (LOLBins / InstallUtil)
+## DETECTION CARD #3 - EXECUTION (LOLBins / InstallUtil)
 
 **MITRE Tactic:** Defense Evasion / Execution
 **MITRE Technique:** T1218.004 (InstallUtil)
@@ -225,7 +225,7 @@ Attacker executes a payload through a Microsoft-signed binary (`InstallUtil.exe`
 
 ### Primary SPL Queries
 
-**SPL 3.1 — InstallUtil execution detection**
+**SPL 3.1 - InstallUtil execution detection**
 
 ```spl
 index=main source="WinEventLog:Security" EventCode=4688
@@ -237,7 +237,7 @@ index=main source="WinEventLog:Security" EventCode=4688
 | sort - _time
 ```
 
-**SPL 3.2 — InstallUtil spawns suspicious children**
+**SPL 3.2 - InstallUtil spawns suspicious children**
 
 ```spl
 index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
@@ -249,7 +249,7 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
 | sort - _time
 ```
 
-**SPL 3.3 — Suspicious DLL files in C:\Temp**
+**SPL 3.3 - Suspicious DLL files in C:\Temp**
 
 ```spl
 index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=11
@@ -291,7 +291,7 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
 
 ---
 
-## DETECTION CARD #4 — KERBEROASTING
+## DETECTION CARD #4 - KERBEROASTING
 
 **MITRE Tactic:** Credential Access
 **MITRE Technique:** T1558.003 (Kerberoasting)
@@ -306,7 +306,7 @@ Attacker seeks TGS tickets for accounts with SPNs (service accounts). RC4 encryp
 
 ### Primary SPL Queries
 
-**SPL 4.1 — Kerberoasting (RC4 encryption type)**
+**SPL 4.1 - Kerberoasting (RC4 encryption type)**
 
 ```spl
 index=main source="WinEventLog:Security" EventCode=4769
@@ -320,7 +320,7 @@ index=main source="WinEventLog:Security" EventCode=4769
 | sort - _time
 ```
 
-**SPL 4.2 — Multiple TGS requests in a short period (mass kerberoasting)**
+**SPL 4.2 - Multiple TGS requests in a short period (mass kerberoasting)**
 
 ```spl
 index=main source="WinEventLog:Security" EventCode=4769
@@ -365,7 +365,7 @@ index=main source="WinEventLog:Security" EventCode=4769
 
 ---
 
-## DETECTION CARD #5 — LATERAL MOVEMENT (C2 Implant)
+## DETECTION CARD #5 - LATERAL MOVEMENT (C2 Implant)
 
 **MITRE Tactic:** Command and Control
 **MITRE Technique:** T1071.001 (Web Protocols), T1572 (Protocol Tunneling)
@@ -383,7 +383,7 @@ Attacker launches a C2 implant (Sliver, Cobalt Strike, Metasploit) that establis
 
 ### Primary SPL Queries
 
-**SPL 5.1 — Processes from C:\Temp making network connections**
+**SPL 5.1 - Processes from C:\Temp making network connections**
 
 ```spl
 index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
@@ -395,7 +395,7 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
 | sort - count
 ```
 
-**SPL 5.2 — Beaconing pattern (regular intervals)**
+**SPL 5.2 - Beaconing pattern (regular intervals)**
 
 ```spl
 index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3 dst_port=443
@@ -411,7 +411,7 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
 | sort - count
 ```
 
-**SPL 5.3 — Internal IP destinations (not internet)**
+**SPL 5.3 - Internal IP destinations (not internet)**
 
 ```spl
 index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
@@ -468,7 +468,7 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
 
 ---
 
-## DETECTION CARD #6 — CREDENTIAL DUMPING
+## DETECTION CARD #6 - CREDENTIAL DUMPING
 
 **MITRE Tactic:** Credential Access
 **MITRE Technique:** T1003.002 (SAM), T1003.005 (Cached Credentials), T1003.006 (DCSync)
@@ -481,12 +481,12 @@ Attacker extracts local and cached domain credentials via `reg save` of SAM/SYST
 
 - Windows Security EC4688 (Process Created)
 - Sysmon EC1 (Process Create)
-- Sysmon EC11 (File Create — hive files)
+- Sysmon EC11 (File Create - hive files)
 - Windows Defender Operational log
 
 ### Primary SPL Queries
 
-**SPL 6.1 — Registry hive dump detection**
+**SPL 6.1 - Registry hive dump detection**
 
 ```spl
 index=main source="WinEventLog:Security" EventCode=4688
@@ -497,7 +497,7 @@ index=main source="WinEventLog:Security" EventCode=4688
 | sort - _time
 ```
 
-**SPL 6.2 — Suspicious hive files in non-Windows locations**
+**SPL 6.2 - Suspicious hive files in non-Windows locations**
 
 ```spl
 index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=11
@@ -508,7 +508,7 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
 | table _time, host, process, filename
 ```
 
-**SPL 6.3 — Mimikatz detection (Defender blocks)**
+**SPL 6.3 - Mimikatz detection (Defender blocks)**
 
 ```spl
 index=main source="WinEventLog:Microsoft-Windows-Windows Defender/Operational" 
@@ -518,7 +518,7 @@ index=main source="WinEventLog:Microsoft-Windows-Windows Defender/Operational"
 | table _time, host, threat, path
 ```
 
-**SPL 6.4 — DCSync detection (replication traffic from non-DC)**
+**SPL 6.4 - DCSync detection (replication traffic from non-DC)**
 
 ```spl
 index=main source="WinEventLog:Security" EventCode=4662
@@ -534,15 +534,15 @@ GUIDs are:
 - `1131f6ad-9c07-11d1-f79f-00c04fc2dcd2` = DS-Replication-Get-Changes-All
 - `89e95b76-444d-4c62-991a-0facbeda640c` = DS-Replication-Get-Changes-In-Filtered-Set
 
-**SPL 6.5 — LSASS access (Mimikatz signature)**
+**SPL 6.5 - LSASS access (Mimikatz signature)**
 
-> **This mask list is wrong and was corrected later — do not deploy it as written.** Measured
+> **This mask list is wrong and was corrected later - do not deploy it as written.** Measured
 > over seven days in this lab (v3 Appendix B), `0x1010` and `0x1410` are almost entirely
 > platform noise from WmiPrvSE and Defender, while the credential dump that actually ran read
 > LSASS at `0x1F3FFF`, which is **not** in this list. So the query below fires on roughly two
 > hundred benign reads and misses the dump. The shipped detection, Sigma rule 8, the Splunk
-> `Purple - LSASS Access` search and Wazuh `100200` — matches the dump-capable masks
-> (`0x1438`, `0x143a`, `0x1f0fff`–`0x1fffff`) and excludes measured platform readers by full
+> `Purple - LSASS Access` search and Wazuh `100200` - matches the dump-capable masks
+> (`0x1438`, `0x143a`, `0x1f0fff`-`0x1fffff`) and excludes measured platform readers by full
 > path. Kept here unedited to show the before.
 
 ```spl
@@ -580,7 +580,7 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
 
 ### Incident Response
 
-1. **Critical alert** — DCSync or Mimikatz signature = potential Domain Admin compromise
+1. **Critical alert** - DCSync or Mimikatz signature = potential Domain Admin compromise
 2. Host isolation immediately
 3. Force krbtgt password reset (TWICE, not once)
 4. Reset all privileged accounts
@@ -589,7 +589,7 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
 
 ---
 
-## DETECTION CARD #7 — PERSISTENCE (Scheduled Task)
+## DETECTION CARD #7 - PERSISTENCE (Scheduled Task)
 
 **MITRE Tactic:** Persistence
 **MITRE Technique:** T1053.005 (Scheduled Task/Job)
@@ -607,7 +607,7 @@ Attacker creates a scheduled task that executes malware at logon or on a schedul
 
 ### Primary SPL Queries
 
-**SPL 7.1 — Scheduled task creation (master query)**
+**SPL 7.1 - Scheduled task creation (master query)**
 
 ```spl
 index=main source="WinEventLog:Security" EventCode=4698
@@ -620,7 +620,7 @@ index=main source="WinEventLog:Security" EventCode=4698
 | sort - _time
 ```
 
-**SPL 7.2 — Task created from suspicious binary path**
+**SPL 7.2 - Task created from suspicious binary path**
 
 ```spl
 index=main source="WinEventLog:Security" EventCode=4698
@@ -631,7 +631,7 @@ index=main source="WinEventLog:Security" EventCode=4698
 | sort - _time
 ```
 
-**SPL 7.3 — Task running as SYSTEM (S-1-5-18)**
+**SPL 7.3 - Task running as SYSTEM (S-1-5-18)**
 
 ```spl
 index=main source="WinEventLog:Security" EventCode=4698
@@ -644,7 +644,7 @@ index=main source="WinEventLog:Security" EventCode=4698
 | sort - _time
 ```
 
-**SPL 7.4 — Sysmon FileCreate in Tasks folder**
+**SPL 7.4 - Sysmon FileCreate in Tasks folder**
 
 ```spl
 index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=11
@@ -690,7 +690,7 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
 
 ---
 
-## DETECTION CARD #8 — C2 + EXFILTRATION
+## DETECTION CARD #8 - C2 + EXFILTRATION
 
 **MITRE Tactic:** Command and Control / Exfiltration
 **MITRE Technique:** T1071.001 (Web Protocols), T1041 (Exfiltration Over C2 Channel)
@@ -707,7 +707,7 @@ Persistent C2 channel via HTTPS/mTLS (Sliver, Cobalt Strike). All commands, file
 
 ### Primary SPL Queries
 
-**SPL 8.1 — C2 beaconing pattern detection**
+**SPL 8.1 - C2 beaconing pattern detection**
 
 ```spl
 index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
@@ -721,7 +721,7 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
 | where avg_count > 0.5 AND stdev_count < 1
 ```
 
-**SPL 8.2 — Long-running connections from user-space binaries**
+**SPL 8.2 - Long-running connections from user-space binaries**
 
 ```spl
 index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
@@ -734,7 +734,7 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
 | sort - count
 ```
 
-**SPL 8.3 — Suspicious DNS queries (DGA pattern)**
+**SPL 8.3 - Suspicious DNS queries (DGA pattern)**
 
 ```spl
 index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=22
@@ -746,7 +746,7 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=2
 | sort - count
 ```
 
-**SPL 8.4 — File create followed by network connection (staging)**
+**SPL 8.4 - File create followed by network connection (staging)**
 
 ```spl
 index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" 
@@ -797,16 +797,16 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational"
 
 ## SPLUNK DASHBOARD STRUCTURE
 
-### Dashboard 1 — "Purple Lab — Attack Overview"
+### Dashboard 1 - "Purple Lab - Attack Overview"
 
-**Panel 1.1 — Single Value: Active Alerts (Last 24h)**
+**Panel 1.1 - Single Value: Active Alerts (Last 24h)**
 
 ```spl
 index=main source="WinEventLog:Security" (EventCode=4771 OR EventCode=4769 OR EventCode=4698 OR EventCode=4688) earliest=-24h
 | stats count
 ```
 
-**Panel 1.2 — Timechart: Attacks by Phase**
+**Panel 1.2 - Timechart: Attacks by Phase**
 
 ```spl
 index=main source="WinEventLog:Security" earliest=-24h
@@ -822,7 +822,7 @@ index=main source="WinEventLog:Security" earliest=-24h
 | timechart span=15m count by phase
 ```
 
-**Panel 1.3 — Table: Top 10 Suspicious Activities**
+**Panel 1.3 - Table: Top 10 Suspicious Activities**
 
 ```spl
 index=main source="WinEventLog:Security" EventCode=4688
@@ -886,10 +886,10 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
 
 | Level | Definition | Response time |
 |---|---|---|
-| **P1 — Critical** | Domain compromise potential, active C2, credential theft | < 15 min |
-| **P2 — High** | Privilege escalation, lateral movement, persistence | < 1 hour |
-| **P3 — Medium** | Suspicious activity, recon, failed exploitation | < 4 hours |
-| **P4 — Low** | Anomalies without clear malicious intent | < 24 hours |
+| **P1 - Critical** | Domain compromise potential, active C2, credential theft | < 15 min |
+| **P2 - High** | Privilege escalation, lateral movement, persistence | < 1 hour |
+| **P3 - Medium** | Suspicious activity, recon, failed exploitation | < 4 hours |
+| **P4 - Low** | Anomalies without clear malicious intent | < 24 hours |
 
 ### Generic IR process
 
@@ -934,7 +934,7 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
 
 > **The "Excellent / Low-FP" grades below are v2 self-assessment, and three of them were
 > overturned when the rules were measured in v3.** Kerberoasting (RC4) never had an input in
-> this environment — 1,649 `4769` over 30 days, zero `0x17`. The shipped spray filter dropped
+> this environment - 1,649 `4769` over 30 days, zero `0x17`. The shipped spray filter dropped
 > real `0xE` attempts and did not reach its own threshold on its own run. The LSASS row
 > carries the access-mask bug noted above. Treat this table as the v2 claim; the measured
 > state is in [v3](../v3/README.md). Kept unedited on purpose.
@@ -962,7 +962,7 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
 
 ---
 
-### Hardening Fix #1 — Phase 2 Password Spray
+### Hardening Fix #1 - Phase 2 Password Spray
 
 **Prevention controls:**
 - Fine-Grained Password Policy (min 14 chars, complexity enabled)
@@ -970,7 +970,7 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
 - Lockout Duration = 30 minutes
 - Lockout Observation Window = 30 minutes
 
-**Re-run SPL — verify lockout:**
+**Re-run SPL - verify lockout:**
 
 ```spl
 index=main source="WinEventLog:Security" EventCode=4740
@@ -996,7 +996,7 @@ index=main source="WinEventLog:Security" EventCode=4771 earliest=-7d
 
 ---
 
-### Hardening Fix #2 — Phase 4 Kerberoasting
+### Hardening Fix #2 - Phase 4 Kerberoasting
 
 **Prevention controls:**
 - `msDS-SupportedEncryptionTypes` = 24 (AES128 + AES256) for all service accounts
@@ -1004,7 +1004,7 @@ index=main source="WinEventLog:Security" EventCode=4771 earliest=-7d
 - Description, info, comment fields cleaned of password leaks
 - gMSA migration (long-term recommendation)
 
-**Re-run SPL — RC4 now an anomaly:**
+**Re-run SPL - RC4 now an anomaly:**
 
 ```spl
 index=main source="WinEventLog:Security" EventCode=4769
@@ -1018,7 +1018,7 @@ index=main source="WinEventLog:Security" EventCode=4769
 
 ---
 
-### Hardening Fix #3 — Phase 5 Sliver Execution
+### Hardening Fix #3 - Phase 5 Sliver Execution
 
 **Prevention controls:**
 - AppLocker Deny rules for C:\Temp, C:\Users\*\AppData\Local\Temp, C:\Users\Public
@@ -1026,7 +1026,7 @@ index=main source="WinEventLog:Security" EventCode=4769
 - GPO deployment via central policy
 - WDAC as next step for high-security tier
 
-**Re-run SPL — AppLocker Block events:**
+**Re-run SPL - AppLocker Block events:**
 
 ```spl
 index=main source="WinEventLog:Microsoft-Windows-AppLocker/EXE and DLL" EventCode=8004
@@ -1052,7 +1052,7 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
 
 ---
 
-### Hardening Fix #4 — Phase 8 mTLS C2 Beacon
+### Hardening Fix #4 - Phase 8 mTLS C2 Beacon
 
 **Prevention controls:**
 - Sysmon NetworkConnect include rule for C:\Temp, C:\Users, C:\ProgramData
@@ -1060,7 +1060,7 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
 - Sysmon config deploy via GPO startup script (NETLOGON share)
 - Version control in Git with tags (v2.1-purple)
 
-**Re-run SPL — beaconing detection:**
+**Re-run SPL - beaconing detection:**
 
 ```spl
 index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
@@ -1105,7 +1105,7 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
 
 ---
 
-### Closing Insight — Mature SOC Mindset
+### Closing Insight - Mature SOC Mindset
 
 **L1 thinking:** "We have Splunk and Defender, we're covered."
 

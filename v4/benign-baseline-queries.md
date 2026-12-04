@@ -1,4 +1,4 @@
-# Benign baseline — false-positive queries
+# Benign baseline - false-positive queries
 
 Generated from `detections/splunk/purple_lab/default/savedsearches.conf` at `3138c41`.
 
@@ -174,32 +174,32 @@ _Pipeline-health searches (Telemetry Gap, Sensor Feed Stale, Wazuh Sensor Health
 
 ---
 
-## Positive controls — a zero only counts if the rule could have seen something
+## Positive controls - a zero only counts if the rule could have seen something
 
 Run these with the same time picker. Each one proves the rule's false-positive source was
 actually exercised in the window; without it, a zero is "unmeasured", not "clean".
 
-**C2 Beacon (#2)** — the same search with its final `| where beacons > 5` removed must return the
+**C2 Beacon (#2)** - the same search with its final `| where beacons > 5` removed must return the
 OneDrive rows (`OneDrive.exe`, `OneDrive.Sync.Service.exe` under `AppData`).
 
-**Kerberoasting etype-agnostic (#4)** — must return the `tstark` requests (21:22, 10:48, 10:53)
+**Kerberoasting etype-agnostic (#4)** - must return the `tstark` requests (21:22, 10:48, 10:53)
 and nothing from `pparker` or `fcastle`.
 
-**Large Outbound Transfer (#15)** — expected zero, because the 100 MB copy went over IPv6. The
+**Large Outbound Transfer (#15)** - expected zero, because the 100 MB copy went over IPv6. The
 control is that the transfer exists in Zeek at all:
 
 ```
 index=main source="*conn.log*" "fd15:4ba5:5a2b:1008" "445"
 ```
 
-**Spray / Kerbrute / Lockout (#5, #6, #11, #12)** — Kerberos is being logged in the window:
+**Spray / Kerbrute / Lockout (#5, #6, #11, #12)** - Kerberos is being logged in the window:
 
 ```
 index=main source="WinEventLog:Security" (EventCode=4768 OR EventCode=4769 OR EventCode=4771)
 | stats count by EventCode
 ```
 
-**LSASS (#10)** — Sysmon process-access events exist in the window:
+**LSASS (#10)** - Sysmon process-access events exist in the window:
 
 ```
 index=main source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=10 | stats count by host

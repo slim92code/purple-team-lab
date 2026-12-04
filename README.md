@@ -1,4 +1,4 @@
-# Purple Team Home Lab — Active Directory Detection Engineering
+# Purple Team Home Lab - Active Directory Detection Engineering
 
 I built an Active Directory lab (`MARVEL.LOCAL`), ran each attacker technique against it, and
 then tested whether the detection could actually fire. Several could not. One was bound to a
@@ -9,7 +9,7 @@ than quietly fixed.
 
 Detection-as-code lives at the repo root. Each lab iteration has its own folder.
 
-Status: [v2](v2/) complete, [v3](v3/) complete, [v4](v4/) in progress — its
+Status: [v2](v2/) complete, [v3](v3/) complete, [v4](v4/) in progress - its
 [predictions are on record](v4/README.md), the pre-hardening baseline and the un-hardened
 kill-chain run are both measured, all five hardening bundles are applied and measured per-bundle,
 and the after-run is in progress.
@@ -27,7 +27,7 @@ measured.
 | ----- | ---------- |
 | [`detections/sigma/`](detections/sigma) | 13 vendor-agnostic Sigma rules: 10 host, 3 network/Zeek |
 | [`detections/wazuh/local_rules.xml`](detections/wazuh/local_rules.xml) | 7 Wazuh rules: LSASS detection, built-in false-positive tuning, scheduled-task gap, and pipeline-health (alert-delivery) monitoring |
-| [`detections/splunk/purple_lab/`](detections/splunk/purple_lab) | Deployable Splunk app, 21 saved searches, 15 scheduled (the running instance carries 18; the three Defender/NTLM rules added 10 Nov await step 8 — [see detections/README.md](detections/README.md) for the repo-vs-instance count and the sourcetype breakdown). Scheduled detections ship with alert trigger and throttle settings; add your own notification action |
+| [`detections/splunk/purple_lab/`](detections/splunk/purple_lab) | Deployable Splunk app, 21 saved searches, 15 scheduled (the running instance carries 18; the three Defender/NTLM rules added 10 Nov await step 8 - [see detections/README.md](detections/README.md) for the repo-vs-instance count and the sourcetype breakdown). Scheduled detections ship with alert trigger and throttle settings; add your own notification action |
 | [`detections/attack_navigator_layer.json`](detections/attack_navigator_layer.json) | MITRE ATT&CK Navigator coverage layer, 15 techniques across v2 and v3 |
 | [`config/`](config/) | Sysmon config including the `NetworkConnect` gap fix, and what the hosts actually run |
 
@@ -37,9 +37,9 @@ measured.
 | ------- | --------------- | ------ |
 | [v2](v2/) | Sysmon + Splunk SIEM | Complete. [Playbooks and screenshots](v2/README.md) |
 | [v3](v3/) | + Zeek/Suricata NDR, Wazuh EDR | Complete. [Summary](v3/README.md), [technical report, 32 pp. (EN)](v3/Purple_Team_Report_v3_EN.pdf) |
-| [v4](v4/) | v3 stack on a hardened, CIS-aligned baseline | In progress. [Plan and measurements](v4/README.md) — baseline and before-run measured, all five hardening bundles applied and measured, after-run in progress |
+| [v4](v4/) | v3 stack on a hardened, CIS-aligned baseline | In progress. [Plan and measurements](v4/README.md) - baseline and before-run measured, all five hardening bundles applied and measured, after-run in progress |
 
-### v2 — baseline
+### v2 - baseline
 
 Domain controller plus two domain-joined Windows 10 endpoints. Sysmon and a Splunk Universal
 Forwarder on each host, audit policy enforced via GPO. Eight-phase kill chain with Defender
@@ -49,7 +49,7 @@ Main finding: default Sysmon did not log `NetworkConnect` for a bare `C:\Temp`, 
 beacon from that path went unrecorded. Closed with a behavioral detection keyed on process
 location rather than filename.
 
-### v3 — network and host detection layers
+### v3 - network and host detection layers
 
 Zeek + Suricata for network detection and Wazuh for host EDR, added on top of the v2 stack.
 The kill chain was re-run and each phase checked against all five sources.
@@ -90,7 +90,7 @@ Seven [alert-triage case files](v3/investigations/) cover the chain phase by pha
 alert, the questions asked, the queries run, the verdict, and the tuning that follows. Three
 of them are about detections that did not work.
 
-### v4 — in progress
+### v4 - in progress
 
 [`v4/README.md`](v4/README.md) scopes a rebuild of the v3 stack on a
 hardened baseline (advanced audit policy, credential protection, network-protocol hardening,
@@ -105,7 +105,7 @@ What is done so far is the "before" half plus all five hardening bundles: the ND
 reboot-durable, a CIM sourcetype defect found and fixed on the ingest path, the pre-hardening
 baseline verified across all five sources and snapshotted, a 24-hour benign window measured per
 rule, and the kill chain run against the un-hardened estate with each detection cell measured.
-**All five bundles have since been applied and measured** — audit policy, credential protection,
+**All five bundles have since been applied and measured** - audit policy, credential protection,
 account and Kerberos, execution controls and network protocols, three of them split in two so that
 controls predicted to break the same thing could be told apart. The full kill-chain re-run and the
 second benign window are still ahead. Each measurement is in its own dated section on that page,
@@ -115,7 +115,7 @@ kept separate from the 24 October predictions.
 this project measures. The "before" column was not describing an un-hardened domain but a
 partly-hardened one whose hardening nobody had inventoried. The useful question it answers is
 therefore not "does hardening improve detection" but **"what does an estate actually run, versus
-what its own documentation says it runs"** — and every instance of the gap was found by measuring
+what its own documentation says it runs"** - and every instance of the gap was found by measuring
 rather than by reading a plan.
 
 The [before/after coverage matrix](v4/coverage-matrix.md) has its first column: fifteen
@@ -127,22 +127,22 @@ re-litigating each alert.
 
 The headline from the incident report is not a detection gap. Six attacker actions raised correct
 alerts within minutes; none produced a response, because the pack ships alert tracking and no
-notification action — so the estate detected the intrusion in thirty-seven minutes and let it run
+notification action - so the estate detected the intrusion in thirty-seven minutes and let it run
 for another six hours. The second finding is that the chain alerted at its ends and not its
 middle: the steps that *acquired* something fired rules, and the steps that *used* what was
-acquired — a stolen ticket, a lateral session, an internal data pull — fired nothing, while being
+acquired - a stolen ticket, a lateral session, an internal data pull - fired nothing, while being
 visible in the telemetry the whole time.
 
 Seven of the twelve fire. The useful number is that **four of those seven are defective in ways a
-tick in the column would have hidden** — one cannot say which account was locked, one fires on
+tick in the column would have hidden** - one cannot say which account was locked, one fires on
 benign clock skew, one has a gap in its allowlist, one is on an uncalibrated threshold a single
 Windows download clears. None of the five silent cells is silent because the rule is wrong, which
 is the opposite of the v3 result: these fail by being imprecise rather than broken, and that is
 harder to see from a verdict alone.
 
 Three of the four false positives share a cause worth naming on its own. Each is triggered by a
-condition the 24-hour benign window did not contain — a Sysmon restart, a fourth OneDrive binary,
-real internet egress — so the baseline that measured "zero false positives across 78,495 reads"
+condition the 24-hour benign window did not contain - a Sysmon restart, a fourth OneDrive binary,
+real internet egress - so the baseline that measured "zero false positives across 78,495 reads"
 measured that correctly and still supports a narrower claim than it was read as making.
 
 **One finding recurs across the hardening work and is worth stating on its own.** Repeatedly, across
@@ -152,7 +152,7 @@ stale in memory until reloaded; a domain-wide Kerberos setting that turns out to
 the KDC overrides on request; `Add-MpPreference` storing ASR rules nowhere and returning no error;
 three Windows services that cannot be configured even by an administrator; and a firewall log
 enabled on every profile, watched by the forwarder, writing into a directory that does not exist.
-**The interface that reports success is not the interface that holds the state** — and in every
+**The interface that reports success is not the interface that holds the state** - and in every
 case the only way to tell was to measure the effect rather than read the setting.
 
 ## Notes
@@ -162,7 +162,7 @@ Auditing the content afterward surfaced several detection bugs, kept here as fin
 than quietly fixed: the Zeek filter that could never match, the correlation that split on an
 IPv6-mapped address, and the empty `ProcessAccess` include.
 
-The same audit also argued for things that were false — that an AES Kerberoast cannot trip an
+The same audit also argued for things that were false - that an AES Kerberoast cannot trip an
 event named `weak_encryption`, and that one host's Sysmon events could not have come from a
 deploy that had not run. Both were well argued and both were wrong. What settled them was counting
 the events by timestamp and reading `sysmon64 -c` off the host, and both reversals are written

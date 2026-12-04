@@ -1,4 +1,4 @@
-# CASE-09 — A catch-up alert for a three-day-old attack suppressed a live one
+# CASE-09 - A catch-up alert for a three-day-old attack suppressed a live one
 
 | | |
 | --- | --- |
@@ -14,7 +14,7 @@ With a rule that matched and did not alert.
 
 The [bundle 1 control re-run](../coverage-matrix.md) repeated the password spray at 16:34:48.
 `Purple - Spray Success` returns a row for it when run by hand. The scheduled search then ran at
-16:40, 16:50 and 17:00, succeeded every time, returned one result every time — and no alert was
+16:40, 16:50 and 17:00, succeeded every time, returned one result every time - and no alert was
 recorded for any of them.
 
 `scheduler.log` said why in one line, and the first reading of it was wrong:
@@ -24,7 +24,7 @@ result_count=1, alert_actions="", suppressed=1, fired=0, skipped=1
 ```
 
 Throttled. The rule's suppression period is 24 hours, and its last recorded firing was
-**6 November at 11:40** — three days earlier, long expired. So the throttle should not have been
+**6 November at 11:40** - three days earlier, long expired. So the throttle should not have been
 armed, and working out what armed it is this case.
 
 ## 2. Questions
@@ -67,7 +67,7 @@ index=_internal sourcetype=scheduler savedsearch_name="Purple - Spray Success*" 
 | ------- | ------------ | ----- | ---------- |
 | **14:50:46.965** | **2** | **2** | 0 |
 | 14:50:49.302 | 0 | 0 | 0 |
-| 15:00 – 16:30, every 10 min | 0 | 0 | 0 |
+| 15:00 - 16:30, every 10 min | 0 | 0 | 0 |
 | **16:40, 16:50, 17:00** | 1 | **0** | **1** |
 
 The audit log confirms the delivery:
@@ -78,13 +78,13 @@ The audit log confirms the delivery:
 14:51:18.691   Purple - Wazuh Sensor Health (single-feed host)
 ```
 
-So two attack rules fired within 25 milliseconds of each other at 14:50 — and the estate had
+So two attack rules fired within 25 milliseconds of each other at 14:50 - and the estate had
 been reverted to a clean snapshot an hour earlier. **There was no attack at 14:50.** The spray
 had not happened yet; it came at 16:34.
 
 ### 4.2 The search that fired cannot be reproduced, and the search ID says why
 
-Running the rule verbatim over every plausible window returns nothing — not the twenty minutes
+Running the rule verbatim over every plausible window returns nothing - not the twenty minutes
 around 14:50, not the rule's own `-24h@h`, not with `index=main` and not without it. The raw
 `4768` and `4771` events of that period do not satisfy it either: the busiest source, `.137`,
 produces four events where the rule needs more than five.
@@ -93,8 +93,8 @@ The two search IDs resolve it:
 
 | Executed | `sid` fragment | Scheduled for |
 | -------- | -------------- | ------------- |
-| 14:50:46 | `…_at_**1794013200**_7618` | **7 Nov 2026, 02:00** |
-| 14:50:49 | `…_at_1794232200_7620` | 9 Nov 2026, 14:50 |
+| 14:50:46 | `..._at_**1794013200**_7618` | **7 Nov 2026, 02:00** |
+| 14:50:49 | `..._at_1794232200_7620` | 9 Nov 2026, 14:50 |
 
 The first was **not a current run.** The `at_` component carries the slot the execution belongs
 to, not the moment it ran, and that slot is two days in the past.
@@ -114,7 +114,7 @@ artifact is retained, and it can be read back directly rather than reconstructed
 
 Both rows are from **6 November**. For a 7 November 02:00 slot with
 `dispatch.earliest_time = -24h@h`, the window is 6 Nov 02:00 to 7 Nov 02:00, and these are the
-two transactions inside it — the before-run's spray at 11:32, and the clock-skew false positive
+two transactions inside it - the before-run's spray at 11:32, and the clock-skew false positive
 at 09:29 that [CASE-01](CASE-01-password-spray-undercount.md) records.
 
 So the two alerts delivered at 14:50 today were **a replay of a true positive and a replay of a
@@ -131,7 +131,7 @@ configuration contradicts it:
 /opt/splunk/etc/system/default/savedsearches.conf    schedule_window = 0
 ```
 
-`realtime_schedule = 1` is the effective value — nothing in the app overrides it — and under it
+`realtime_schedule = 1` is the effective value - nothing in the app overrides it - and under it
 the scheduler is supposed to compute the next run from the current time and **skip** missed
 slots rather than backfill them.
 
@@ -141,8 +141,8 @@ So what is established is the behaviour, not its cause:
 | -------------------------- | --------------- |
 | A run executed at 14:50:46 on 9 Nov | Why a two-day-old slot executed at all |
 | Its slot was 7 Nov 02:00 | Whether this is restart-specific, version-specific, or something else |
-| It searched that slot's window and returned two 6 November rows | — |
-| It delivered two alerts and armed the throttle | — |
+| It searched that slot's window and returned two 6 November rows | - |
+| It delivered two alerts and armed the throttle | - |
 
 That is worth stating plainly rather than papering over, because **it makes the finding worse,
 not better.** "Backfill was enabled and replayed old alerts" is a configuration mistake with an
@@ -159,7 +159,7 @@ Rather than leave the mechanism as a guess, it was tested twice on 9 November.
 
 **A fifteen-minute stop, long enough to miss a full ten-minute slot, then a start.** The missed
 17:15 slot was **not** executed. Everything that ran at 17:30 ran on the 17:30 slot, with lag
-between 0.2 and 1.3 minutes — ordinary dispatch delay.
+between 0.2 and 1.3 minutes - ordinary dispatch delay.
 
 ```spl
 index=_internal sourcetype=scheduler savedsearch_name="Purple*" earliest=-20m latest=now
@@ -173,14 +173,14 @@ is skipped, not replayed.** Neither a restart nor a short outage reproduces what
 14:50.
 
 What was different on 9 November is that the **whole lab had been powered off for roughly two
-days** — 7 and 8 November are empty in the index, with no Zeek or Suricata data either, so the
+days** - 7 and 8 November are empty in the index, with no Zeek or Suricata data either, so the
 sensor and Splunk machines were down too, not only the Windows guests. The remaining hypothesis
 is that a multi-day power-off, or a VM suspend-and-resume rather than a clean shutdown, leaves a
 dispatch pending that completes on restore with its original slot. **That is a hypothesis and is
 not tested**; reproducing it costs two days of downtime.
 
 **One positive control fell out of the same test, and it matters.** `Purple - Wazuh Sensor
-Health` fired at 17:45 with `fired=1` — correctly, because the heartbeat gapped while Splunk was
+Health` fired at 17:45 with `fired=1` - correctly, because the heartbeat gapped while Splunk was
 stopped. So the alerting path delivers normally. `Purple - Spray Success`'s silence is
 specifically its throttle, not a broken pipeline.
 
@@ -201,7 +201,7 @@ with nothing in it to say so, and then received nothing at all for the live atta
 ### 4.4 A correction: the empty throttle key is not the cause here
 
 An earlier reading of this blamed `alert.suppress.fields = Client_Address` against a search whose
-final line is `| table _time src Account_Name eventcount` — the field is renamed to `src` by an
+final line is `| table _time src Account_Name eventcount` - the field is renamed to `src` by an
 `eval`, so the suppression key is empty and one global entry throttles every source instead of
 one per attacker address.
 
@@ -210,14 +210,14 @@ one per attacker address.
 suppression entry would have been keyed on that address, matched today's attack, and suppressed
 it identically. The outcome is the same either way.
 
-So the key remains an owed fix — a global throttle will hide a second attacker while a first is
-suppressed — but the cause of this case is the collision between catch-up execution and
+So the key remains an owed fix - a global throttle will hide a second attacker while a first is
+suppressed - but the cause of this case is the collision between catch-up execution and
 throttling, and attributing it to the key would have been a tidy wrong answer.
 
 ### 4.5 How widespread this is
 
-Three rules delivered alerts at 14:50–14:51. Two of them are stale replays of the 6 November
-chain. The third, `Purple - Wazuh Sensor Health`, fired at 14:51:18 and is legitimate — the
+Three rules delivered alerts at 14:50-14:51. Two of them are stale replays of the 6 November
+chain. The third, `Purple - Wazuh Sensor Health`, fired at 14:51:18 and is legitimate - the
 estate was coming up and the heartbeat was briefly absent, which is the condition that rule
 exists to report.
 
@@ -237,13 +237,12 @@ throttle did what throttles do. The failure is in the interaction:
 - A lab that is powered off accumulates missed schedule slots.
 - At least one was executed on restart against its **own historical window**, despite
   `realtime_schedule = 1`, which is supposed to prevent exactly that.
-- The attacks inside that window re-alerted, with no marker distinguishing them from live events
-  — one true positive and one false positive, both three days old.
+- The attacks inside that window re-alerted, with no marker distinguishing them from live events - one true positive and one false positive, both three days old.
 - And the throttle they armed then blinded the rule for 24 hours.
 
 For this lab the consequence is a measurement problem: a control re-run designed to confirm the
 before column instead found that the column's `#6` verdict is not reproducible on the alerting
-path. For a real estate the consequence is worse — **an outage is followed by a burst of stale
+path. For a real estate the consequence is worse - **an outage is followed by a burst of stale
 alerts, and the rules that fire them go deaf for a day, exactly when an attacker would most
 expect monitoring to be degraded.**
 
@@ -251,7 +250,7 @@ expect monitoring to be degraded.**
 
 | Owed | Detail |
 | ---- | ------ |
-| **Find the cause** | `realtime_schedule = 1` should have prevented this, and two reproduction attempts failed — a restart and a fifteen-minute stop both skipped the missed slot correctly. Until it is explained, no configuration change can be claimed as the fix |
+| **Find the cause** | `realtime_schedule = 1` should have prevented this, and two reproduction attempts failed - a restart and a fifteen-minute stop both skipped the missed slot correctly. Until it is explained, no configuration change can be claimed as the fix |
 | **Check for it before each measurement** | The mitigation that does not require understanding the cause: run the `lag_min` query above before trusting any bundle's column. One query, and it catches a stale replay whatever produces it |
 | Mark or suppress historical results | Whatever the cause, a scheduled alert needs something that distinguishes "matched now" from "matched in a replayed window". The event timestamps are in the results; nothing reads them |
 | `#6`'s throttle key | `Client_Address` is renamed to `src` before the `table`. Not the cause here, still wrong |
@@ -266,8 +265,8 @@ throttled real detection.
 ## 7. What a reader should take from this
 
 **An alert's timestamp is when it was delivered, not when the thing happened.** Everything in
-this case follows from that gap. The 14:50 alert was true — a spray really did occur from
-`192.168.182.133` with those five accounts — and it was three days old, and nothing in the alert
+this case follows from that gap. The 14:50 alert was true - a spray really did occur from
+`192.168.182.133` with those five accounts - and it was three days old, and nothing in the alert
 said so.
 
 Two habits fall out, and the second is the one that actually found this:

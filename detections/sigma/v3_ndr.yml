@@ -1,4 +1,4 @@
-# Purple Team Home Lab — Sigma Detection Pack, v3 NDR additions
+# Purple Team Home Lab - Sigma Detection Pack, v3 NDR additions
 # Network-side detections (Zeek) added in lab v3, alongside the v2 host rules in
 # sigma_rules.yml. There is no Zeek processing pipeline on PyPI or in the sigma-cli plugin
 # directory (pysigma-pipeline-zeek does not exist), so compile without one:
@@ -22,17 +22,17 @@
 # is likewise stock: the Suricata evidence cited in v3 is its built-in protocol logging
 # and app-layer anomaly events, not signatures written here.
 
-title: Kerberoasting — Service Ticket for a User SPN (network, etype-agnostic)
+title: Kerberoasting - Service Ticket for a User SPN (network, etype-agnostic)
 id: 3b8f0c21-6a4e-4d9b-9f2a-1c7e5d0a4411
 status: experimental
 description: >
     Detects a Kerberos service-ticket (TGS) request seen on the wire, excluding krbtgt
     service tickets and requests made BY a machine account. It keys on the SPN pattern
     rather than the ticket encryption type, so it catches AES (0x12) Kerberoasting that an
-    RC4-only (0x17) rule misses — the v3 roast used AES. Complements the host-side 4769
+    RC4-only (0x17) rule misses - the v3 roast used AES. Complements the host-side 4769
     rule. The two filters act on different fields, which the earlier wording blurred:
     filter_krbtgt is service-side (the SPN requested), filter_machine is client-side (the
-    principal requesting). It does NOT exclude machine-account services (host/, cifs/ …
+    principal requesting). It does NOT exclude machine-account services (host/, cifs/ ...
     SPNs), so like the host-side etype-agnostic rule it fires on routine user-to-service
     traffic and needs a per-environment SPN allowlist before it is alertable.
 references:
@@ -71,7 +71,7 @@ level: medium
 
 ---
 
-title: WinRM Lateral Movement — East-West 5985
+title: WinRM Lateral Movement - East-West 5985
 id: a7d41e92-0b53-4c86-8e1f-2f9b6c3d7a08
 status: experimental
 description: >
@@ -118,13 +118,13 @@ level: medium
 
 ---
 
-title: Sliver C2 Beacon — JA4 TLS Client Fingerprint
+title: Sliver C2 Beacon - JA4 TLS Client Fingerprint
 id: c0e9b7a4-5d12-4f3a-b6c8-9a0e1f2d3b45
 status: experimental
 description: >
     Detects the Sliver C2 TLS client by its JA4 fingerprint in ssl.log. JA4 hashes the
     TLS ClientHello (the implant's TLS stack), so it survives a binary rename or
-    recompile — it identifies the C2 framework, not a filename or payload hash. Treat
+    recompile - it identifies the C2 framework, not a filename or payload hash. Treat
     the literal fingerprint as a starting IOC; the durable detection is "this JA4
     beaconing on an interval to an external host."
 references:

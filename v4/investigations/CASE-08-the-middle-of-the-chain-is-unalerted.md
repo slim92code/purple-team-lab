@@ -1,13 +1,13 @@
-# CASE-08 — The alerts give the ends of the chain and not the links
+# CASE-08 - The alerts give the ends of the chain and not the links
 
 | | |
 | --- | --- |
 | Alert | **None, for either phase.** The steps on both sides of them alerted. |
-| Ran | 6 Nov 2026 — Pass-the-Ticket 12:21:45, WinRM pivot 12:23:39, collection 16:24:38 CET |
+| Ran | 6 Nov 2026 - Pass-the-Ticket 12:21:45, WinRM pivot 12:23:39, collection 16:24:38 CET |
 | Severity | High. These are the steps that connect the ones that did alert. |
-| MITRE | [T1550.003 — Pass the Ticket](https://attack.mitre.org/techniques/T1550/003/), [T1021.006 — WinRM](https://attack.mitre.org/techniques/T1021/006/), [T1074.001 — Local Data Staging](https://attack.mitre.org/techniques/T1074/001/) |
+| MITRE | [T1550.003 - Pass the Ticket](https://attack.mitre.org/techniques/T1550/003/), [T1021.006 - WinRM](https://attack.mitre.org/techniques/T1021/006/), [T1074.001 - Local Data Staging](https://attack.mitre.org/techniques/T1074/001/) |
 | Verdict | Three true positives, no alerts. One has no detection content; two have content that is not deployed or not applicable. |
-| Cells | Phases 6 and 7 in [the coverage matrix](../coverage-matrix.md) — neither has a numbered Splunk cell |
+| Cells | Phases 6 and 7 in [the coverage matrix](../coverage-matrix.md) - neither has a numbered Splunk cell |
 
 ## 1. Where this case starts
 
@@ -19,9 +19,9 @@ did not are adjacent, consecutive, and sit between the three that did:
 | Time | Step | Alert |
 | ---- | ---- | ----- |
 | 11:48:12 | Kerberoast `SQLService` via `fcastle` | **`#4` fired at 11:50** |
-| 12:21:45 | Pass-the-Ticket — `SQLService` TGT from SPIDERMAN | — |
-| 12:23:39 | WinRM pivot — SPIDERMAN → THEPUNISHER | — |
-| 16:24:38 | 6.59 MB pulled back over WinRM | — |
+| 12:21:45 | Pass-the-Ticket - `SQLService` TGT from SPIDERMAN | - |
+| 12:23:39 | WinRM pivot - SPIDERMAN → THEPUNISHER | - |
+| 16:24:38 | 6.59 MB pulled back over WinRM | - |
 | 17:27:09 | Exfiltration to the C2 | **`#15` returns the row** |
 
 An analyst reading only the alerts sees a Kerberoast on one host and an exfiltration from
@@ -49,7 +49,7 @@ index=main source="WinEventLog:Security" EventCode=4768 Account_Name="SQLService
 ```
 
 The WinRM rule's logic, translated from
-[`v3_ndr.yml`](../../detections/sigma/v3_ndr.yml) — `id.resp_p: 5985`, `conn_state` in
+[`v3_ndr.yml`](../../detections/sigma/v3_ndr.yml) - `id.resp_p: 5985`, `conn_state` in
 `SF`/`S1`/`OTH`, excluding `192.168.182.1`:
 
 ```spl
@@ -81,7 +81,7 @@ that runs the service is the only place it should appear from.
 
 **No shipped rule covers this, in any layer.** That was verified rather than assumed, because v3
 had recorded a rule named `V3 - Pass-the-Ticket EC4768` as *scheduled and running* in a private
-namespace where no inventory could see it. A namespace-wildcard search for it returns nothing —
+namespace where no inventory could see it. A namespace-wildcard search for it returns nothing -
 it has been deleted since v3. [CASE-07](CASE-07-the-loudest-rule-is-not-in-the-repo.md) is the
 case that check turned into.
 
@@ -92,7 +92,7 @@ second data point for it, not a correction.
 
 **The detection is not hard to state**, which is what makes the gap worth recording: a `4768` for
 an account that holds an SPN, sourced from anything other than the host that runs the service.
-The RC4 encryption type is a second signal on the same event — and the rule that should have read
+The RC4 encryption type is a second signal on the same event - and the rule that should have read
 it is pointed at the wrong message type, which is [CASE-03](CASE-03-rc4-wrong-message-type.md).
 
 ### 4.2 The WinRM rule's logic matches, and the rule is not deployed anywhere
@@ -111,10 +111,10 @@ Seven connections, SPIDERMAN to THEPUNISHER on 5985:
 
 Workstation to workstation, which is precisely the pattern the rule's description names from the
 v3 chain. Six of the seven match its `conn_state` list; the `RSTO` one does not, so the rule
-undercounts by one — a connection the originator reset is still a connection that happened.
+undercounts by one - a connection the originator reset is still a connection that happened.
 
 **But "the rule fires" is the wrong way to say this, and an earlier version of the matrix cell
-said it.** The rule lives in `v3_ndr.yml` as **Sigma** — portable, vendor-agnostic rule content.
+said it.** The rule lives in `v3_ndr.yml` as **Sigma** - portable, vendor-agnostic rule content.
 There is no corresponding saved search in the Splunk app, and the alert history for the whole week
 contains no WinRM entry. So what was measured is the rule's **logic matching the data**, by
 translating it into SPL by hand.
@@ -125,7 +125,7 @@ statements look identical in a coverage table:
 | | Phase 6 | Phase 7 |
 | --- | ------- | ------- |
 | Detection content exists | no | **yes** |
-| Content matches the data | — | **yes, 6 of 7** |
+| Content matches the data | - | **yes, 6 of 7** |
 | Anything would have alerted | no | **no** |
 
 Same outcome, different cause, and only the first row distinguishes them. This is
@@ -143,7 +143,7 @@ it is why the pivot stands out. In any estate with administrative WinRM it is th
 At 16:24, four hours after the pivot, one session pulls **6.59 MB back** to SPIDERMAN against
 123 KB sent. Same channel, opposite direction.
 
-`Purple - Large Outbound Transfer` does not see it, and not because of its threshold — 6.59 MB
+`Purple - Large Outbound Transfer` does not see it, and not because of its threshold - 6.59 MB
 would clear 10 MB only in aggregate, but the rule never considers it at all:
 
 ```
@@ -151,7 +151,7 @@ would clear 10 MB only in aggregate, but the rule never considers it at all:
         AND NOT match(resp_h,"^192\.168\.182\.13[57]$")
 ```
 
-It measures **bytes leaving an internal host toward something that is not an internal host** —
+It measures **bytes leaving an internal host toward something that is not an internal host** -
 and it explicitly excludes `.137` as a destination. This transfer is internal-to-internal, from
 `.137` to `.138`, which is exactly the shape the rule is built to ignore so that east-west
 file copies do not drown it.
@@ -162,12 +162,12 @@ two legs, and the rule sees the second.**
 
 Nothing here is a defect to fix cheaply. A rule that alerted on internal multi-megabyte transfers
 would fire on every legitimate file copy in the estate, and the lab has no baseline for what that
-volume looks like — the benign window could not measure east-west traffic any more than it could
+volume looks like - the benign window could not measure east-west traffic any more than it could
 measure egress. It is recorded as a gap with a reason rather than as an owed fix.
 
 ### 4.4 Why the ends alerted and the middle did not
 
-The three alerting steps share a property: each produced a **new** artefact that a rule keys on —
+The three alerting steps share a property: each produced a **new** artefact that a rule keys on -
 a service ticket for a user-held SPN, a handle to LSASS, a scheduled task, a large outbound
 transfer. The two silent steps produced no new artefact. A TGT request and a WinRM session are
 both ordinary Kerberos and ordinary remote management; what makes them malicious is the account,
@@ -179,7 +179,7 @@ SPIDERMAN reaching THEPUNISHER on 5985 is only anomalous if something knows ther
 
 Which is exactly what the undocumented rule in
 [CASE-07](CASE-07-the-loudest-rule-is-not-in-the-repo.md) was reaching for with its
-account-to-expected-host lookup — the right idea, attached to a rule that notified nobody.
+account-to-expected-host lookup - the right idea, attached to a rule that notified nobody.
 
 ## 5. Verdict
 
@@ -208,17 +208,17 @@ Held until after the hardening run, with one exception: **correcting the matrix'
 is not a rule change** and has been done.
 
 **And the after-run gains a prediction.** AES enforcement should make the Pass-the-Ticket fail
-outright — `Rubeus asktgt` with an RC4 key against a KDC that enforces AES has nothing to
+outright - `Rubeus asktgt` with an RC4 key against a KDC that enforces AES has nothing to
 negotiate. So this phase has two things to measure next time rather than one: whether a rule
 catches the attempt, and whether the attempt still works.
 
-> **Qualified 10 Nov 2026 — "a KDC that enforces AES" is not what three of the four documented
+> **Qualified 10 Nov 2026 - "a KDC that enforces AES" is not what three of the four documented
 > levers produce.** `DefaultDomainSupportedEncTypes = 0x18`, a per-account
 > `msDS-SupportedEncryptionTypes`, and `msDS-SupportedEncryptionTypes = 24` on `krbtgt` are all
 > **preferences**: measured with a client pinned to RC4-only, the KDC issued nine RC4 tickets after
 > the first was applied and more after the third. Only `SupportedEncryptionTypes = 0x18` in the
 > **DC's own machine Kerberos policy** refuses RC4. So this prediction holds **from that lever
-> onward and not before**, and it is still a prediction rather than a measurement — the
+> onward and not before**, and it is still a prediction rather than a measurement - the
 > Pass-the-Ticket phase has not been re-run. What *was* measured at that lever is that a Windows
 > interactive logon falls back to NTLM and succeeds while the Kerberos evidence disappears
 > entirely; a tool asking specifically for a Kerberos TGT has nothing to fall back to, which is why
@@ -233,7 +233,6 @@ and nothing noticed. The ends of this chain are well covered; the middle, where 
 moved, is not covered at all.
 
 The transferable habit is to lay the alerts on a timeline next to the attack and look at the
-gaps rather than the entries. Here the gaps were adjacent, consecutive, and both of the same kind
-— the attacker spending what the previous step earned. That is not a coincidence of this lab.
+gaps rather than the entries. Here the gaps were adjacent, consecutive, and both of the same kind - the attacker spending what the previous step earned. That is not a coincidence of this lab.
 Acquisition makes new artefacts and is easy to key on; use makes ordinary traffic, and needs to
 be judged against what normal looks like for that account on that host.

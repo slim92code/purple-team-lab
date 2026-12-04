@@ -1,11 +1,11 @@
-# CASE-04 — Lateral movement over WinRM
+# CASE-04 - Lateral movement over WinRM
 
 | | |
 | --- | --- |
 | Alert | Zeek `conn.log` port 5985 east-west, Suricata `REQUEST_AUTH_UNRECOGNIZED` |
 | Fired | 20 Oct 2026, 12:42 |
 | Severity | High |
-| MITRE | [T1021.006 — Windows Remote Management](https://attack.mitre.org/techniques/T1021/006/) |
+| MITRE | [T1021.006 - Windows Remote Management](https://attack.mitre.org/techniques/T1021/006/) |
 | Verdict | True positive. Workstation-to-workstation pivot with a stolen ticket. |
 | Handed from | [CASE-03](CASE-03-pass-the-ticket.md) |
 

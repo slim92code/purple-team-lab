@@ -1,11 +1,11 @@
-# CASE-05 — Two C2 rules, one endpoint each, and neither covers both
+# CASE-05 - Two C2 rules, one endpoint each, and neither covers both
 
 | | |
 | --- | --- |
 | Alert | Both C2 rules fire. **Each names one host, and they are different hosts.** |
-| Fired | 6 Nov 2026 — SPIDERMAN 12:04–12:09, THEPUNISHER 16:48 CET |
+| Fired | 6 Nov 2026 - SPIDERMAN 12:04-12:09, THEPUNISHER 16:48 CET |
 | Severity | Critical |
-| MITRE | [T1071.001 — Web Protocols](https://attack.mitre.org/techniques/T1071/001/), [T1573 — Encrypted Channel](https://attack.mitre.org/techniques/T1573/) |
+| MITRE | [T1071.001 - Web Protocols](https://attack.mitre.org/techniques/T1071/001/), [T1573 - Encrypted Channel](https://attack.mitre.org/techniques/T1573/) |
 | Verdict | True positive on two hosts. Full coverage only when both rules are read together. |
 | Cells | [`#2` and `#14` in the coverage matrix](../coverage-matrix.md) |
 
@@ -17,13 +17,13 @@ Two rules, both firing, on what an analyst would reasonably read as two separate
 
 | Host | Handshakes | Window | Mean interval | Jitter |
 | ---- | ---------- | ------ | ------------- | ------ |
-| SPIDERMAN (`.138`) | 11 | 12:04:15–12:09:15 | 30.0 s | 23.9 s |
+| SPIDERMAN (`.138`) | 11 | 12:04:15-12:09:15 | 30.0 s | 23.9 s |
 
 `Purple - C2 Beacon from User-Writable Path`:
 
 | Host | Beacons | app | Window |
 | ---- | ------- | --- | ------ |
-| SPIDERMAN | 6 | `C:\Temp\GlobalProtect_Update.exe` | 12:04–12:09 |
+| SPIDERMAN | 6 | `C:\Temp\GlobalProtect_Update.exe` | 12:04-12:09 |
 | **THEPUNISHER** | **1** | `C:\Temp\GlobalProtect_Update.exe` | **16:48** |
 
 The first names one host. The second names two. **The second host appears in only one of the two
@@ -40,7 +40,7 @@ alerts**, and the reason is not that the attack was different there.
 ## 3. Queries
 
 `#14` verbatim, which matches the fingerprint as a bare string because there is no field to match
-on — see 4.4:
+on - see 4.4:
 
 ```spl
 source="*ssl.log*" NOT _raw="#*" "t13i131000_f57a46bbacb6_e5728521abd4" earliest=-7d latest=now
@@ -93,7 +93,7 @@ The fingerprint hard-coded in `#14` is **exactly** the one this run produced. It
 since v3, which matters more than it sounds: a JA4 rule is a hard-coded string, and a C2 rebuild
 or a TLS library change silently retires it. This one still matches.
 
-Twelve handshakes carry it in the window, and every single one goes to `192.168.182.133` — the
+Twelve handshakes carry it in the window, and every single one goes to `192.168.182.133` - the
 Sliver host. Not one goes anywhere else, which is what makes the fingerprint a usable pivot
 rather than a classifier.
 
@@ -113,7 +113,7 @@ profile.
 
 So `#14` is correct and incomplete at the same time, and that pair of properties is the case:
 **the fingerprint is present on both endpoints and the alert covers one.** The v3 finding that a
-single JA4 links both hosts still holds — it is visible in the evidence and invisible in the
+single JA4 links both hosts still holds - it is visible in the evidence and invisible in the
 alert. Read off the alert alone, half of it is gone.
 
 ### 4.3 The two rules agree where they overlap, from different telemetry
@@ -122,10 +122,10 @@ SPIDERMAN, both rules:
 
 | Rule | Source | Window | Count |
 | ---- | ------ | ------ | ----- |
-| `#14` | Zeek `ssl.log`, TLS handshakes | 12:04:15–12:09:15 | 11 handshakes |
-| `#2` | Sysmon `EventCode=3` via the CIM model | 12:04–12:09 | 6 one-minute buckets |
+| `#14` | Zeek `ssl.log`, TLS handshakes | 12:04:15-12:09:15 | 11 handshakes |
+| `#2` | Sysmon `EventCode=3` via the CIM model | 12:04-12:09 | 6 one-minute buckets |
 
-**The windows match to the minute, from two independent telemetry paths** — a network sensor
+**The windows match to the minute, from two independent telemetry paths** - a network sensor
 watching TLS and an endpoint agent watching process connections. Eleven handshakes inside six
 minutes is consistent with six one-minute buckets. Nothing was correlated by hand; the two rules
 were run separately and agree.
@@ -138,7 +138,7 @@ the same beacon path. (`#14`'s single THEPUNISHER handshake was counted but not 
 this measurement, so the two are consistent rather than confirmed identical.)
 
 **Together the two rules cover both endpoints. Neither covers both alone.** Worth knowing before
-the hardening run, because a bundle that breaks one does not necessarily lose the host — and a
+the hardening run, because a bundle that breaks one does not necessarily lose the host - and a
 bundle that breaks the one carrying a host does.
 
 ### 4.4 `ja4` is not a field in this pipeline
@@ -148,7 +148,7 @@ This Zeek build ships `ja4d.log` (DHCP, 1,640 events) and `ja4ssh.log` (SSH, 69)
 Zeek's TSV, so Splunk extracts no `ja4` field at all.
 
 That explains the rule's shape. `#14` matches the fingerprint as a bare string in `_raw` because
-there is nothing to compare a field against — not a stylistic choice, a constraint. Any search
+there is nothing to compare a field against - not a stylistic choice, a constraint. Any search
 that wants to **group** by fingerprint, including the one in 4.1 that proved the fingerprint goes
 nowhere but the C2, needs a `rex` first.
 
@@ -169,7 +169,7 @@ do not cover this:
 
 A fourth OneDrive binary, in a fourth directory shape, and it fires.
 
-The allowlist was measured against the benign window and **this binary did not run in it** —
+The allowlist was measured against the benign window and **this binary did not run in it** -
 `OneDriveSetup.exe` is an installer, so it appears when OneDrive updates itself and not
 otherwise. That is the third rule in this column whose false-positive profile the benign window
 was structurally unable to measure, alongside the Sysmon reader in `#10` and the real egress in
@@ -177,7 +177,7 @@ was structurally unable to measure, alongside the Sysmon reader in `#10` and the
 baseline's conditions excluded.**
 
 One more row is not a false positive and not the chain: `C:\Temp\nettest.exe` on SPIDERMAN,
-port 8089, 31 October — a test binary from the lab's own work, six days before this run.
+port 8089, 31 October - a test binary from the lab's own work, six days before this run.
 
 ### 4.6 The alert names the process and not the destination
 
@@ -190,7 +190,7 @@ C:\Temp\GlobalProtect_Update.exe    12 events    DestinationIp: 192.168.182.133
 ```
 
 So `#2` tells an analyst which process beaconed, from which host, on which port, and **not what
-it was talking to** — while the raw event two layers down has the address. Same defect class as
+it was talking to** - while the raw event two layers down has the address. Same defect class as
 [CASE-04](CASE-04-lockout-alert-with-no-account.md): the rule fires, and the output is missing
 the field the analyst asks for first.
 
@@ -206,7 +206,7 @@ Measured independently, without reference to these cells:
 | `92203` | 6 | *executable file created by powershell:* `C:\Temp\GlobalProtect_Update.exe` |
 | `92213` | **15** | *executable file dropped in folder commonly used by malware* |
 
-Level 15 is the highest severity anything in this chain produced, and it is the **drop** — the
+Level 15 is the highest severity anything in this chain produced, and it is the **drop** - the
 implant being written to disk, before it ever beaconed.
 
 **There is no cell for it.** Not in the before column, not anywhere, because the matrix was built
@@ -250,5 +250,5 @@ rule saw on each host, and a reader checking "do we detect this beacon" gets yes
 where the honest answer is *yes, on this host, by this rule, for this reason*.
 
 The habit that catches it is cheap: **when two rules cover the same technique, run both and
-compare their host lists.** If the lists differ, the difference is the finding — and it will not
+compare their host lists.** If the lists differ, the difference is the finding - and it will not
 appear in either rule's own output.
