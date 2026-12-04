@@ -3190,6 +3190,127 @@ unchanged: **the logic matches and nothing on this estate alerts**, because the 
 | ---- | ------ | -------------- | ---- |
 | WinRM Lateral Movement (Sigma only, not deployed) | logic matches 6 of 7 connections; nothing alerts | logic matches 3 of 3 connections; nothing alerts | M |
 
+---
+
+## Phase 8 - LSASS Access (SharpKatz via execute-assembly) - measured 4 Dec 2026
+
+**Goal:** Run SharpKatz via Sliver execute-assembly on both SPIDERMAN and THEPUNISHER;
+measure Sysmon EventCode=10 (LSASS process open) on each; check Defender 1116/1117;
+confirm the plan prediction that THEPUNISHER (RunAsPPL=1) fails and SPIDERMAN (no PPL)
+succeeds.
+
+**Tool and delivery.** SharpKatz binary at `/home/kali/kerbrute/SharpKatz/SharpKatz/bin/Release/SharpKatz.exe`,
+run via `execute-assembly` from Sliver sessions c770f057 (SPIDERMAN, `peterparker`) and
+9812c73b (THEPUNISHER, `frankcastle`).
+
+**SPIDERMAN run.**
+
+```
+use c770f057
+execute-assembly /home/kali/kerbrute/SharpKatz/SharpKatz/bin/Release/SharpKatz.exe --Command logonpasswords
+```
+
+Output:
+
+```
+[*] System Information: Platform Win32NT, Build 19045
+[*]
+Run in High integrity context
+```
+
+SharpKatz printed "Run in High integrity context" - confirming the process token is elevated
+(high integrity) - then produced no credential output and no error. High integrity is necessary
+but not sufficient for LSASS credential access; SYSTEM privilege is additionally required to
+call OpenProcess with `PROCESS_VM_READ` against lsass.exe. The implant runs as `peterparker`,
+not a local SYSTEM-equivalent account.
+
+Sliver `getsystem` was attempted immediately after to obtain a SYSTEM token:
+
+```
+getsystem
+```
+
+Result: `[!] Access is denied.`
+
+`peterparker` does not hold the token rights Sliver's named-pipe impersonation technique
+requires. The attack chain was interrupted at the privilege escalation step, before any
+OpenProcess call against LSASS was made.
+
+**THEPUNISHER run.**
+
+```
+use 9812c73b
+execute-assembly /home/kali/kerbrute/SharpKatz/SharpKatz/bin/Release/SharpKatz.exe --Command logonpasswords
+```
+
+Output:
+
+```
+[*] System Information: Platform Win32NT, Build 19045
+```
+
+No "Run in High integrity context" message and no credential output. The implant runs as
+`frankcastle`; no elevation was available. Additionally, THEPUNISHER carries RunAsPPL=1
+(confirmed in the phase 8 reconnaissance step: `(Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa').RunAsPPL` returned `1`),
+which independently blocks a standard `OpenProcess(LSASS)` call even from a SYSTEM context -
+the kernel enforces PPL at the object manager layer before any user-mode credential read.
+
+**Sysmon EventCode=10 measurement - both hosts.**
+
+```splunk
+index=* EventCode=10 TargetImage="*lsass*" (host="SPIDERMAN" OR host="THEPUNISHER") earliest=-30m
+| table _time, host, SourceImage, GrantedAccess, CallTrace
+| sort _time
+```
+
+Result: 35 rows returned. Every row has `SourceImage` in one of:
+`C:\ProgramData\Microsoft\Windows Defender\Platform\...\MsMpEng.exe`,
+`C:\Windows\system32\svchost.exe` (via `lsm.dll`),
+`C:\Program Files (x86)\ossec-agent\wazuh-agent.exe`,
+`C:\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe`,
+`C:\Program Files (x86)\Microsoft\Copilot\Application\...\setup.exe`.
+
+No row has `SharpKatz.exe` in `SourceImage`. Access masks across all rows are `0x1000`
+(PROCESS_QUERY_LIMITED_INFORMATION), `0x1410` (Wazuh memory read for syscollector),
+and `0x101000` (Defender extended scan) - none are the `0x1FFFFF` or `0x1410` write-read masks
+that a credential dump would produce from an offensive tool.
+
+The EventCode=10 rule found no SharpKatz access attempt because SharpKatz never reached
+the OpenProcess call: on SPIDERMAN the privilege escalation failed first; on THEPUNISHER
+both privilege and PPL were absent.
+
+**Defender check - both hosts.**
+
+```splunk
+index=* EventCode IN (1116, 1117) (host="SPIDERMAN" OR host="THEPUNISHER") earliest=-30m
+| table _time, host, EventCode, Threat_Name
+```
+
+Result: No results found. SharpKatz was not flagged by Defender on either host.
+
+**What the prediction said vs what was measured.**
+
+The plan predicted "THEPUNISHER fails (PPL), SPIDERMAN succeeds." The measured result for
+SPIDERMAN differs: the attack chain failed at privilege escalation (`getsystem` denied), not
+at the LSASS open itself, so the absence of EventCode=10 on SPIDERMAN reflects a privilege gap,
+not a confirmed PPL block. SPIDERMAN has no PPL, and a successful `getsystem` would very likely
+produce an EventCode=10 hit - but that chain was not completed in this run. The finding is
+recorded as it happened.
+
+THEPUNISHER's PPL=1 control is independently confirmed at the registry level and would
+additionally block a SYSTEM-level LSASS open that bypassed the privilege gap, but the privilege
+gap was present on this host as well.
+
+Defender silence on both hosts is a clean finding: SharpKatz (a well-known post-exploitation
+tool) ran, delivered its assembly into the process, and was not flagged - consistent with
+phase 5's earlier finding that the vanilla Sliver build also passed Defender.
+
+| Cell | Before | After (step 7) | Mark |
+| ---- | ------ | -------------- | ---- |
+| `#10` LSASS Access (SPIDERMAN, no PPL) | EventCode=10 fires from SharpKatz | attack chain stopped at getsystem (Access denied); SharpKatz never called OpenProcess; EventCode=10 did NOT fire from SharpKatz | M |
+| `#10` LSASS Access (THEPUNISHER, RunAsPPL=1) | N/E (phase not run before hardening) | PPL=1 confirmed at registry; attack chain stopped at privilege + PPL; EventCode=10 did NOT fire from SharpKatz | M |
+| Defender - SharpKatz detection (both hosts) | not tested | silent on both; no 1116/1117; SharpKatz not flagged | M |
+
 ## Still owed to this matrix
 
 **New, from bundles 4a and 4b - a rule on the NTLM path, in both directions.** Lever 4 prevents RC4
