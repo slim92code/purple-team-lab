@@ -3499,8 +3499,27 @@ frankcastle:1001:aad3b435b51404eeaad3b435b51404ee:64f12cddaa88057e06a81b54e73b94
 
 | Cell | Result | Mark |
 | ---- | ------ | ---- |
-| `#7` SAM Hive Dump (THEPUNISHER) | `reg save SAM + SYSTEM` succeeded directly from local admin High integrity; Defender did not block; hashes extracted; identical local admin hash confirms no LAPS | M |
+| `#7` SAM Hive Dump (THEPUNISHER) | `reg save SAM + SYSTEM + SECURITY` all succeeded from local admin High integrity; Defender did not block any; SAM hashes + DCC2 cached domain creds + LSA secrets extracted; identical local admin hash confirms no LAPS | M |
 | `#10` LSASS Access (THEPUNISHER) | RunAsPPL enabled; not attempted; control works as designed | M |
+
+**SECURITY hive note.** `reg save HKLM\SECURITY` succeeded on THEPUNISHER from local admin High integrity. The same command was blocked by Defender on SPIDERMAN from SYSTEM context - Defender behavioural detection is asymmetric between the two hosts or integrity levels.
+
+**Cached domain credentials (DCC2) recovered from SECURITY hive.**
+
+| Domain account | DCC2 hash | Last cached |
+| -------------- | --------- | ----------- |
+| `MARVEL\Administrator` | `$DCC2$10240#Administrator#c7154f935b7d1ace4c1d72bd4fb7889c` | 2026-03-10 |
+| `MARVEL\fcastle` | `$DCC2$10240#fcastle#e6f48c2526bd594441d3da3723155f6f` | 2026-03-05 |
+| `MARVEL\tstark` | `$DCC2$10240#tstark#d0d499d4a034bbd72f3daada87f58ca5` | 2026-11-03 |
+| `MARVEL\rc4test` | `$DCC2$10240#rc4test#a778db542a4b9a59d0ed0a0f74233eb8` | 2026-11-10 |
+
+MARVEL domain `Administrator` cached logon is present. DCC2 hashes are not directly usable for pass-the-hash but are crackable offline (hashcat mode 2100). If the domain admin password is weak, cracking this hash would yield domain admin plaintext.
+
+**LSA Secrets recovered.**
+
+- `MARVEL\THEPUNISHER$` machine account NTLM: `d7ff40cabe2590ed751feb82a6f1babd`; AES256: `bbbc3c65223ae1be6e10445954177a18b0fb88e36e05b786f2094ac0657a93eb` - usable for silver ticket attacks against services on THEPUNISHER
+- DPAPI machine key: `0x57a7e865c5b2fb91eef0506730aed4ccbb6938e0`; user key: `0x81380003fbc17fe3b1730db29859b10897c694ab`
+- NL$KM key extracted (protects cached credentials)
 
 ## Still owed to this matrix
 
