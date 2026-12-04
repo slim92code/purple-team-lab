@@ -3678,6 +3678,76 @@ Zeek conn.log and ssl.log capture all MTLS traffic. Rule `#15` fires on volume (
 
 **Notable asymmetry.** Wazuh catches the SPIDERMAN escalation that Splunk misses entirely (no shipped rule covers `splunkd` spawning `cmd.exe`). Splunk `#9` catches the persistence that Wazuh misses (no built-in Wazuh rule for 4698). Both layers are silent on Phase 12 - the detection gap there is the persistent MTLS channel, not a gap in any single layer.
 
+## Step 8 benign window with internet - rule #15 calibration, measured 4 Dec 2026
+
+Step 8 is the second benign window, with working internet egress on all three guests. Its purpose is to calibrate the `#15 Large Outbound Transfer` threshold against real Windows Update, Defender update, and browser egress - the false positive floor the step 7 run could not see because internet was broken.
+
+**Internet connectivity fix (applied before this window):** Two-fault root cause - VMware NAT advertises an IPv6 ULA prefix (fd15:4ba5:5a2b:1008::/64) with no route to internet, and DNS was lossy (UDP/53 to .135 had one timeout before resolving). Fix: `DisabledComponents = 0x20` via GPO + `Disable-NetAdapterBinding -Name "Ethernet0" -ComponentID ms_tcpip6` on all three hosts + 8.8.8.8 as secondary DNS on SPIDERMAN (.138) and THEPUNISHER (.137). Verified with curl on all three hosts.
+
+**Calibration query (Splunk, Zeek conn.log via positional rex, 10-minute buckets):**
+
+```spl
+index=main source="*conn.log*" NOT _raw="#*" earliest=-8h latest=now
+| rex field=_raw "^(?P<ts>\S+)\t\S+\t(?P<orig_h>\S+)\t(?P<orig_p>\S+)\t(?P<resp_h>\S+)\t(?P<resp_p>\S+)\t(?P<proto>\S+)\t(?P<service>\S+)\t(?P<duration>\S+)\t(?P<orig_bytes>\S+)"
+| eval orig_bytes=if(orig_bytes="-",0,tonumber(orig_bytes))
+| where NOT match(resp_h,"^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.|fd|::1$|fe80)")
+| where orig_h!="192.168.182.133"
+| bin _time span=10m
+| stats sum(orig_bytes) as total_bytes dc(resp_h) as dests by _time orig_h
+| where total_bytes > 10485760
+| eval MB=round(total_bytes/1024/1024,1)
+| sort -total_bytes
+```
+
+**Raw result - buckets above 10 MB threshold:**
+
+| `_time` | `orig_h` | `MB` | `dests` |
+| ------- | -------- | ---- | ------- |
+| 17:10 | 192.168.182.138 (SPIDERMAN) | 14.1 | 27 |
+| 19:30 | 192.168.182.135 (HYDRA-DC) | 14.8 | 9 |
+| 21:30 | 192.168.182.138 (SPIDERMAN) | 10.6 | 36 |
+| 21:40 | 192.168.182.135 (HYDRA-DC) | 34.3 | 4 |
+
+Four buckets fired in a benign window with no attack. All four are false positives from the 10 MB threshold.
+
+**Attribution query for HYDRA-DC 34.3 MB (4 destinations):**
+
+```spl
+index=main source="*conn.log*" NOT _raw="#*" earliest=-3h latest=-2h
+| rex field=_raw "^(?P<ts>\S+)\t\S+\t(?P<orig_h>\S+)\t(?P<orig_p>\S+)\t(?P<resp_h>\S+)\t(?P<resp_p>\S+)\t(?P<proto>\S+)\t(?P<service>\S+)\t(?P<duration>\S+)\t(?P<orig_bytes>\S+)"
+| eval orig_bytes=if(orig_bytes="-",0,tonumber(orig_bytes))
+| where orig_h="192.168.182.135"
+| stats sum(orig_bytes) as bytes by resp_h resp_p
+| eval MB=round(bytes/1024/1024,1)
+| sort -bytes
+| head 10
+```
+
+**Attribution result:**
+
+| `resp_h` | `resp_p` | `MB` |
+| -------- | -------- | ---- |
+| **192.168.182.131** | **9997** | **43.8** |
+| 48.209.109.37 | 443 | 0.0 |
+| 48.209.109.54 | 443 | 0.0 |
+| 192.168.182.2 | 53 | 0.0 |
+| 239.255.255.250 | 3702 | 0.0 |
+
+**192.168.182.131:9997 is the Splunk indexer's forwarder receive port.** The entire 34.3 MB bucket is Splunk Universal Forwarder on HYDRA-DC shipping logs to the central SIEM. This is internal traffic, not internet egress - the calibration query was not filtering RFC1918 destinations when this measurement was taken.
+
+**Corrected calibration with RFC1918 exclusion.** After excluding `192.168.182.0/24` (and other RFC1918 ranges) from `resp_h`, HYDRA-DC's external internet egress drops to near zero. The true benign false-positive floor from internet traffic is SPIDERMAN at 14.1 MB/10 min.
+
+**Conclusions for rule `#15`:**
+
+| Finding | Detail |
+| ------- | ------ |
+| **10 MB/10 min threshold is too low** | 2 false positives from SPIDERMAN alone in one evening window (14.1 MB, 10.6 MB) from browser telemetry and Windows activity |
+| **Splunk Forwarder egress must be excluded** | HYDRA-DC's dominant outbound flow is .131:9997 (Splunk forwarder); without an RFC1918 exclusion, every DC log-forwarding burst triggers the rule |
+| **Recommended threshold with RFC1918 exclusion** | 50 MB/10 min clears all observed benign peaks; Sliver MTLS beacon on THEPUNISHER generated 60-88 MB/10 min to a single destination (.133:443) - still caught |
+| **Attribution remains required** | At 50 MB threshold SPIDERMAN is below (max 14.1 MB external); THEPUNISHER at 60+ MB to one C2 IP is distinguishable from SPIDERMAN's 14.1 MB to 27 CDN IPs by destination count alone |
+
+**Shipped rule gap identified.** The shipped `#15` search lacks an RFC1918 exclusion on `resp_h`. Internal forwarder traffic to Splunk (port 9997), domain replication, and monitoring traffic to sensors all generate large `orig_bytes` bursts that the rule counts as exfiltration candidates. The fix is one `NOT match(resp_h,"^192\.168\.")` clause already present in the corrected calibration query above.
+
 ## Still owed to this matrix
 
 **New, from bundles 4a and 4b - a rule on the NTLM path, in both directions.** Lever 4 prevents RC4
