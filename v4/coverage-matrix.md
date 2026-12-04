@@ -3607,6 +3607,77 @@ Rule fires on 25 of 25 buckets for THEPUNISHER. Firing is driven by the persiste
 | ---- | ------ | ---- |
 | `#15` Large Outbound Transfer | Fires continuously; 25 of 25 buckets for THEPUNISHER exceed 10 MB threshold; firing driven by persistent Sliver MTLS beacon, not by specific file download; attribution query isolates 192.168.182.133:443 at 1,698 MB total - the C2 IP is the dominant destination by three orders of magnitude; individual file downloads not distinguishable from channel noise in conn.log | M |
 
+## Wazuh, Suricata, Zeek - step-7 phases (8-12) - measured 4 Dec 2026
+
+**Query run:**
+
+```spl
+index=main sourcetype=wazuh earliest=-6h
+| stats count by rule.id rule.description agent.name
+| sort -count
+| head 30
+```
+
+**Top attack-correlated Wazuh rules (non-noise):**
+
+| rule.id | description | agent | count | Phase |
+| ------- | ----------- | ----- | ----- | ----- |
+| 92052 | Windows command prompt started by an abnormal process | SPIDERMAN | 144 | 8 |
+| 92031 | Discovery activity executed | SPIDERMAN | 86 | 8 / 9b |
+| 92032 | Suspicious Windows cmd shell execution | SPIDERMAN | 59 | 8 |
+| 92039 | A net.exe account discovery command was initiated | SPIDERMAN | 50 | 8 / 9b |
+| 92205 | Powershell process created an executable file in Windows root folder | SPIDERMAN | 24 | 8 |
+| 92217 | Executable dropped in Windows root folder | HYDRA-DC | 28 | unattributed |
+| 92213 | Executable file dropped in folder commonly used by malware | SPIDERMAN | 17 | 8 |
+| 61104 | Service startup type was changed | SPIDERMAN | 11 | 8 |
+| 92039 | A net.exe account discovery command was initiated | THEPUNISHER | 10 | 9b |
+| 92052 | Windows command prompt started by an abnormal process | THEPUNISHER | 10 | 9b |
+| 92031 | Discovery activity executed | THEPUNISHER | 20 | 9b |
+
+**Noise excluded from analysis:** `60602` (20,952 app errors THEPUNISHER - Sliver/SharpKatz crash artifacts), `67027` (process created, 9k+ across all hosts, too broad), `60106`/`60137` (logon/logoff).
+
+**Phase 8 (SPIDERMAN SplunkForwarder escalation + credential dump):**
+
+`92052` fires 144 times on SPIDERMAN - `splunkd.exe` spawning `cmd.exe` is not normal Splunk behaviour; Wazuh catches it as "command prompt started by abnormal process". `92032` (suspicious cmd, 59) and `92205` (PS created exe in root, 24) also fire from the same escalation chain. `92213` (exe in malware folder, 17) fires when `svc_update.exe` is staged in `bin\`. `61104` (service startup type changed, 11) fires when the SplunkForwarder scripted-input stanza triggers service changes. Five Wazuh rules fire from a single privesc chain, all on SPIDERMAN.
+
+The credential dump itself (VSS + reg save SAM) does not produce a dedicated Wazuh rule in this run - `reg.exe` is not in the top 30 as a distinct rule. `92031` (discovery, 86) is too broad to attribute specifically to the dump vs recon commands.
+
+**Phase 9b (THEPUNISHER reg save):**
+
+`92031` THEPUNISHER (20) and `92039` THEPUNISHER (10) cover the net.exe recon commands run before the SAM dump. `reg save HKLM\SAM` and `reg save HKLM\SYSTEM` are visible in Sysmon EventCode=1 but no Wazuh rule in this run fires specifically on `reg save` credential access - the counts are merged into generic discovery rules.
+
+**Phase 10 (Scheduled Task Persistence):**
+
+No Wazuh rule for `Register-ScheduledTask` appears in the top 30. The 4698 security event (task scheduled) is ingested by Wazuh but no built-in or custom rule in this estate fires on it. Splunk `#9` fires; Wazuh is silent.
+
+**Phase 11 (SMB exfil - blocked by GPO):**
+
+Firewall GPO blocks TCP 445 at network layer. No process or registry telemetry reaches Wazuh. Silent across all agents - correct, control erases the signal.
+
+**Phase 12 (C2 exfil via Sliver MTLS download):**
+
+Sliver `download` runs inside the persistent MTLS channel. Files are written to Kali (`/home/kali/serve/`), not to any Windows host. No executable drops, no process creation, no registry change on the Windows side. Wazuh is silent.
+
+**Suricata (all phases 8-12, same run):**
+
+1,195,314 events in 6 h. All `tls` and `flow` event types to 192.168.182.133:443. `alert.signature` column is empty for every row - no signatures fired. Sliver MTLS is fully encrypted on port 443; Suricata records the connection metadata but has no rule that matches the traffic pattern. No `fileinfo` events (unlike v3 HTTP PUT which produced `fileinfo` + `http` event types). Suricata is silent across all five phases.
+
+**Zeek NDR (all phases 8-12):**
+
+Zeek conn.log and ssl.log capture all MTLS traffic. Rule `#15` fires on volume (25/25 buckets for THEPUNISHER). No Zeek-specific alert rule fires for privilege escalation, credential access, or task creation - Zeek sees Layer 4/5; host-layer events are outside its scope. SMB blocked attempt (Phase 11) would appear as state S0 in conn.log to 192.168.182.138:445; no shipped rule reads conn-state anomalies on internal SMB.
+
+**Layer verdict table - phases 8-12:**
+
+| Phase | Splunk | Wazuh | Suricata | Zeek |
+| ----- | ------ | ----- | -------- | ---- |
+| 8 SPIDERMAN priv-esc + cred dump | `#10` N/E (priv gap); no rule on SplunkForwarder abuse | 5 rules fire (92052/92032/92205/92213/61104) - escalation chain visible | silent | conn.log only, no alert |
+| 9b SAM dump THEPUNISHER | `#7` measured; not in top 30 for Wazuh | 92031/92039 fire (recon); no specific reg-save rule | silent | conn.log only, no alert |
+| 10 Persistence | `#9` fires | silent (no 4698 rule in top 30) | silent | conn.log only, no alert |
+| 11 SMB exfil (blocked) | `#15` silent - correct | silent - control erases signal | silent | S0 conn.log, no alert |
+| 12 C2 exfil MTLS | `#15` fires continuously on beacon | silent - no host artefacts | silent | conn.log volume only, no alert |
+
+**Notable asymmetry.** Wazuh catches the SPIDERMAN escalation that Splunk misses entirely (no shipped rule covers `splunkd` spawning `cmd.exe`). Splunk `#9` catches the persistence that Wazuh misses (no built-in Wazuh rule for 4698). Both layers are silent on Phase 12 - the detection gap there is the persistent MTLS channel, not a gap in any single layer.
+
 ## Still owed to this matrix
 
 **New, from bundles 4a and 4b - a rule on the NTLM path, in both directions.** Lever 4 prevents RC4
