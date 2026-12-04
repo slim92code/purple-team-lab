@@ -3521,6 +3521,34 @@ MARVEL domain `Administrator` cached logon is present. DCC2 hashes are not direc
 - DPAPI machine key: `0x57a7e865c5b2fb91eef0506730aed4ccbb6938e0`; user key: `0x81380003fbc17fe3b1730db29859b10897c694ab`
 - NL$KM key extracted (protects cached credentials)
 
+## Phase 10 - Scheduled Task Persistence (THEPUNISHER, frankcastle) - measured 4 Dec 2026
+
+**Technique.** `Register-ScheduledTask` via Sliver `execute -o powershell.exe`. Implant `OneDriveUpdater.exe` (Sliver mTLS, generated fresh) uploaded to `C:\Windows\Temp\` via Sliver `upload`. Scheduled task created as `frankcastle` (local admin, High integrity session `691a4428`).
+
+```powershell
+Register-ScheduledTask -TaskName 'WindowsDefenderScan' \
+  -Action (New-ScheduledTaskAction -Execute 'C:\Windows\Temp\OneDriveUpdater.exe') \
+  -Trigger (New-ScheduledTaskTrigger -AtLogOn) \
+  -Principal (New-ScheduledTaskPrincipal -UserId 'SYSTEM' -RunLevel Highest) \
+  -Force
+```
+
+Task state: `Ready`. Trigger: `AtLogOn`. RunAs: `S-1-5-18`.
+
+**Splunk rule `#9` - fires, 1 of 1.**
+
+| `_time` | host | Account_Name | Task_Name | task_command | task_runas |
+| ------- | ---- | ------------ | --------- | ------------ | ---------- |
+| 2026-12-04 18:17:16 | THEPUNISHER | `frankcastle` | `\WindowsDefenderScan` | `C:\Windows\Temp\OneDriveUpdater.exe` | `S-1-5-18` |
+
+Rule triggered on two conditions simultaneously: `like(task_command,"%\\Temp\\%")` (user-writable path) and `runas_system=1`. No false positives in the window.
+
+**Phase 10 verdict.**
+
+| Cell | Result | Mark |
+| ---- | ------ | ---- |
+| `#9` Scheduled Task Persistence (THEPUNISHER) | Rule fires; 1 of 1; `\WindowsDefenderScan` task created by `frankcastle` running implant from `C:\Temp` as SYSTEM; both detection conditions satisfied | M |
+
 ## Still owed to this matrix
 
 **New, from bundles 4a and 4b - a rule on the NTLM path, in both directions.** Lever 4 prevents RC4
