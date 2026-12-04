@@ -3448,6 +3448,22 @@ Local Administrator NTLM: `fbdcd5041c96ddbd82224270b57f11fc`. Local peterparker 
 | `#7` SAM Hive Dump (SPIDERMAN) | Executed via WMI VSS + file copy (not reg save); SAM and SYSTEM hives dumped; local hashes extracted; Splunk `#7` rule telemetry not measured in this run | M |
 | SplunkForwarder scripted input privesc | SYSTEM obtained; splunkd.log WARN/ERROR entries generated; no Splunk alert rule covers them; Defender did not detect the implant on disk | M |
 
+**Splunk / Sysmon telemetry measured 4 Dec 2026 (SPIDERMAN, Sysmon EventCode=1, last 24 h).**
+
+| Activity | Visible | Detail |
+| -------- | ------- | ------ |
+| `splunkd.exe` -> `cmd.exe` -> `svc_update.bat` -> `powershell.exe -NonInteractive -NoProfile -ExecutionPolicy Bypass` -> `svc_update.exe` | YES | Full chain in Sysmon 1; fires every 60 s while stanza enabled; User = `NT AUTHORITY\SYSTEM` throughout |
+| Sliver interactive shell (`powershell.exe -NoExit -Command [Console]::OutputEncoding`) | YES | Spawned by `svc_update.exe` as SYSTEM; distinctive `-NoExit -Command [Console]::OutputEncoding` fingerprint |
+| `reg save HKLM\SAM` (successful) | YES | 17:23:57; parent `svc_update.exe`; SYSTEM |
+| `reg save` with Sliver backslash stripping | YES | 17:25:55/57: `HKLMSYSTEM` / `HKLMSECURITY` - no backslashes; shows Sliver `execute` without cmd wrapper |
+| `reg save HKLM\SECURITY` via cmd wrapper (blocked by Defender) | YES | 17:27:07: `cmd.exe /c "reg save HKLM\SECURITY ..."` - Defender behavioral block |
+| `net stop SplunkForwarder` from SYSTEM | YES | 17:26:54; `cmd.exe /c "net stop SplunkForwarder"` spawned by `svc_update.exe` |
+| `vssadmin.exe create shadow /for=C:` | YES | 17:31:10; SYSTEM; VSSVC.exe start follows at 17:31:35 |
+| VSS file copy (`copy \\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy1\Windows\System32\config\SYSTEM`) | YES | 17:32:24; `cmd.exe /c copy ...` SYSTEM |
+| C2 network connections (Sysmon EventCode=3) | NO | EventCode=3 returned no results; Sysmon network logging not configured or filtered out for this process |
+
+Detection opportunities visible in this data: `splunkd.exe` spawning `cmd.exe` / `powershell.exe -ExecutionPolicy Bypass` is not normal Splunk behaviour and would fire on a "unexpected splunkd child process" rule; `reg.exe save HKLM\SAM` from SYSTEM is a high-fidelity credential-access indicator; `vssadmin create shadow` from a non-backup SYSTEM process is a standard VSS-abuse signal. None of these are covered by the existing 15 Splunk saved searches.
+
 ## Still owed to this matrix
 
 **New, from bundles 4a and 4b - a rule on the NTLM path, in both directions.** Lever 4 prevents RC4
