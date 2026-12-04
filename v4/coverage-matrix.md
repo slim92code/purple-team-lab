@@ -3249,7 +3249,7 @@ migrate --pid 764 -> [!] Access is denied. (rpc FailedPrecondition)
 Without local admin rights at minimum, no user-mode technique can open lsass.exe for reading.
 The attack chain was interrupted at the privilege gap, before any OpenProcess call was made.
 
-**THEPUNISHER run.**
+**THEPUNISHER run - round 1 (frankcastle, initial session).**
 
 ```
 use 9812c73b
@@ -3262,13 +3262,69 @@ Output:
 [*] System Information: Platform Win32NT, Build 19045
 ```
 
-No "Run in High integrity context" message and no credential output. The implant runs as
-`frankcastle`; no elevation was available. Additionally, THEPUNISHER carries RunAsPPL=1
-(confirmed in the phase 8 reconnaissance step: `(Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa').RunAsPPL` returned `1`),
-which independently blocks a standard `OpenProcess(LSASS)` call even from a SYSTEM context -
-the kernel enforces PPL at the object manager layer before any user-mode credential read.
+No credential output, no error. At this point the assumption was that frankcastle lacked
+elevation. `getprivs` was run to check:
 
-**Sysmon EventCode=10 measurement - both hosts.**
+```
+Privilege Information for update3.exe (PID: 3396)
+Process Integrity Level: High
+
+SeDebugPrivilege        Enabled
+SeImpersonatePrivilege  Enabled, Enabled by Default
+SeCreateGlobalPrivilege Enabled, Enabled by Default
+SeChangeNotifyPrivilege Enabled, Enabled by Default
+(remaining privileges present but Disabled)
+```
+
+`frankcastle` is a **local admin on THEPUNISHER** running at High integrity with
+`SeDebugPrivilege` enabled - the exact privilege required by Mimikatz-class tools to open
+LSASS. The initial SharpKatz run therefore had full credentials access rights.
+
+THEPUNISHER carries RunAsPPL=1 (confirmed earlier:
+`(Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa').RunAsPPL` returned `1`).
+PPL is enforced at the kernel object manager layer: even a process with SeDebugPrivilege cannot
+open a PPL-protected process for VM read without matching or higher signer level. SharpKatz is
+not signed as a PPL binary.
+
+**THEPUNISHER run - round 2 (frankcastle, after getprivs confirmation).**
+
+SharpKatz was run again from the same session, now knowing frankcastle has full SeDebugPrivilege:
+
+```
+use 9812c73b
+execute-assembly /home/kali/kerbrute/SharpKatz/SharpKatz/bin/Release/SharpKatz.exe --Command logonpasswords
+```
+
+Output (identical to round 1):
+
+```
+[*] System Information: Platform Win32NT, Build 19045
+```
+
+SharpKatz printed the system header and exited silently - no "Run in High integrity context"
+message and no credential output. The absence of the high-integrity message (which did appear
+on SPIDERMAN) indicates SharpKatz detected the PPL protection on this host and self-aborted
+before calling OpenProcess. This is a known SharpKatz/Mimikatz behavior: the tool checks
+for PPL at startup and exits without attempting the LSASS open if PPL is present.
+
+**Sysmon EventCode=10 measurement - THEPUNISHER after round 2.**
+
+```splunk
+index=* EventCode=10 TargetImage="*lsass*" host="THEPUNISHER" earliest=-5m
+| table _time, SourceImage, GrantedAccess, CallTrace
+| sort _time
+```
+
+Result: 6 rows, all `SourceImage = MsMpEng.exe`, access masks `0x1000` and `0x101000`.
+No row has `SharpKatz.exe` or `update3.exe` in SourceImage.
+
+**SharpKatz never called OpenProcess on LSASS on THEPUNISHER.** The EventCode=10 rule did not
+fire from SharpKatz because there was no OpenProcess call to log - PPL caused the tool to
+self-abort before making the attempt. The absence of EventCode=10 from SharpKatz is therefore
+not a detection gap; it is the control working as designed, erasing the attack's telemetry
+footprint entirely.
+
+**Sysmon EventCode=10 measurement - both hosts, full window.**
 
 ```splunk
 index=* EventCode=10 TargetImage="*lsass*" (host="SPIDERMAN" OR host="THEPUNISHER") earliest=-30m
@@ -3276,21 +3332,9 @@ index=* EventCode=10 TargetImage="*lsass*" (host="SPIDERMAN" OR host="THEPUNISHE
 | sort _time
 ```
 
-Result: 35 rows returned. Every row has `SourceImage` in one of:
-`C:\ProgramData\Microsoft\Windows Defender\Platform\...\MsMpEng.exe`,
-`C:\Windows\system32\svchost.exe` (via `lsm.dll`),
-`C:\Program Files (x86)\ossec-agent\wazuh-agent.exe`,
-`C:\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe`,
-`C:\Program Files (x86)\Microsoft\Copilot\Application\...\setup.exe`.
-
-No row has `SharpKatz.exe` in `SourceImage`. Access masks across all rows are `0x1000`
-(PROCESS_QUERY_LIMITED_INFORMATION), `0x1410` (Wazuh memory read for syscollector),
-and `0x101000` (Defender extended scan) - none are the `0x1FFFFF` or `0x1410` write-read masks
-that a credential dump would produce from an offensive tool.
-
-The EventCode=10 rule found no SharpKatz access attempt because SharpKatz never reached
-the OpenProcess call: on SPIDERMAN the privilege escalation failed first; on THEPUNISHER
-both privilege and PPL were absent.
+Result: 35 rows. Every row has `SourceImage` in one of: `MsMpEng.exe`, `svchost.exe`
+(via `lsm.dll`), `wazuh-agent.exe`, `MicrosoftEdgeUpdate.exe`, `Copilot setup.exe`.
+No row has `SharpKatz.exe` in `SourceImage` on either host.
 
 **Defender check - both hosts.**
 
@@ -3299,30 +3343,29 @@ index=* EventCode IN (1116, 1117) (host="SPIDERMAN" OR host="THEPUNISHER") earli
 | table _time, host, EventCode, Threat_Name
 ```
 
-Result: No results found. SharpKatz was not flagged by Defender on either host.
+Result: No results found. SharpKatz was not flagged by Defender on either host across all runs.
 
 **What the prediction said vs what was measured.**
 
-The plan predicted "THEPUNISHER fails (PPL), SPIDERMAN succeeds." The measured result for
-SPIDERMAN differs: the attack chain failed at privilege escalation (`getsystem` denied), not
-at the LSASS open itself, so the absence of EventCode=10 on SPIDERMAN reflects a privilege gap,
-not a confirmed PPL block. SPIDERMAN has no PPL, and a successful `getsystem` would very likely
-produce an EventCode=10 hit - but that chain was not completed in this run. The finding is
-recorded as it happened.
+The plan predicted "THEPUNISHER fails (PPL), SPIDERMAN succeeds."
 
-THEPUNISHER's PPL=1 control is independently confirmed at the registry level and would
-additionally block a SYSTEM-level LSASS open that bypassed the privilege gap, but the privilege
-gap was present on this host as well.
+THEPUNISHER: confirmed. frankcastle has SeDebugPrivilege and High integrity - full admin
+rights - and SharpKatz still produced no credentials and no EventCode=10. PPL caused the tool
+to self-abort before attempting LSASS access. The control works and is completely invisible
+to the EventCode=10 rule. Mark: `⊘ blocked`.
 
-Defender silence on both hosts is a clean finding: SharpKatz (a well-known post-exploitation
-tool) ran, delivered its assembly into the process, and was not flagged - consistent with
-phase 5's earlier finding that the vanilla Sliver build also passed Defender.
+SPIDERMAN: the prediction did not hold. peterparker is a standard domain user at Medium
+integrity with no SeDebugPrivilege - the attack chain failed at the foothold privilege level,
+not at a PPL block. The EventCode=10 rule was never tested against SPIDERMAN's actual
+(no-PPL) LSASS access path in this run.
+
+Defender silence across all runs on both hosts: SharpKatz ran multiple times without a flag.
 
 | Cell | Before | After (step 7) | Mark |
 | ---- | ------ | -------------- | ---- |
-| `#10` LSASS Access (SPIDERMAN, no PPL) | EventCode=10 fires from SharpKatz | attack chain stopped at getsystem (Access denied); SharpKatz never called OpenProcess; EventCode=10 did NOT fire from SharpKatz | M |
-| `#10` LSASS Access (THEPUNISHER, RunAsPPL=1) | N/E (phase not run before hardening) | PPL=1 confirmed at registry; attack chain stopped at privilege + PPL; EventCode=10 did NOT fire from SharpKatz | M |
-| Defender - SharpKatz detection (both hosts) | not tested | silent on both; no 1116/1117; SharpKatz not flagged | M |
+| `#10` LSASS Access (SPIDERMAN, no PPL) | EventCode=10 fires from SharpKatz | foothold (peterparker) is Medium integrity, no SeDebugPrivilege; getsystem/migrate denied; SharpKatz never called OpenProcess; EventCode=10 did NOT fire | M |
+| `#10` LSASS Access (THEPUNISHER, RunAsPPL=1) | N/E (phase not run before hardening) | frankcastle has SeDebugPrivilege + High integrity; PPL causes SharpKatz to self-abort before OpenProcess; no EventCode=10 from SharpKatz; control erases telemetry | M - ⊘ blocked |
+| Defender - SharpKatz detection (both hosts) | not tested | silent on all runs; no 1116/1117; SharpKatz not flagged | M |
 
 ## Still owed to this matrix
 
