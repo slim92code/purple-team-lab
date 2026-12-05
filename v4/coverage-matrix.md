@@ -3515,6 +3515,12 @@ frankcastle:1001:aad3b435b51404eeaad3b435b51404ee:64f12cddaa88057e06a81b54e73b94
 
 MARVEL domain `Administrator` cached logon is present. DCC2 hashes are not directly usable for pass-the-hash but are crackable offline (hashcat mode 2100). If the domain admin password is weak, cracking this hash would yield domain admin plaintext.
 
+**Cracked, 5 Dec 2026 (Kali, hashcat mode 2100, rockyou.txt, no rules).** `MARVEL\Administrator`
+DCC2 hash from the table above: `P@$$w0rd!`. 10,762,572 of 14,344,385 candidates, 31m 52s on a
+3-core CPU-only run (no GPU passthrough in this lab). The domain Administrator password is weak
+and present verbatim in rockyou.txt. `fcastle`, `tstark` and `rc4test` DCC2 hashes above were not
+attempted.
+
 **LSA Secrets recovered.**
 
 - `MARVEL\THEPUNISHER$` machine account NTLM: `d7ff40cabe2590ed751feb82a6f1babd`; AES256: `bbbc3c65223ae1be6e10445954177a18b0fb88e36e05b786f2094ac0657a93eb` - usable for silver ticket attacks against services on THEPUNISHER
