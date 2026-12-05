@@ -3768,8 +3768,24 @@ source="*conn.log*" NOT _raw="#*" earliest="12/04/2026:16:00:00" latest="12/04/2
 One external address, three connections, 99% of the bucket. **It is the same address the before-run
 attributed its false positive to**: `20.209.97.107:443`, 13,091,342 bytes on THEPUNISHER on 6
 November (see the `#15` cell above). Two hosts, four weeks apart, near-identical volume to one
-Microsoft address: a recurring service upload, not attacker traffic. The process behind it is **not
-named** - a Sysmon `EventCode=3` query on SPIDERMAN for that destination would, and it is owed.
+Microsoft address: a recurring service upload, not attacker traffic.
+
+**Process not nameable - checked 5 Dec 2026.** `index=main sourcetype=XmlWinEventLog EventCode=3
+DestinationIp="20.209.97.107"` returns zero rows for SPIDERMAN, for THEPUNISHER, and with no host
+filter at all, over the full 1 Nov to 5 Dec range. This is not a missing query, it is the Sysmon
+config: `config/sysmonconfig.xml:270-366` logs `EventCode=3` as an allowlist (`C:\Users`,
+`C:\ProgramData`, `C:\Windows\Temp`, `C:\Temp`, and a named list of LOLBins and tools), not a
+default-log policy. Nothing running from `C:\Windows\System32` - which is where `svchost.exe`
+runs - matches any of those conditions, so any such process is never logged regardless of what it
+is. `svchost.exe` hosting Delivery Optimization, Windows Update, or a telemetry uploader is a
+plausible guess given the destination and traffic shape, **not a finding** - no evidence here
+names the actual process. `OneDrive.exe` would have matched the allowlist (it runs under
+`C:\Users\...`), and SPIDERMAN's own `EventCode=3` data for that account was pulled for this check:
+it has plenty of Azure/CDN destinations, none of them `20.209.97.107`, which rules OneDrive out
+without naming what remains. The destination is attributed;
+the process behind it is not nameable from this telemetry, and will not become nameable without a
+network-layer capture (Zeek `conn.log`, already how the byte count itself was attributed) or a wider
+Sysmon include rule, which is a configuration change, not a query.
 
 ### What this measures
 
