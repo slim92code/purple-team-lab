@@ -3553,7 +3553,53 @@ Rule triggered on two conditions simultaneously: `like(task_command,"%\\Temp\\%"
 
 | Cell | Result | Mark |
 | ---- | ------ | ---- |
-| `#9` Scheduled Task Persistence (THEPUNISHER) | Rule fires; 1 of 1; `\WindowsDefenderScan` task created by `frankcastle` running implant from `C:\Temp` as SYSTEM; both detection conditions satisfied | M |
+| `#9` Scheduled Task Persistence (THEPUNISHER) | Rule fires; 1 of 1; `\WindowsDefenderScan` task created by `frankcastle` running implant from `C:\Windows\Temp` as SYSTEM; both detection conditions satisfied | M |
+
+Correction, 5 Dec 2026: the cell above has always said `C:\Temp` for the task's target. The command
+in this section (`-Execute 'C:\Windows\Temp\OneDriveUpdater.exe'`) and the Splunk hit both say
+`C:\Windows\Temp`. `C:\Temp` is where the separate dropper, `update3.exe`, sat - see below. Fixed
+here; the verdict table above is now corrected to match.
+
+**Defender remediated this persistence on its own - discovered 5 Dec 2026, checked against
+`Get-MpThreatDetection` / `Get-MpThreat` on THEPUNISHER.** Neither `\WindowsDefenderScan` nor
+`C:\Windows\Temp\OneDriveUpdater.exe` exist on THEPUNISHER any more. Four Defender detections on
+4 Dec 2026, all `ActionSuccess=True`:
+
+| Time | Threat | Process | What it removed |
+| ---- | ------ | ------- | ---------------- |
+| 17:53:39 | `Behavior:Win32/Sliver.A!sms` | `C:\Temp\update3.exe` (pid 3396) | behavioral flag only |
+| 18:16:47 | `Behavior:Win32/Sliver.A!sms` | `C:\Temp\update3.exe` (pid 1820) | behavioral flag only |
+| 18:16:39 | `Trojan:Win32/Gracing.I` | `C:\Temp\update3.exe` | `C:\Windows\System32\Tasks\WindowsDefenderScan`, `C:\Windows\Temp\OneDriveUpdater.exe`, and the task's two `TaskCache` registry keys - remediated 18:48:48 |
+| 18:23:33 | `Trojan:Win32/Gracing.I` | `C:\Windows\explorer.exe` | `C:\Windows\Temp\OneDriveUpdater.exe` (same file, second detection) - remediated 18:49:00 |
+
+This landed about 30 minutes after the task was created (Splunk logged the `#9` hit at 18:17:16,
+in the middle of this sequence) and **despite the declared Windows Update freeze and pinned
+Defender signature definitions** (line 2491: "its definitions are now pinned") - the detections
+that actually fired here are behavioral (`Sliver.A!sms`) and an existing signature (`Gracing.I`),
+neither of which the freeze was meant to hold still. This is a real control success that the Phase 10 writeup
+above did not credit: Splunk `#9` caught the creation, and separately, on its own, Defender removed
+it. Neither rule nor analyst did that; it has not been counted anywhere in this matrix's scoring.
+
+**What survived.** `C:\Temp\update3.exe` is still present and was never removed, despite being the
+named process in three of the four detections above. `Get-FileHash -Algorithm SHA256`:
+`2886CCBC3C0D29EF05D830FE5EE075A151A45786803B22C85FD8D815580B8EC2`, 34,848,768 bytes, created
+12/4/2026 14:06:27, modified 14:06:31. It matches the file of the same name and byte count seen in
+Kali's `/home/kali/serve/`. Defender's own detections name it as the source process twice and flag
+it as `Gracing.I` once directly, but it was not quarantined or deleted - Defender acted on the
+*scheduled task artifacts and the dropped `OneDriveUpdater.exe`* it spawned, not on the dropper
+itself sitting idle in `C:\Temp`. A fifth, earlier detection the same day (`Trojan:Win32/CredDumpz.DA!MTB`, 14:49:50, command line
+`reg save HKLM\SAM C:\Temp\sam.hive`) does **not** match Phase 9b above: that phase's SAM dump used
+`C:\Windows\Temp\sam_tp.hive` and `system_tp.hive`, and explicitly states Defender did not block
+either command. The 14:49:50 detection's path (`C:\Temp\sam.hive`, no `_tp` suffix, no `Windows\`)
+is a different command this matrix does not otherwise record - an earlier or separate `reg save`
+attempt on THEPUNISHER, flagged but not blocked (`ThreatStatusID=4`, `ActionSuccess=True`). Not
+investigated further here; noted so it is not mistaken for the Phase 9b dump.
+
+**Why this was found now, not on 4 Dec.** The Phase 10 writeup above was built from the Splunk
+hit and the attacker-side Sliver session log, not from the defender's own telemetry; nobody had
+reason to check `Get-MpThreatDetection` on THEPUNISHER until this evidence-collection pass, which
+happened only because the file was gone when task #3's `Get-FileHash` on `OneDriveUpdater.exe` was
+attempted and came back `PathNotFound`. The absence is what surfaced this.
 
 ## Phase 11 - SMB Exfil Attempt (Blocked by Firewall GPO) - measured 4 Dec 2026
 
