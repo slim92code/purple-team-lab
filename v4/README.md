@@ -10,9 +10,9 @@
 > | | |
 > | --- | --- |
 > | Written 24 Oct | scope, hardening baseline, firewall GPO design, logging change, residual-gap risk register |
-> | Measured since | sensor persistence (30 Oct), CIM sourcetype fix rolled out and verified (31 Oct), pre-hardening baseline verified across all five feeds and snapshotted on all seven VMs, both logging gaps closed and verified - `wazuh-vm` heartbeat with an 18th search, and the Zeek bookkeeping-file ingest (2 Nov), the benign baseline over a full 24h window (3 Nov), the guests' internet fault root-caused (6 Nov), the before-run chain executed and measured into [`coverage-matrix.md`](coverage-matrix.md) - twelve Splunk cells, three N/E, two phases that have no Splunk rule, the Wazuh/Suricata/Zeek layers for five phases, and the week's alert history (6 Nov) - and step 5 complete: nine [case files](investigations/) (CASE-09 added 9 Nov), two [hunts](hunts/) and the [incident report](incident-report.md) (7 Nov) - then all five hardening bundles applied and measured per-bundle (9-10 Nov) and three new detection rules written (10 Nov), then the step 8 benign window with internet and the `#15` threshold measured (4 Dec) |
-> | Next | revert the three Windows endpoints to `v4-post-benign`, then hardening bundle by bundle |
-> | Not yet done | the after-run (step 7, in progress), the after columns of the matrix, the honeypot rule, the other items on the step 8 list below (`#2` allowlist, `#12` description, the duplicate rule) |
+> | Measured since | sensor persistence (30 Oct), CIM sourcetype fix rolled out and verified (31 Oct), pre-hardening baseline verified across all five feeds and snapshotted on all seven VMs, both logging gaps closed and verified - `wazuh-vm` heartbeat with an 18th search, and the Zeek bookkeeping-file ingest (2 Nov), the benign baseline over a full 24h window (3 Nov), the guests' internet fault root-caused (6 Nov), the before-run chain executed and measured into [`coverage-matrix.md`](coverage-matrix.md) - twelve Splunk cells, three N/E, two phases that have no Splunk rule, the Wazuh/Suricata/Zeek layers for five phases, and the week's alert history (6 Nov) - and step 5 complete: nine [case files](investigations/) (CASE-09 added 9 Nov), two [hunts](hunts/) and the [incident report](incident-report.md) (7 Nov) - then all five hardening bundles applied and measured per-bundle (9-10 Nov) and three new detection rules written (10 Nov), then the after-run chain executed and measured into [the matrix](coverage-matrix.md#after-run-step-7-measured-4-dec-2026---the-fresh-full-re-run) (step 7, 4 Dec), then the step 8 benign window with internet and the `#15` threshold measured (4 Dec) |
+> | Next | close the after-run column into a consolidated before/after table, then apply the rule fixes that were held for step 8, then decide on estate cleanup - **corrected 5 Dec 2026; this row previously said "revert ... then hardening bundle by bundle", which is what the bundles themselves already were** |
+> | Not yet done | the after columns of the matrix, the honeypot rule, the other items on the step 8 list below (`#2` allowlist, `#12` description, the inert `props.conf` stanza - **corrected 5 Dec 2026, this previously and wrongly said "the duplicate rule"**) - **the after-run was struck from this row 6 Dec 2026: it still read "(step 7, in progress)" two days after the run was executed and measured, and the row above did not record it at all** |
 > | Completed labs | [v2](../v2/) and [v3](../v3/) |
 >
 > It is published first on purpose. v4's deliverable is a before/after detection-coverage
@@ -548,6 +548,34 @@ Snapshot order: `v4-pre-hardening` (done) → `v4-post-logging` → `v4-post-ben
 > `Clear-DnsServerCache -Force` was run on HYDRA-DC, so names that had been resolving from its
 > cache now go through the failing forwarder path. The already-measured phases are unaffected;
 > the remaining ones run in a slightly worse state than the earlier ones did.
+>
+> **Repaired, 4 Dec 2026.** IPv6 priority: `DisabledComponents = 0x20` by GPO on HYDRA-DC, plus
+> `Disable-NetAdapterBinding -ComponentID ms_tcpip6` on all three hosts. UDP/53: `8.8.8.8` as
+> secondary DNS on SPIDERMAN and THEPUNISHER. Details and verification in
+> [the step 8 section of `coverage-matrix.md`](coverage-matrix.md#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026).
+>
+> **The resolver order was the reverse of what both documents record - measured 6 Dec 2026.**
+> `Get-DnsClientServerAddress` on THEPUNISHER returned `{8.8.8.8, 192.168.182.135}`: the public
+> resolver **first**, the DC second. So every `marvel.local` lookup left the estate before falling
+> back to the DC, on a domain member, which is a misconfiguration rather than a preference. The
+> line above and [`coverage-matrix.md`](coverage-matrix.md) both describe `8.8.8.8` as the
+> secondary; neither was measured at the time. Corrected the same day to
+> `{192.168.182.135, 8.8.8.8}` and verified: `hydra-dc.marvel.local` resolves to
+> `192.168.182.135`, and an unforced `curl` to a public host returns `200` in 0.36 s. SPIDERMAN
+> was powered off and has not been checked - the same fix applied there on 4 Dec, so it carries
+> the same doubt.
+>
+> **Why the adapter-level IPv6 disable has to stay - measured 6 Dec 2026.**
+> `DisabledComponents = 0x20` is prefer-IPv4 only; it does not disable IPv6. Re-enabling
+> `ms_tcpip6` on THEPUNISHER brought the NAT's ULA prefix straight back
+> (`fd15:4ba5:5a2b:1008::/64`, by router advertisement) and an unforced `curl` to a public host
+> then returned `http=000` after 30 s, while `curl -4` returned `200` in 0.42 s and `curl -6`
+> failed after 168 s. So the GPO alone does not stop Windows attempting the dead IPv6 path, and
+> the binding was returned to disabled. THEPUNISHER is therefore IPv4-only on the wire, and
+> HYDRA-DC was checked the same day and is too (`ms_tcpip6` disabled, and its resolver is
+> `127.0.0.1`, which is what a DC running its own DNS should show - the `8.8.8.8` addition was
+> only ever made on the two workstations). SPIDERMAN was powered off and remains recorded rather
+> than verified, on both the binding and the resolver order.
 
 **The two axes, and where they touch.** Steps 4-7 run the hardening axis: before → bundles →
 after, measuring verdicts and coverage. Step 8 runs the internet axis, which calibrates
@@ -557,6 +585,12 @@ volume-based verdict sitting near its own threshold couples them: the firewall G
 on `Purple - Large Outbound Transfer` at a placeholder threshold that step 8 may move past the
 transfer it is meant to catch. That cell is therefore recorded under the Phase A threshold and
 annotated with the risk, which keeps step 8 free to run before or after the hardening work.
+
+**Resolved, 4 Dec 2026.** Step 8 measured `#15` and kept the 10 MB threshold rather than moving
+it - the recurring benign outlier (12.63 MB) and the lowest true positive (14.3 MB) sit 1.7 MB
+apart, so no threshold choice could have separated them anyway, and the firewall GPO's cell does
+not need to be revisited on that account. See
+[the step 8 section](coverage-matrix.md#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026).
 
 ### Before-run detection measurement, 6 Nov 2026 - two cells closed, and a false-positive source the benign window could not see
 
@@ -1087,6 +1121,14 @@ on a missing idea** - each is blocked on a measurement or a setting. A sixth is 
 > `Strong-Users` fine-grained policy has been in force since 4 June 2026, which the window
 > found. That rule is schedulable now and its cell does not move between the before and after
 > columns at all. See the dated note under [Deliberate residual gaps](#deliberate-residual-gaps).
+>
+> **A second row below is now stale, 4 Dec 2026.** `Large Outbound Transfer`'s row says it is
+> unblocked by "a measured byte threshold, not the placeholder 10 MB" - as if measuring it would
+> produce a different number to schedule on. Step 8 measured it and kept the placeholder value:
+> the recurring benign outlier (12.63 MB) and the lowest true positive (14.3 MB) sit 1.7 MB apart,
+> so no threshold choice separates them, and the rule stays `enableSched = 0` on purpose - a row
+> needs destination attribution, not just the number, before it can be judged. See
+> [the step 8 section of `coverage-matrix.md`](coverage-matrix.md#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026).
 >
 > Results and allowlists: [`benign-baseline.md`](benign-baseline.md).
 

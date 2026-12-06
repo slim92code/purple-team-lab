@@ -177,6 +177,15 @@ threshold past the transfer the GPO is meant to stop, that cell stops meaning an
 coupling is [already noted in the plan](../README.md) and this case is where it becomes concrete:
 the threshold and a hardening verdict are tied to the same number.
 
+**Resolved, 4 Dec 2026.** Step 8 ran (see section 4.4 above, and
+[the step 8 section of `coverage-matrix.md`](../coverage-matrix.md#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026))
+and the threshold did not move: 10 MB is kept, because the recurring benign outlier (12.6 MB, one
+upload) and the lowest true positive (14.3 MB) sit 1.7 MB apart - no threshold separates them. The
+"Owed" table's first row is closed on that basis, not by producing a new number. The risk this
+section named did not materialize, because there was never a number to raise past the GPO's
+transfer. The other two "Owed" rows - weighting or dropping the port list, and the Suricata
+signature decision - are untouched by step 8 and remain open.
+
 ## 7. What a reader should take from this
 
 **A volume rule's output cannot be triaged from its own output.** Three rows, one host, fifty

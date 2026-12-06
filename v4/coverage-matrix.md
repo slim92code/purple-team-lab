@@ -40,8 +40,9 @@ those an absent alert carries no information. Where the search as run differs fr
 way, the difference is stated in the cell.
 
 That rule is strict on purpose, because a near-miss version of a search answers a different
-question. This column has now produced four instances of it, across two independent passes, and
-they are worth listing together because the shape repeats:
+question. This column has now produced five instances of it (corrected 5 Dec 2026; previously said
+"four", the table and the enumeration below it already counted five), across two independent passes,
+and they are worth listing together because the shape repeats:
 
 | Where | The mistake | What it would have claimed |
 | ----- | ----------- | -------------------------- |
@@ -3862,6 +3863,37 @@ November.**
 - **`192.168.182.1`** (the VMnet8 host adapter, the analyst's browser to Splunk Web on `.131:8000`)
   is counted by the rule. 1.13 MB at most, so it affects no threshold; it is an allowlist
   candidate only if it ever grows.
+- **The 10-hour window's historical lookback reaches back into step 7, in Zeek's data even though
+  not in wall-clock time - checked 5 Dec 2026.** Step 7 (the after-run, including Phase 9b's SAM
+  dump at 15:47 and Phase 10's scheduled task, Splunk hit 18:17:16) ran, and Phase 10's own Defender
+  remediation completed (18:48-18:49, see the Phase 10 section above) **before** the internet fix:
+  the GPO component, read directly off HYDRA-DC, was created at 22:31:45. **Those two timestamps
+  are not on the same scale, and an earlier version of this bullet compared them as if they were.**
+  Measured 6 Dec 2026: HYDRA-DC runs `FLE Standard Time` (UTC+2) and THEPUNISHER runs
+  `Central Europe Standard Time` (UTC+1), while `(Get-Date).ToUniversalTime()` on the two agrees to
+  the seconds between the two commands. The clocks are synchronised; only the displayed zone
+  differs. In UTC the comparison is GPO creation at **20:31:45** against Defender remediation at
+  **17:48-17:49**, a gap of about two and three quarter hours rather than the four it looked like
+  in local time. The ordering is unchanged and that is what the bullet rests on: step 7 ran under
+  the same broken-internet condition as the 6 November before-run, and there is no
+  network-condition confound between the before and after columns.
+
+  **This is a general hazard, not a detail of this bullet.** Any comparison in this matrix that
+  puts a HYDRA-DC local timestamp beside a workstation local timestamp is an hour out, in the
+  direction that makes the DC look later. The DC's zone is already on the build list as an item to
+  fix; until it is, cross-host reasoning here should be done in UTC.
+  What step 8's `earliest=-10h` query does is look *backward* from the evening it ran, which is why
+  Phase 9b/10's execution window (15:47 onward) falls inside the same 10-hour span as the benign
+  measurement - the two were not happening at the same real time, the later query's lookback simply
+  covers the earlier period's Zeek data too. "THEPUNISHER carries a live implant" still means its
+  non-`.133` traffic in that earlier part of the window could in principle include attacker activity,
+  not just an idle beacon - the `.133` exclusion is a destination filter and holds regardless of
+  timing: the hive downloads and the implant upload both travel the Sliver mTLS channel to `.133`,
+  which measurement 2 already removes. What is not separately verified is that `OneDriveUpdater.exe`
+  (Phase 10's dropped implant, `AtLogOn` trigger) never ran and beaconed to some other address before
+  Defender removed it at 18:48 - if it did, and if it called home anywhere other than `.133`, that
+  traffic would be sitting uncounted inside the "benign" floor rather than excluded from it. Given the
+  task never saw a logon event before removal, this is considered unlikely rather than ruled out.
 
 ### What changed in the repository
 
@@ -3898,6 +3930,44 @@ after lever 4 its silence is expected and does not indicate absence of attack. I
 "after AES enforcement every `0x17` is an anomaly - threshold inverts", is true and useless at the
 same time, because enforcement removes the population it inverts the threshold on.
 
+**Correction, 5 Dec 2026 - the two rules above are not owed, they are written.** Both paragraphs
+read as if the NTLM path rule and the `5007` rule do not exist yet. They were written and verified
+by query on 10 Nov 2026 (`[Purple - NTLM Authentication Path (fallback success and policy denial)]`
+and `[Purple - Defender Protection Setting Weakened (5007)]` in `savedsearches.conf`), shipped
+`enableSched = 0` on purpose, each description containing some form of the phrase "it goes live at
+step 8." A third rule from the same 10 Nov session, `[Purple - Defender Threat Detected or
+Remediated (1116/1117)]`, exists for the same reason and carries the same note. Step 8 has now
+happened (4 Dec 2026). What is actually still owed is deploying the three - `enableSched = 1` on
+the instance - and giving each a cell in this matrix, which has not been done for any of them;
+writing them is finished.
+
+**Checked against the index, 6 Dec 2026 - the two Defender rules are not blocked, and the reading
+that said they were is kept here because of the way it was wrong.** Both
+`[Purple - Defender Protection Setting Weakened (5007)]` (`savedsearches.conf:452`) and
+`[Purple - Defender Threat Detected or Remediated (1116/1117)]` (`:496`) read
+`source="WinEventLog:Microsoft-Windows-Windows Defender/Operational"`. The per-source breakdown in
+[`config/README.md`](../config/README.md) does not list that channel, which reads as though the
+forwarders never send it; and the Phase 10 Defender finding above was in fact assembled from
+`Get-MpThreatDetection` on the host rather than from the index, which looks like confirmation of
+it. Together they make a tidy conclusion that both rules could never fire. The index says
+otherwise:
+
+| Query | Result |
+| ----- | ------ |
+| `index=* source="WinEventLog:Microsoft-Windows-Windows Defender/Operational" earliest=-60d latest=now \| stats count` | **2,706** |
+| `\| tstats count where index=* by source \| search source=*Defender*`, 30 days | one source, **1,364** |
+
+**The channel arrives, and has been arriving.** The `config/README.md` table is a snapshot taken
+while diagnosing the forwarder wedge, not a current inventory of inputs, and reading it as one is
+the error. The Phase 10 route through `Get-MpThreatDetection` was a matter of nobody having
+searched the index, which is what the paragraph under the Phase 10 table already says - it is not
+evidence of absence. Deployment really is the whole of what is owed, for all three rules.
+
+**What this leaves is a sharper point than the one it replaces.** Defender's remediation of Phase
+10's persistence was sitting in the SIEM the whole time. What stood between this lab and catching
+it automatically was not a missing sensor, a missing input or a missing rule - the rule is written
+and its data is indexed - but the single line `enableSched = 0`. That is the cheapest gap in this
+column to close, and the uncredited control success above is the evidence of what it costs.
 
 Two things this column does not yet have, recorded so they are not discovered later as gaps.
 
@@ -3935,7 +4005,7 @@ destroys the comparison those columns exist to make:
 | `#12` Verify Account Lockout | `Account_Locked_Out_Name`; drop `Caller_Computer_Name` | fires correctly, reports nothing usable |
 | `#6` Spray Success | **reconsidered - see below** | the clock skew is produced by this lab's own revert procedure, not by the estate |
 | `#2` C2 Beacon | extend the OneDrive allowlist to `OneDrive\Update\OneDriveSetup.exe` | a fourth OneDrive binary in a fourth directory shape |
-| `#15` Large Outbound Transfer | calibrate the placeholder threshold | needs the second benign window's real egress, which does not exist yet |
+| ~~`#15` Large Outbound Transfer~~ | ~~calibrate the placeholder threshold~~ - **measured against the second benign window, 4 Dec 2026, see [the step 8 section above](#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026)** | the 10 MB threshold is kept, not changed - the recurring benign outlier (12.6 MB, one Azure upload) and the lowest true positive (14.3 MB) sit 1.7 MB apart, so no threshold separates them; the rule stands on destination attribution instead, not a number |
 | ~~`#13` RC4 Anomaly~~ | ~~add `4768`~~ - **committed 9 Nov, deployed and verified on the instance 10 Nov 2026**, ahead of the others and deliberately | it is bundle 4's prerequisite: unfixed, AES enforcement would read silent-to-silent and the silence would mean "pointed at the wrong event" rather than "enforcement worked" |
 
 `#13` is owed a positive test rather than a fix: after AES enforcement, a deliberate RC4 request
@@ -3943,6 +4013,12 @@ should produce a row, and without that test its two silences prove nothing. The 
 past all three checks - file, loaded rule, and returned events - which is the standard the four
 remaining fixes in this table inherit. Each is a repository edit today and nothing more; none may
 be called applied until `| rest` shows the running rule changed.
+
+`#15` differs from the other rows in this table: there is nothing left to change in the saved
+search. The description was updated in `savedsearches.conf` the same day (4 Dec 2026) to
+record the measurement; the threshold itself stays at 10 MB because no threshold would have done
+the job, only destination attribution does. It is listed here, crossed out like `#13`, because it
+was a held fix and is now closed - not because a number changed.
 
 **One measurement, not a fix: `60205`'s false-positive rate over a clean full day.** It is the
 only thing detecting phase 2a, it is a generic built-in, and the number behind it is currently
