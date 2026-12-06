@@ -3628,25 +3628,77 @@ not been parsed, so that reading is a count and a size lining up, not a confirma
 | -------- | ----- | ------ |
 | `defender_tp_20261206.evtx` | 3,215,360 | `F40D1FEAEA9A5FF661D888BF9C16CF798C873F4F70E426DEBF50427220820B01` |
 | `Quarantine\Entries\{80068CCF-0000-0000-30CD-5DBBD43C0C30}` | 1,295 | `EE74B0373217D95C39F233751D42282898169C2EF01845359596B4F1A35A69ED` |
-| `ResourceData\9E\9E7CF65754EE2479ED77B6742D2B7CE9177DCCEE` | **35,112,128** | `5746D8BBA4ABC0321D2A551FE1C0DEE900733D7CE2C013732BEAF786D662760A` |
-| `ResourceData\6E\6E78EC9DC89DFA23CE6980769E63A42D24E785E7` | 8,192 | `8F661CE11A7CCC70C70A1F0315768FBF99A7B7D06B299431E5D9A1C85924F411` |
-| `ResourceData\E0\E0131F2F80FEE82D033046B6831BF719E96FE9DC` | 8,192 | `42DC827FC2C188799C1C63A57C0950BB3C36B313C8E1A7BB1001741C3B819FF1` |
-| `ResourceData\A9\A949F615D3D1096304197DC9B34A5CAE51BA65BB` | 3,506 | `56FEFB28A4D3C6207978FBAA3A79AC5AB401D84697A34871D248E655BD06EDBE` |
-| `Resources\9E\9E7CF65754EE2479ED77B6742D2B7CE9177DCCEE` | 108 | `3FDCAFE13ABD834FFBBE212ACD79C2F1C3C79566E4578BC3B686E775A7522D00` |
-| `Resources\6E\6E78EC9DC89DFA23CE6980769E63A42D24E785E7` | 108 | `375C5263BC40CA9C5571CAE98E24EFA697E815C36B5F79F357CB40775973EE8A` |
-| `Resources\E0\E0131F2F80FEE82D033046B6831BF719E96FE9DC` | 108 | `4ABD3FE71DB01505BD886617633A8C3B7DDDA3584126D17C4A0E2813854C7119` |
-| `Resources\A9\A949F615D3D1096304197DC9B34A5CAE51BA65BB` | 108 | `9053D170020D1023F5780220FA5F60760577461CDC82EE2DF9C9599A26B12F7E` |
+| `Quarantine\ResourceData\9E\9E7CF65754EE2479ED77B6742D2B7CE9177DCCEE` | **35,112,128** | `5746D8BBA4ABC0321D2A551FE1C0DEE900733D7CE2C013732BEAF786D662760A` |
+| `Quarantine\ResourceData\6E\6E78EC9DC89DFA23CE6980769E63A42D24E785E7` | 8,192 | `8F661CE11A7CCC70C70A1F0315768FBF99A7B7D06B299431E5D9A1C85924F411` |
+| `Quarantine\ResourceData\E0\E0131F2F80FEE82D033046B6831BF719E96FE9DC` | 8,192 | `42DC827FC2C188799C1C63A57C0950BB3C36B313C8E1A7BB1001741C3B819FF1` |
+| `Quarantine\ResourceData\A9\A949F615D3D1096304197DC9B34A5CAE51BA65BB` | 3,506 | `56FEFB28A4D3C6207978FBAA3A79AC5AB401D84697A34871D248E655BD06EDBE` |
+| `Quarantine\Resources\9E\9E7CF65754EE2479ED77B6742D2B7CE9177DCCEE` | 108 | `3FDCAFE13ABD834FFBBE212ACD79C2F1C3C79566E4578BC3B686E775A7522D00` |
+| `Quarantine\Resources\6E\6E78EC9DC89DFA23CE6980769E63A42D24E785E7` | 108 | `375C5263BC40CA9C5571CAE98E24EFA697E815C36B5F79F357CB40775973EE8A` |
+| `Quarantine\Resources\E0\E0131F2F80FEE82D033046B6831BF719E96FE9DC` | 108 | `4ABD3FE71DB01505BD886617633A8C3B7DDDA3584126D17C4A0E2813854C7119` |
+| `Quarantine\Resources\A9\A949F615D3D1096304197DC9B34A5CAE51BA65BB` | 108 | `9053D170020D1023F5780220FA5F60760577461CDC82EE2DF9C9599A26B12F7E` |
 
-Ten files, 38,349,105 bytes. Held outside this repository on the lab host, in `D:\Evidence`,
-beside a 7z archive of them, `THEPUNISHER_20261206.7z`, 35,214,164 bytes. That directory totals
-11 files and 73,563,269 bytes, which is the ten plus the archive exactly, so nothing has been
-added or lost since the copy. The archive compresses 38.3 MB to 35.2 MB, an 8% saving that is
-itself consistent with the bulk of it being the already high-entropy wrapped blob.
+Ten files, 38,349,105 bytes. Held outside this repository on the lab host, under
+`D:\Evidence\THEPUNISHER_20261206\`, with a 7z archive of them beside it in `D:\Evidence\`:
+`THEPUNISHER_20261206.7z`, 35,214,164 bytes, SHA256
+`BA0889FE6CBF3E45FFF44392AB885B46B1A5C47B7489A0AC12995719B1E7B59B`. That tree totals 11 files
+and 73,563,269 bytes, which is the ten plus the archive exactly, so nothing has been added or
+lost since the copy. The archive compresses 38.3 MB to 35.2 MB, an 8% saving that is itself
+consistent with the bulk of it being the already high-entropy wrapped blob.
 **The bytes are deliberately not committed here**, only this record of them.
 
+The archive is encrypted, and its password was briefly thought lost, which would have made it
+35 MB of noise rather than a copy of anything. It was recovered from the command that created
+it: 7-Zip takes the password inline on its `-p` switch, so the creating command carries it and
+the shell history is the record.
+
+**Tested rather than assumed.** `7z t` with that password returns `Everything is Ok` across all
+ten files, reporting `Method = LZMA2:25 7zAES`, `Solid = +`, `Headers Size = 868` and an
+uncompressed size of 38,349,105 bytes. So the encryption is measured rather than inferred from
+the switch, the password is confirmed, the data passes CRC, and the archive's own inventory
+agrees with the table above. That header size also says no `-mhe` was used, which means the
+contents are encrypted and **the file names are not**. Here that exposes four of Defender's own
+resource identifiers and the name of a log, which is nothing, but it is the difference between
+an encrypted archive and an opaque one.
+
+Two things are worth keeping from that detour, and neither is the password, which is **not
+written into this repository** and belongs in a password manager rather than in a document.
+The first is that **an archive sitting beside the files it archives is not a backup**, password
+or no password: same directory, same disk, same machine. What protects these ten files is a
+copy somewhere else, which the move to Kali recorded two paragraphs down now provides. The
+second is a note this lab should want on record: a password passed inline to a command line is
+readable by anyone who can read the shell history on that host. For the conventional password
+used on malware sample archives that is the point rather than a flaw, and for anything else it
+would be a credential leak with no indication that it had happened.
+
+The ten hashes above were re-taken on the host in a later session and match this table **10 of
+10**, with 7-Zip's own scan of the directory independently reporting 10 files and 38,349,105
+bytes.
+
+**Carried to Kali and verified across the move.** The analysis owed below has to happen off
+Windows, since decrypting a wrapped quarantine resource on the host would hand the implant back
+to the scanner that took it. The route was a VMware shared folder again, read from the Kali
+guest. Reading that VM's `.vmx` before copying anything was worth the minute: it carries two
+shares, `sharedFolder0` pointing at `C:\Users\Slim\OneDrive\Documents\shared folder` and
+`sharedFolder1` at `D:\Evidence`, and only the second has `enabled = "TRUE"`. Had the first been
+the live one, staging an implant through it would have uploaded it to a personal cloud account.
+
+The move checks out end to end. The archive's SHA256 is identical on the host and on Kali.
+Extracting it there with 7-Zip 26.05, against the 25.01 that wrote it, returns
+`Everything is Ok` over 10 files and 38,349,105 bytes, and all ten values match the table above
+**by path, not merely as a set**. That distinction is worth naming: a set comparison would have
+passed an earlier draft of this table in which one row carried another row's hash ending, and it
+was a path-wise check that caught it.
+
+Two notes on the share rather than on the copy. `sharedFolder1.writeAccess` is `TRUE`, so the
+attacker box can write to the host-side copy, which is why the working copy was pulled off the
+share into the guest rather than operated on in place. And `sharedFolder1.expiration` is
+`session` where the OneDrive entry's is `never`, so this share is not durable and will not
+survive a power cycle. The evidence now exists twice on two disks, which is what was wanted; the
+path between them does not persist, which is fine as long as nobody counts on it.
+
 The transfer went host-ward over a VMware shared folder rather than across the network, which
-was chosen for a reason worth recording: a 35 MB copy to another host would
-have crossed the `#15` threshold and sat in the index looking like an exfil. Shared folders move
+was chosen for a reason worth recording: a 35 MB copy to another host would have crossed the
+`#15` threshold and sat in the index looking like an exfil. Shared folders move
 through VMware Tools rather than the virtual NIC, so this should have written no Zeek records at
 all - argued from how the transport works, not confirmed against conn.log.
 
