@@ -3600,7 +3600,68 @@ investigated further here; noted so it is not mistaken for the Phase 9b dump.
 hit and the attacker-side Sliver session log, not from the defender's own telemetry; nobody had
 reason to check `Get-MpThreatDetection` on THEPUNISHER until this evidence-collection pass, which
 happened only because the file was gone when task #3's `Get-FileHash` on `OneDriveUpdater.exe` was
-attempted and came back `PathNotFound`. The absence is what surfaced this.
+attempted and came back `PathNotFound`. The absence is what surfaced this. (The index did hold
+these events - THEPUNISHER's Defender channel has been collected since 22 Oct 2026, and 4
+December's `1116`/`1117` are in it. See the 5 Dec correction under
+[Still owed to this matrix](#still-owed-to-this-matrix). Nobody had searched it, which is a
+different thing from it not being there.)
+
+**Evidence taken off THEPUNISHER, 6 Dec 2026, before any revert.** Two sets of files, and they are
+not equally scarce.
+
+The Defender Operational log was exported with `wevtutil epl`, 2,140 events. At the time this was
+done it was believed to be the only copy, and it is not: the same channel is indexed, as the
+5 Dec correction under [Still owed to this matrix](#still-owed-to-this-matrix) records. What the
+export is, then, is a raw, host-local copy at full event fidelity that survives a revert
+independently of the index. Useful, but not unique, and the order in which this was learned is
+left visible on purpose.
+
+The quarantine store is the scarce one. It holds four `ResourceData` blobs under a single
+`Entries` record, and that count matches exactly what the `Gracing.I` remediation is recorded as
+taking - the task XML, `OneDriveUpdater.exe`, and the task's two `TaskCache` registry keys. If the
+match is real, then **Defender quarantined these rather than deleting them**, and the Phase 10
+payload and its artifacts are recoverable rather than gone, which is not what "removed" in the
+table above would lead a reader to assume. The blobs are RC4-wrapped and the `Entries` record has
+not been parsed, so that reading is a count and a size lining up, not a confirmation.
+
+| Artefact | Bytes | SHA256 |
+| -------- | ----- | ------ |
+| `defender_tp_20261206.evtx` | 3,215,360 | `F40D1FEAEA9A5FF661D888BF9C16CF798C873F4F70E426DEBF50427220820B01` |
+| `Quarantine\Entries\{80068CCF-0000-0000-30CD-5DBBD43C0C30}` | 1,295 | `EE74B0373217D95C39F233751D42282898169C2EF01845359596B4F1A35A69ED` |
+| `ResourceData\9E\9E7CF65754EE2479ED77B6742D2B7CE9177DCCEE` | **35,112,128** | `5746D8BBA4ABC0321D2A551FE1C0DEE900733D7CE2C013732BEAF786D662760A` |
+| `ResourceData\6E\6E78EC9DC89DFA23CE6980769E63A42D24E785E7` | 8,192 | `8F661CE11A7CCC70C70A1F0315768FBF99A7B7D06B299431E5D9A1C85924F411` |
+| `ResourceData\E0\E0131F2F80FEE82D033046B6831BF719E96FE9DC` | 8,192 | `42DC827FC2C188799C1C63A57C0950BB3C36B313C8E1A7BB1001741C3B819FF1` |
+| `ResourceData\A9\A949F615D3D1096304197DC9B34A5CAE51BA65BB` | 3,506 | `56FEFB28A4D3C6207978FBAA3A79AC5AB401D84697A34871D248E655BD06EDBE` |
+| `Resources\9E\9E7CF65754EE2479ED77B6742D2B7CE9177DCCEE` | 108 | `3FDCAFE13ABD834FFBBE212ACD79C2F1C3C79566E4578BC3B686E775A7522D00` |
+| `Resources\6E\6E78EC9DC89DFA23CE6980769E63A42D24E785E7` | 108 | `375C5263BC40CA9C5571CAE98E24EFA697E815C36B5F79F357CB40775973EE8A` |
+| `Resources\E0\E0131F2F80FEE82D033046B6831BF719E96FE9DC` | 108 | `4ABD3FE71DB01505BD886617633A8C3B7DDDA3584126D17C4A0E2813854C7119` |
+| `Resources\A9\A949F615D3D1096304197DC9B34A5CAE51BA65BB` | 108 | `9053D170020D1023F5780220FA5F60760577461CDC82EE2DF9C9599A26B12F7E` |
+
+Ten files, 38,349,105 bytes. Held outside this repository on the lab host, in `D:\Evidence`,
+beside a 7z archive of them, `THEPUNISHER_20261206.7z`, 35,214,164 bytes. That directory totals
+11 files and 73,563,269 bytes, which is the ten plus the archive exactly, so nothing has been
+added or lost since the copy. The archive compresses 38.3 MB to 35.2 MB, an 8% saving that is
+itself consistent with the bulk of it being the already high-entropy wrapped blob.
+**The bytes are deliberately not committed here**, only this record of them.
+
+The transfer went host-ward over a VMware shared folder rather than across the network, which
+was chosen for a reason worth recording: a 35 MB copy to another host would
+have crossed the `#15` threshold and sat in the index looking like an exfil. Shared folders move
+through VMware Tools rather than the virtual NIC, so this should have written no Zeek records at
+all - argued from how the transport works, not confirmed against conn.log.
+
+**What is inferred and what is measured.** The sizes, hashes and counts above are measured. The
+mapping from blob to artefact is **not**: the 35 MB resource is the implant by size and by the
+remediation record, not by inspection. Defender's quarantine resources are RC4-wrapped, so
+confirming which is which means parsing the `Entries` record, and that is Linux-side work - doing
+it on the host would simply hand the decrypted implant back to the scanner that took it.
+
+Two things are owed from this:
+
+- parse the `Entries` record and confirm the blob mapping
+- compare `C:\Temp\update3.exe` against the copy in Kali's `/home/kali/serve/` **by hash**. The
+  claim above that they match rests on filename and byte count, which is not identity, and two
+  Sliver builds can agree on both. Until that is run, the host copy may be the only authentic one.
 
 ## Phase 11 - SMB Exfil Attempt (Blocked by Firewall GPO) - measured 4 Dec 2026
 
@@ -3957,11 +4018,90 @@ otherwise:
 | `index=* source="WinEventLog:Microsoft-Windows-Windows Defender/Operational" earliest=-60d latest=now \| stats count` | **2,706** |
 | `\| tstats count where index=* by source \| search source=*Defender*`, 30 days | one source, **1,364** |
 
-**The channel arrives, and has been arriving.** The `config/README.md` table is a snapshot taken
-while diagnosing the forwarder wedge, not a current inventory of inputs, and reading it as one is
-the error. The Phase 10 route through `Get-MpThreatDetection` was a matter of nobody having
-searched the index, which is what the paragraph under the Phase 10 table already says - it is not
-evidence of absence. Deployment really is the whole of what is owed, for all three rules.
+**The channel arrives, and has been arriving.** Grouping the same 60 days by host as well as by
+`_indextime` says when each host's input started, and it is not one date:
+
+| Host | Events, 60 days | Oldest event | First indexed |
+| ---- | --------------- | ------------ | ------------- |
+| THEPUNISHER | 838 | 2026-10-22 14:33:31 | **2026-10-22 14:41:03** |
+| HYDRA-DC | 982 | 2026-10-14 12:54:18 | **2026-11-10 04:12:36** |
+| SPIDERMAN | 888 | 2026-10-14 13:02:06 | **2026-11-10 04:12:51** |
+
+That column sums to 2,708 against the 2,706 in the table above it, and the two-event difference is
+the window rather than a miscount: both queries end at `now` and this one was run later, with the
+channel still live on all three hosts (THEPUNISHER's newest event at `2026-12-06 01:30:58`,
+HYDRA-DC's at `02:26:23`). Any total here is a reading, not a constant.
+
+THEPUNISHER's input started on 22 October and its history begins seven and a half minutes
+before it, at the tail of the channel. HYDRA-DC's and SPIDERMAN's started on 10 November,
+fifteen seconds apart, and their histories begin four weeks earlier. Those two facts account
+for the 1,360-event spike in the by-day breakdown, and it decomposes exactly: 734 from
+HYDRA-DC, 519 from SPIDERMAN, 107 from THEPUNISHER. One action, two hosts, four weeks of
+backlog pulled in behind it. That the inputs were configured to read from different points is
+inferred from those two columns and not from any input file; what is measured is that one
+host's history starts at its own input and two hosts' histories start well before theirs.
+
+**This settles the `config/README.md` question, and against the reading that produced it: the
+original wording of this section was right and the elaboration that replaced it was wrong.** That
+table covers one host, THEPUNISHER, and it was taken while diagnosing why that host stopped
+appearing in Splunk after a Sysmon redeployment on it. The earliest redeployment in that file is
+25 October and it explicitly excluded THEPUNISHER, so the table cannot predate 25 October and is
+after 22 October whatever its exact date - by which point THEPUNISHER's Defender channel was
+being collected and indexed.
+
+Two readings of its silence were left open here at first: either the table is not an inventory
+of configured inputs, or the channel emitted nothing in the window the search covered, Defender
+events being sparse on a quiet host. Counting settles it. THEPUNISHER's Defender events by day,
+22 to 31 October: **23, 12, 19, 34**, then nothing recorded on 26 to 28 October, then **66, 55,
+24** - **233 in all**. Both candidate dates for the table fall inside that, with 34 events on
+25 October and 66 on 29 October. And the table is introduced in that file as everything the host
+**had ever sent**, grouped by source, so it is cumulative rather than windowed, and even a day
+with no Defender events would still carry the source forward from the 88 logged before it.
+**The table is demonstrably not a complete per-source inventory**, which is what this section
+needed, and it is now a measurement rather than the better of two guesses.
+
+Why the channel is missing from it is not explained and is left open. The consequence reaches
+past this section: [`config/README.md`](../config/README.md) is where this lab goes to learn
+which channels are forwarded, and it is incomplete in a way that reads as authoritative.
+Correcting it there is owed and is not done here.
+
+**The grouping also turns up a gap this section was not looking for.** Nothing in the 60-day
+window was indexed from this channel on any host before 22 October, and between 22 October and
+10 November exactly one host of three had it. For those nineteen days HYDRA-DC and SPIDERMAN
+were generating Defender events that no input was collecting, and that window contains the
+30 October full kill-chain re-run and **the 6 November before-run of this very matrix**. The
+10 November backfill recovered the data - a search today finds those events, back to 14 October
+on both hosts - but a backfill cannot recover a detection opportunity. Nothing could have
+alerted on them while they sat in a channel with no input pointed at it.
+
+What that did **not** do is corrupt a mark. The before-run's fifteen attack-facing searches do not
+include either Defender rule, so no cell in the before column reads that channel and none was
+measured against the two hosts that were missing from it. The hazard is what it would have done
+had such a cell existed: the query would have returned nothing for HYDRA-DC and SPIDERMAN, the
+mark would have gone down as silent, and the backfill four days later would have quietly made the
+index disagree with the matrix. That is worth recording precisely because it did not happen here.
+
+The standing gap it points at is narrower and real. `Purple - Telemetry Gap` watches for a channel
+that **stops**; the `ossec.conf` and `ProcessAccess` holes in
+[`config/README.md`](../config/README.md) were channels that were **never wired**, as was the v2
+`NetworkConnect` gap on `C:\Temp\`. This is the second kind again, and nothing in this repo
+watches for it: every pipeline check here needs a baseline of arriving events to notice their
+absence, which a channel that never started does not have. A per-host, per-channel
+expected-inputs list is the only thing that catches it, and there is not one. Carried to the v4
+task list rather than fixed here.
+
+The 4 December day itself, by event code: `5007` **201**, `1116` **39**, `1117` **20**, plus
+smaller counts of eleven other codes. The Phase 10 remediation is in the index, which is what the
+claim above needed.
+
+One thing that falls out of those numbers and is worth carrying into the deployment: **201
+`5007`s in a single day.** Whatever else `[Purple - Defender Protection Setting Weakened (5007)]`
+does when it is scheduled, it will not be quiet, and that volume wants a look before
+`enableSched = 1` rather than after.
+
+The Phase 10 route through `Get-MpThreatDetection` was a matter of nobody having searched the
+index, which is what the paragraph under the Phase 10 table already says - it is not evidence of
+absence. Deployment really is the whole of what is owed, for all three rules.
 
 **What this leaves is a sharper point than the one it replaces.** Defender's remediation of Phase
 10's persistence was sitting in the SIEM the whole time. What stood between this lab and catching
