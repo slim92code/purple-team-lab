@@ -63,6 +63,25 @@ in effect, but inconsistent: the DC defaulted inbound to `Allow` while the endpo
 `NotConfigured`, and only the DC blocked Kali on SMB (the endpoints blocked it on WMI only).
 v4 replaces the six rules with one GPO, `MARVEL-Firewall-Baseline`, on all three hosts:
 
+> **Measured 15 Dec 2026 - that GPO does not exist, and this plan item was not executed as written.**
+> `Get-GPO -All` on HYDRA-DC returns five GPOs (`Disable Windows Defender`, `SOC_Visibility`,
+> `Default Domain Policy`, `Default Domain Controllers Policy`, `IPv6-Prefer-IPv4`) and
+> `MARVEL-Firewall-Baseline` is not among them. The east-west SMB rules that *are* in the estate are
+> **local**: `Block-THEPUNISHER-SMB` on SPIDERMAN reports `PolicyStoreSource: PersistentStore` and
+> `PolicyStoreSourceType: Local`. Whether the GPO was never created or was created and later removed
+> is **not determined**.
+>
+> Two of the outcomes listed below were reached by other means and are measured: default inbound
+> `Block` is set on all three profiles on both hosts checked, and east-west SMB is closed in both
+> address families. The remaining items on this list - the IPsec domain-isolation gate, the WMI half
+> of the workstation block - were **not** checked on 15 December and are not claimed either way. What
+> is missing is the delivery mechanism rather than, as far as it was measured, the effect.
+>
+> Two consequences follow. **No policy modification time can date any of these rules**, which is why
+> phase 11's mechanism cannot be attributed to a specific rule as of 4 December. And the coverage
+> matrix inherited this page's vocabulary and described the estate as policy-driven; that was
+> corrected there on the same day.
+
 - **Default inbound = Block** on every profile - removes the DC's `Allow` gap.
 - **Non-domain hosts denied inbound 445 / 135 everywhere.** The gate is domain membership,
   not an IP: Kali is blocked because it has no domain Kerberos ticket, so a new non-domain
@@ -88,6 +107,18 @@ the baseline rather than pretending it is a checkbox.
 > written per address covers that address and that address family; the GPO's default-inbound
 > Block, ~~with no rule admitting 445 on the workstations~~, covers every source. The re-test after
 > hardening checks both paths - by IP and by name.
+>
+> **Two corrections, 15 Dec 2026.** The class claim holds: the v3 rules are per-address and that is
+> why IPv6 walked past them. But the rule named here is the wrong half of a mirrored pair.
+> `Block-SPIDERMAN-SMB` with remote `192.168.182.138` sits on **THEPUNISHER** and is inbound, so it
+> blocks SMB arriving *from* SPIDERMAN; it cannot refuse THEPUNISHER's own outbound connection. What
+> refused the test above is its mirror, `Block-THEPUNISHER-SMB`, inbound on SPIDERMAN with remote
+> `192.168.182.137`. Second, the last clause credits a default-inbound Block that is not delivered by
+> policy and did not in fact cover every source: measured on 10 November, it
+> [changed nothing about the IPv6 path](coverage-matrix.md#the-plans-own-prediction-about-ipv6-was-wrong-and-the-measurement-says-why),
+> because Windows Firewall consults a default only when no rule matches and an enabled `File and
+> Printer Sharing` allow rule was still matching. What closed IPv6 was disabling those 17 rules, not
+> the default.
 >
 > **The struck clause was the whole load-bearing assumption, and it was false. Measured 10 Nov
 > 2026.** The workstations each carried **17 enabled `File and Printer Sharing` inbound rules**, so
@@ -506,6 +537,50 @@ of them measures a change to it:
    and is not the NAT** - see the dated note below. Step 8 now begins with that fix rather than
    with a diagnosis. **Measured 4 Dec 2026** - the fix was applied and `#15` measured against real egress;
    see [the matrix](coverage-matrix.md#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026).
+
+9. **A third kill-chain run: after hardening, with internet.** The before-run and the after-run
+   were both measured with the guests' egress broken, so those two columns share that condition
+   and the pair is internally consistent; step 8 fixed egress for a benign window only. This run
+   re-executes phases 8 to 12 against the hardened estate with egress working, as a **third
+   column that does not touch the before/after table**. Rewriting those two against a condition
+   only one of them saw would destroy the comparison they exist for.
+
+   **It runs IPv4-only, and that is a deliberate difference rather than a load-bearing condition.**
+   `ms_tcpip6` stays disabled on all three hosts, as measured on 6 December, so this run is not a
+   dual-stack replication of step 7. The difference is recorded as a condition of the third column
+   and it does not change phase 11 either way.
+
+   > **The earlier version of this paragraph was withdrawn on 15 December.** It called IPv4-only
+   > "load-bearing", on the reasoning that `Block-SPIDERMAN-SMB` is scoped to one IPv4 address, that
+   > IPv6 SMB to SPIDERMAN matches an enabled `File and Printer Sharing` allow rule, and that
+   > re-enabling the adapter binding would therefore flip phase 11 from blocked to open.
+   > **Measurement says otherwise.** On 4 December IPv6 was still enabled and phase 11 was blocked in
+   > **both** families: Zeek recorded three `S0` flows per family with `resp_pkts 0`, and SPIDERMAN's
+   > firewall log recorded five dropped SYNs per family. Re-enabling IPv6 would not open phase 11,
+   > because the `File and Printer Sharing` inbound rules were disabled in bundle 3b and IPv6 now
+   > falls through to `DefaultInboundAction: Block`. The rule name was wrong as well, and no GPO is
+   > involved: the block is the local rule `Block-THEPUNISHER-SMB`, inbound on SPIDERMAN. See
+   > [the matrix](coverage-matrix.md#two-instruments-measured-15-december-agreeing-packet-for-packet).
+   > **No replacement rationale is offered**, because none is supported by anything measured.
+
+   **Ordering.** It runs before the rule fixes held for step 8, because changing the internet
+   condition and the rule definitions together leaves two variables moving and neither cell
+   attributable. Estate cleanup comes after it, since a revert destroys the state being measured.
+
+   **Prerequisites measured 6 Dec 2026.** `ms_tcpip6` disabled on all three Windows hosts; DNS
+   resolver order DC-first on both workstations and loopback on the DC; `SPIDERMAN` resolves to
+   an `A` record at `192.168.182.138`, which closes the v3 by-name IPv6 path; `update3.exe` is
+   still on disk on THEPUNISHER, as it was at step 7, but no process runs from `C:\Temp` and
+   nothing holds a connection to the Kali address, so the run starts without a live implant; all
+   five feeds at zero minutes staleness. And **phase 11 now has a positive control, which it did
+   not have**: a powered-off SPIDERMAN returns exactly the same "The network path was not found" as
+   the block does, so the symptom on its own cannot separate prevention from an absent target.
+   Measured the same day, `445` is refused while `5985` and `135` both connect, and ICMP is blocked
+   so ping cannot serve. Those two ports are what make the cell falsifiable and belong recorded
+   beside it. **Corrected 15 December:** this passage read *"the block is outbound on THEPUNISHER"*,
+   which is wrong in both direction and host, and attributed it to a GPO. The block is inbound on
+   SPIDERMAN and is a local rule. The control itself is unaffected, since every failure mode here
+   presents identically.
 
 Snapshot order: `v4-pre-hardening` (done) → `v4-post-logging` → `v4-post-benign` → one per bundle.
 

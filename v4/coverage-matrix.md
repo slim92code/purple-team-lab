@@ -1065,6 +1065,39 @@ reloaded, `DefaultDomainSupportedEncTypes` as a preference, `Add-MpPreference` s
 nothing, and `Set-Service` on protected services. Stated once more because the count is now the
 finding: **the interface that reports success is not the interface that holds the state.**
 
+> **Added 15 December. The heading is wrong: the repair worked, and it worked eight minutes after it
+> was declared a failure.** SPIDERMAN's `pfirewall.log` holds 493 records. The first is dated
+> **10 November at 15:50:45** - this section's own date. Beside it sits an empty `pfirewall.log.old`
+> whose filesystem timestamp, which comes from the correct clock rather than from the log, reads
+> **10 November 15:42:18**. Those two marks bracket the intervention described above to eight
+> minutes. The directory was created, `MpsSvc` was granted, the check was run, nothing was there,
+> and the obituary was written; the service began writing shortly after. On 15 December the file was
+> still growing, with records flushed within seconds of the events that caused them.
+>
+> `LogMaxSizeKilobytes` is `16384`, so a 48 KB file has never come near rotation. The empty `.old`
+> is a product of the manual intervention, not of the service.
+>
+> **The observation in this section is correct, and it reproduces.** Two tests on 15 December sent
+> TCP to a closed port (4444) on SPIDERMAN from HYDRA-DC. Both were provably dropped rather than
+> refused: `Measure-Command` returned **21.07 seconds** with no RST, the signature of SYN
+> retransmission into silence. Neither appears in SPIDERMAN's log, and neither appears in the DC's
+> either, so the packet was not stopped on the way out. Every case now available points one way:
+>
+> | Target | Listener | Recorded |
+> | ------ | -------- | -------- |
+> | Inbound TCP 445, 10 November and 4 December | SMB, plus an explicit Block rule | **yes** |
+> | Inbound UDP DNS replies to the DC's resolver | open ephemeral socket | **yes** |
+> | Inbound TCP 4444, twice on 15 December | none | **no** |
+>
+> Note that the seven tests described above went to **closed ports**, as the next section states in
+> its own words. **The mechanism behind this is not established** and is not asserted here; what is
+> established is that the stimulus chosen in November was of the class this instrument does not
+> record, so it could not have distinguished a dead instrument from a live one.
+>
+> The practical consequence is the one that matters for the remaining runs: **a positive control for
+> this log must target a port that something is listening on and that an explicit rule blocks.** Port
+> 445 is exactly such a port, which is why phase 11 has host-side records at all.
+
 ### The instrument that works is on the sensor, not the host
 
 Zeek sees every dropped SYN as `conn_state = S0` - a connection attempt with no reply, which is
@@ -1077,9 +1110,27 @@ channel, the same lesson arrived from the other direction - a control is only as
 telemetry that does not depend on it.
 
 A corroborating detail: the test ran at `16:43` by the DC's clock and Zeek logged it at `15:43`.
-That is the +1h DC skew this matrix already documents, reproducing consistently.
 
-### Default inbound Block, applied - and nothing broke
+> **This is not a clock skew, corrected 15 December.** The DC's clock is correct. `[DateTime]::UtcNow`
+> read within seconds of each other on 15 December returned `14:40:40` on SPIDERMAN, `14:41:17` on
+> THEPUNISHER and `14:41:18` on HYDRA-DC, all agreeing with an external UTC reference. The hour comes
+> from the **time zone**: HYDRA-DC is set to `FLE Standard Time` (UTC+2) while both workstations and
+> the sensor are on `Central Europe Standard Time` (UTC+1). The firewall log writes `#Time Format:
+> Local`, so DC records read an hour ahead of workstation records for the same instant.
+>
+> That also explains the word *"consistently"*: a configuration difference does not drift, which is
+> exactly what a recurring, unchanging one-hour offset looks like. Three consequences follow.
+> Kerberos is unaffected, because it works in UTC, so the one-hour difference was never an
+> authentication risk. Splunk converts correctly, verified independently: a DC record stamped
+> `10:13:50` local is UTC `08:13:50` and is displayed as `09:13:50` on a UTC+1 search head, which is
+> exactly what the index returned. And the repair this matrix implies elsewhere - resynchronising the
+> DC - **would have broken a correct clock on a domain controller by an hour.** It was planned on
+> 15 December and cancelled for that reason.
+>
+> The 10 November observation above is *consistent* with the time zone difference but does not prove
+> it: the DC's zone setting on that date was not read, and cannot be recovered after the fact.
+
+### Default inbound Block, applied - and nothing broke that these checks could see
 
 Workstations first (effectively no-ops, which validates the command), then the DC. Immediately
 after:
@@ -1095,6 +1146,29 @@ after:
 **The riskiest single change in v4 cost nothing**, because the rule groups were checked before the
 default was flipped rather than after.
 
+> **The heading was qualified on 15 December.** Every check in the table above asks whether a service
+> the DC *offers* still answers. None of them looks at inbound traffic the DC did not solicit, and
+> that is where the default Block has an effect nobody planned.
+>
+> With timestamps repaired, HYDRA-DC's firewall log writes a continuous stream of dropped inbound UDP
+> from **source port 53** to the DC's own ephemeral ports. These are replies to the DC's own
+> recursive queries. The senders are not only the NAT gateway at `192.168.182.2`: root servers
+> (`192.33.4.12`, `199.7.91.13`, `192.203.230.10`, `192.112.36.4`, `198.97.190.53`, `193.0.14.129`,
+> `202.12.27.33`, `170.247.170.2`) and gTLD servers (`192.5.6.30`, `192.33.14.30`, `192.26.92.30`,
+> `192.31.80.30`, `192.41.162.30`) appear as well, so **the DC performs full recursion** rather than
+> forwarding.
+>
+> **Whether this costs anything is not measured, and two readings remain open.** It may be harmful,
+> with answers genuinely lost. It may equally be harmless: a resolver doing full recursion queries
+> several servers in parallel, accepts the first answer and closes the rest, and the later replies
+> then arrive unsolicited and are correctly discarded. `Resolve-DnsName www.microsoft.com -Server
+> 127.0.0.1` on the DC returns a complete CNAME chain and an AAAA record, which is weak evidence for
+> the second reading and not a measurement of the first.
+>
+> A drop rate was computed before the timestamp fault below was found. **It is withheld**, because it
+> was derived from a window whose firewall timestamps are now known to be unreliable. Re-measuring it
+> in a clean window is owed.
+
 ### The plan's own prediction about IPv6 was wrong, and the measurement says why
 
 [`v4/README.md`](README.md) states that the GPO's default-inbound Block *"is not scoped to an
@@ -1108,9 +1182,16 @@ after applying it, from THEPUNISHER to SPIDERMAN on 445:
 | by name `SPIDERMAN` | **open** - resolves to IPv6 |
 
 **Default-inbound Block changed nothing about the IPv6 path.** Windows Firewall evaluates the
-default *only when no rule matches*. IPv4 is refused by the v3 `Block-SPIDERMAN-SMB` rule, which is
-address-scoped; IPv6 matches an enabled **allow** rule from the `File and Printer Sharing` group,
-and an allow rule is still a match. The default is never consulted.
+default *only when no rule matches*. IPv4 is refused by the v3 `Block-THEPUNISHER-SMB` rule on
+SPIDERMAN, which is address-scoped; IPv6 matches an enabled **allow** rule from the `File and
+Printer Sharing` group, and an allow rule is still a match. The default is never consulted.
+
+> **Rule name corrected on 15 December.** This paragraph named `Block-SPIDERMAN-SMB`. That rule
+> exists, but it sits on THEPUNISHER and covers the opposite direction. The one refusing this test
+> is its mirror, `Block-THEPUNISHER-SMB` on SPIDERMAN. The shape of the claim was right and only the
+> half of the pair was wrong; the same substitution was made at
+> [Phase 11](#phase-11---smb-exfil-attempt-blocked-by-a-local-host-firewall-rule---measured-4-dec-2026-mechanism-measured-15-dec-2026),
+> where it carried three further errors.
 
 So the v3 IPv6 gap reproduced **after** the control that was supposed to close it, and the
 correction is about precedence rather than about address families: **a default cannot close a path
@@ -3584,8 +3665,13 @@ it. Neither rule nor analyst did that; it has not been counted anywhere in this 
 **What survived.** `C:\Temp\update3.exe` is still present and was never removed, despite being the
 named process in three of the four detections above. `Get-FileHash -Algorithm SHA256`:
 `2886CCBC3C0D29EF05D830FE5EE075A151A45786803B22C85FD8D815580B8EC2`, 34,848,768 bytes, created
-12/4/2026 14:06:27, modified 14:06:31. It matches the file of the same name and byte count seen in
-Kali's `/home/kali/serve/`. Defender's own detections name it as the source process twice and flag
+12/4/2026 14:06:27, modified 14:06:31. It matches the file in Kali's `/home/kali/serve/`
+**by hash and not merely by name and byte count**, which is a distinction this paragraph rested on
+until 6 Dec 2026: `sha256sum` on Kali returns the same `2886CCBC...` value against the same
+34,848,768 bytes. Two Sliver builds can agree on a filename and a size, so the identity was worth
+measuring rather than assuming.
+
+Defender's own detections name it as the source process twice and flag
 it as `Gracing.I` once directly, but it was not quarantined or deleted - Defender acted on the
 *scheduled task artifacts and the dropped `OneDriveUpdater.exe`* it spawned, not on the dropper
 itself sitting idle in `C:\Temp`. A fifth, earlier detection the same day (`Trojan:Win32/CredDumpz.DA!MTB`, 14:49:50, command line
@@ -3703,8 +3789,15 @@ through VMware Tools rather than the virtual NIC, so this should have written no
 all - argued from how the transport works, not confirmed against conn.log.
 
 **What is inferred and what is measured.** The sizes, hashes and counts above are measured. The
-mapping from blob to artefact is **not**: the 35 MB resource is the implant by size and by the
-remediation record, not by inspection. Defender's quarantine resources are RC4-wrapped, so
+mapping from blob to artefact is **not**, and "by size" would overstate even that. `update3.exe`
+on THEPUNISHER is **34,848,768** bytes and the `9E` resource is **35,112,128**, so the two do not
+match: they differ by **263,360 bytes**, 0.76%, which is consistent with a quarantine envelope
+wrapped around an original but is not identity. The delta is not a multiple of the 8,192-byte
+unit either file sits near, so no clean structural story is claimed for it. The attribution also
+stacks two unverified links rather than one: the resource is taken to wrap `OneDriveUpdater.exe`,
+whose size was never recorded before Defender took it, and `OneDriveUpdater.exe` is taken to be a
+copy of `update3.exe`. What carries the claim is the remediation record and that one consistent
+delta, not inspection. Defender's quarantine resources are RC4-wrapped, so
 confirming which is which means parsing the `Entries` record, and that is Linux-side work - doing
 it on the host would simply hand the decrypted implant back to the scanner that took it.
 
@@ -3715,9 +3808,49 @@ Two things are owed from this:
   claim above that they match rests on filename and byte count, which is not identity, and two
   Sliver builds can agree on both. Until that is run, the host copy may be the only authentic one.
 
-## Phase 11 - SMB Exfil Attempt (Blocked by Firewall GPO) - measured 4 Dec 2026
+## Phase 11 - SMB Exfil Attempt (Blocked by a Local Host Firewall Rule) - measured 4 Dec 2026, mechanism measured 15 Dec 2026
 
-**Technique.** `copy` to `\\SPIDERMAN\BenignShare` from THEPUNISHER frankcastle session. Firewall GPO `MARVEL-Firewall-Baseline` rule `Block-SPIDERMAN-SMB` blocks outbound TCP 445 from THEPUNISHER to SPIDERMAN.
+**Technique.** `copy` to `\\SPIDERMAN\BenignShare` from THEPUNISHER frankcastle session. The block is
+the **local** rule `Block-THEPUNISHER-SMB` on SPIDERMAN: Inbound, Block, Enabled, `LocalPort 445`,
+`RemoteAddress 192.168.182.137`, `PolicyStoreSource: PersistentStore`, `PolicyStoreSourceType: Local`.
+
+> **Four errors corrected on 15 December.** This paragraph previously read *"Firewall GPO
+> `MARVEL-Firewall-Baseline` rule `Block-SPIDERMAN-SMB` blocks outbound TCP 445 from THEPUNISHER to
+> SPIDERMAN."* Every clause of that was wrong. The rule is `Block-THEPUNISHER-SMB`, not
+> `Block-SPIDERMAN-SMB`; those two are a mirrored pair and the other one covers the opposite
+> direction. It is **inbound on SPIDERMAN**, not outbound on THEPUNISHER. It is **local**, not
+> delivered by policy. And `MARVEL-Firewall-Baseline` **does not exist**: `Get-GPO -All` on HYDRA-DC
+> returns five GPOs (`Disable Windows Defender`, `SOC_Visibility`, `Default Domain Policy`, `Default
+> Domain Controllers Policy`, `IPv6-Prefer-IPv4`) and that is not one of them. The mirrored rule
+> `Block-SPIDERMAN-SMB` does exist, on THEPUNISHER, with `RemoteAddress 192.168.182.138` and
+> `LocalPort 445`, and it has no role in this phase.
+
+**The mechanism is dual, and only half of it was designed.** The two address families are closed by
+two different paths:
+
+| Family | What refuses the SYN |
+| ------ | -------------------- |
+| IPv4 | `Block-THEPUNISHER-SMB` matches on `192.168.182.137`. Windows Firewall evaluates Block before Allow, so it wins. |
+| IPv6 | That rule is scoped to an IPv4 address and **cannot** match. No allow rule matches either, because all 17 `File and Printer Sharing` inbound rules are disabled, so the SYN falls through to `DefaultInboundAction: Block`. |
+
+Measured on SPIDERMAN, 15 December: of every rule touching port 445, exactly two are enabled -
+`Block-THEPUNISHER-SMB` (Block) and `Allow-DC-SMB` (Allow). The rest are Allow and disabled: `File
+and Printer Sharing (SMB-In)` x3, `Netlogon Service (NP-In)`, `Remote Service Management (NP-In)`
+x2, `Remote Event Log Management (NP-In)` x2. Every enabled inbound Allow with `LocalPort Any` is
+application-scoped (Store apps, Remote Assistance, Wi-Fi Direct) and reaches no SMB service.
+`DefaultInboundAction` is `Block` on all three profiles.
+
+Same outcome, two paths, and [the fix recorded in bundle 3b](#the-fix-and-what-it-preserves) is what
+closed the second one. **That section's reasoning is now measured and correct**: disabling `File and
+Printer Sharing` is scoped to the *service* rather than to an address, so it covers both families by
+construction. Only the rule names around it were wrong.
+
+**The block predates this phase by nearly four weeks.** The first record in SPIDERMAN's
+`pfirewall.log`, written 10 November at 15:50:45, is `DROP TCP 192.168.182.137 192.168.182.138 59963
+445 52 S ... RECEIVE` - the same geometry as phase 11. Inbound 445 from THEPUNISHER was therefore
+already refused on 10 November. **Which of the two paths carried IPv4 on 4 December is not
+determinable**: the rule state was measured on 15 December, and no policy modification time can date
+it, because the rules are local.
 
 **Execution.** Sliver `execute -o` with 4-backslash encoding to bypass Sliver backslash stripping (2 backslashes become 1 after Sliver strips them):
 
@@ -3729,13 +3862,71 @@ Result: `0 file(s) copied. The network path was not found.`
 
 **Firewall block confirmed.** No SMB connection established. The rule worked as designed.
 
-**Zeek visibility.** A blocked TCP SYN would appear in Zeek conn.log as state S0 (SYN sent, no SYN-ACK) to 192.168.182.138:445. No Splunk rule reads connection-state anomalies on internal SMB traffic, so the blocked attempt is logged but unalerted.
+### Two instruments, measured 15 December, agreeing packet for packet
+
+The Zeek prediction in this section was written as *"would appear"*. It was run on 15 December
+against the 4 December data and it holds, with the full conn.log columns rather than the first
+twelve:
+
+| `_time` | `orig_p` | `duration` | `history` | `orig_pkts` | `resp_pkts` | `conn_state` |
+| ------- | -------- | ---------- | --------- | ----------- | ----------- | ------------ |
+| 18:25:41.859 | 56445 | 3.162310 | `S` | **3** | 0 | `S0` |
+| 18:25:42.984 | 56476 | 3.239176 | `S` | **3** | 0 | `S0` |
+| 18:25:49.027 | 56445 | `-` | `S` | **1** | 0 | `S0` |
+| 18:25:50.323 | 56476 | `-` | `S` | **1** | 0 | `S0` |
+| 18:25:57.120 | 56445 | `-` | `S` | **1** | 0 | `S0` |
+| 18:25:58.425 | 56476 | `-` | `S` | **1** | 0 | `S0` |
+
+`resp_pkts = 0` on all six is the strong form of `S0`: not merely no SYN-ACK, but **no packet of any
+kind came back**. That rules out SPIDERMAN answering and THEPUNISHER discarding the answer.
+Independently, `LocalPort 445` on the blocking rule could not have matched a SYN-ACK anyway, since
+one would arrive on the ephemeral port 56445.
+
+SPIDERMAN's own firewall log covers the same event from the host side. Ten `DROP TCP ... RECEIVE`
+records to port 445, five per family, re-queried on 15 December over a window four times wider
+(18:20 to 18:30) with no additional records found, so the count of ten is complete rather than
+truncated:
+
+| Family | `sport` | Seconds | Gaps |
+| ------ | ------- | ------- | ---- |
+| IPv4 | 56445 | 18:25:42, 43, 45, 49, 57 | 1, 2, 4, 8 |
+| IPv6 | 56476 | 18:25:43, 44, 46, 50, 58 | 1, 2, 4, 8 |
+
+**Zeek's `3 + 1 + 1` packets per family is exactly the five firewall records per family.** Neither
+instrument missed anything. This is the only event in v4 corroborated at packet granularity by a
+host-side control log and an independent network sensor at once.
+
+### Neither count is a count of attempts
+
+The gaps are `1, 2, 4, 8`, the source port is constant, and on the 15 December control the TCP
+sequence number was constant too. That is **one connection attempt per address family**, retransmitting
+a SYN five times, not five attempts. The same signature was reproduced deliberately on 15 December
+from THEPUNISHER to SPIDERMAN on 445: `sport 49767`, sequence `378537247` on all five, at `15:59:45`,
+`:46`, `:48`, `:52` and `16:00:00`.
+
+So the two instruments carve one event three different ways:
+
+| Reading | Count per family | What it actually counts |
+| ------- | ---------------- | ----------------------- |
+| Firewall log | 5 | packets |
+| Zeek conn.log | 3 | flows, after its attempt timeout splits the sequence |
+| Reality | **1** | connection attempts |
+
+Zeek split the sequence because the gap before the fourth SYN exceeded its attempt timeout; the gap
+was about four seconds, which is consistent with the default `tcp_attempt_delay` of five, though
+that setting was not read. **Any figure in this matrix derived from counting firewall records or
+conn.log rows as "attempts" is inflated by a factor of five or three respectively**, and a reader
+who takes "ten records" for "ten attempts" is wrong by an order of magnitude.
+
+**Alerting.** No Splunk rule reads connection-state anomalies on internal SMB traffic, so the blocked
+attempt is logged twice over and alerted on neither. `conn_state` appears in the repository only at
+`detections/sigma/v3_ndr.yml:95`, a Sigma rule never converted to a saved search.
 
 **Phase 11 verdict.**
 
 | Cell | Result | Mark |
 | ---- | ------ | ---- |
-| Firewall GPO (`Block-SPIDERMAN-SMB`) | Blocks successfully; `copy` returns "The network path was not found"; 0 files transferred; Sliver backslash stripping exposed as artifact (must use 4 backslashes in `execute` to get 2 on target) | M |
+| Local host firewall rule (`Block-THEPUNISHER-SMB`, inbound on SPIDERMAN) | Blocks successfully; `copy` returns "The network path was not found"; 0 files transferred; one attempt per address family, five SYNs each, `resp_pkts 0` on every Zeek flow; Sliver backslash stripping exposed as artifact (must use 4 backslashes in `execute` to get 2 on target) | M |
 | `#15` Large Outbound Transfer | Silent - correct; SMB blocked before data leaves THEPUNISHER | M |
 
 ## Phase 12 - C2 Exfil via Sliver MTLS Download - measured 4 Dec 2026
@@ -3816,9 +4007,9 @@ The credential dump itself (VSS + reg save SAM) does not produce a dedicated Waz
 
 No Wazuh rule for `Register-ScheduledTask` appears in the top 30. The 4698 security event (task scheduled) is ingested by Wazuh but no built-in or custom rule in this estate fires on it. Splunk `#9` fires; Wazuh is silent.
 
-**Phase 11 (SMB exfil - blocked by GPO):**
+**Phase 11 (SMB exfil - blocked by a local host firewall rule):**
 
-Firewall GPO blocks TCP 445 at network layer. No process or registry telemetry reaches Wazuh. Silent across all agents - correct, control erases the signal.
+A local rule on SPIDERMAN blocks inbound TCP 445 at the network layer. No process or registry telemetry reaches Wazuh. Silent across all agents - correct, control erases the signal.
 
 **Phase 12 (C2 exfil via Sliver MTLS download):**
 
@@ -3830,7 +4021,7 @@ Sliver `download` runs inside the persistent MTLS channel. Files are written to 
 
 **Zeek NDR (all phases 8-12):**
 
-Zeek conn.log and ssl.log capture all MTLS traffic. Rule `#15` fires on volume (25/25 buckets for THEPUNISHER). No Zeek-specific alert rule fires for privilege escalation, credential access, or task creation - Zeek sees Layer 4/5; host-layer events are outside its scope. SMB blocked attempt (Phase 11) would appear as state S0 in conn.log to 192.168.182.138:445; no shipped rule reads conn-state anomalies on internal SMB.
+Zeek conn.log and ssl.log capture all MTLS traffic. Rule `#15` fires on volume (25/25 buckets for THEPUNISHER). No Zeek-specific alert rule fires for privilege escalation, credential access, or task creation - Zeek sees Layer 4/5; host-layer events are outside its scope. The Phase 11 blocked attempt is recorded as state `S0` in conn.log to 192.168.182.138:445 - [measured on 15 December](#two-instruments-measured-15-december-agreeing-packet-for-packet), six flows, `resp_pkts 0` on every one; no shipped rule reads conn-state anomalies on internal SMB.
 
 **Layer verdict table - phases 8-12:**
 
@@ -4018,6 +4209,105 @@ changes no behaviour.
 | Cell | Before-run | Step 8 | Mark |
 | ---- | ---------- | ------ | ---- |
 | `#15` Large Outbound Transfer | fires on both exfils, one false positive on a placeholder threshold | threshold measured and kept at 10 MB; one recurring benign source, 12.6 MB, 1.7 MB below the lowest true positive; attribution required | M |
+
+## The firewall log wrote the right events at the wrong time - measured 15 Dec 2026
+
+The three Windows guests were suspended on 6 December and resumed on 15 December. On resume, two of
+them wrote current events into `pfirewall.log` stamped with a base nine days old, while their
+operating-system clocks were correct. The events were real, the ordering was right, and every
+timestamp was wrong by a constant.
+
+### What was measured
+
+SPIDERMAN, watched across four readings of file size against the record each write appended:
+
+| Written at | Record stamped | Offset |
+| ---------- | -------------- | ------ |
+| 15 Dec 15:02:19 | 6 Dec 09:45:48 | 9d 5h 16m 31s |
+| 15 Dec 15:17:19 | 6 Dec 10:00:48 | 9d 5h 16m 31s |
+| 15 Dec 15:18:44 | 6 Dec 10:02:07 | 9d 5h 16m 31s |
+
+**Stable to the second.** The stamps also advanced at real-time rate: 15m 0s of record time per
+15m 0s of wall clock, then 1m 19s against 1m 25s, the six-second difference being flush lag.
+HYDRA-DC showed the same fault with an offset of 9d 6h 10m 11s. THEPUNISHER's file did not grow at
+all while it was watched, so it is undetermined rather than cleared.
+
+The two offsets differ by **53m 40s**. That is consistent with the two guests having been suspended
+at different moments, each log anchored to its own; it is not proof of that, since the suspend times
+were not recorded.
+
+The clocks themselves were correct. `[DateTime]::UtcNow`, read on all three within a minute, returned
+`14:40:40`, `14:41:17` and `14:41:18`, agreeing with an external UTC reference. `Get-Date` on
+SPIDERMAN read `15:20:47` while its log was stamping `10:00:48`.
+
+### The mechanism is not established
+
+Two candidates both fit every observation. The service may hold a time base computed at start and
+add ticks to it. Or a buffer of log records may have survived the suspend in memory and be draining
+in order, each new event displacing an older one. **Neither is asserted.** An earlier draft of this
+section asserted the first, which was invention rather than measurement: a log writer would normally
+read the clock per record.
+
+The practical point is that the two candidates do not differ in their remedy. A restart discharges
+either, and `MpsSvc` cannot be restarted on its own because too much depends on it, so the remedy is
+a reboot.
+
+### The repair, and its verification
+
+HYDRA-DC first, because the workstations depend on it for DNS and authentication, then both
+workstations. The Splunk, sensor and Wazuh guests were deliberately left running so that they could
+record the verification. Nothing else was changed: in particular a `w32tm` resynchronisation of the
+DC was planned and **cancelled**, because
+[the DC's hour is a time zone and not a skew](#the-instrument-that-works-is-on-the-sensor-not-the-host)
+and the resynchronisation would have moved a correct clock.
+
+| Stage | Result |
+| ----- | ------ |
+| HYDRA-DC, after reboot | `2026-12-15 16:50:20 DROP UDP 192.168.182.2 ... 53 ... RECEIVE`, current date, UTC+2 local as configured |
+| SPIDERMAN, 445 control from THEPUNISHER | five records, `2026-12-15 15:59:45` through `16:00:00`, `sport 49767`, sequence `378537247` on all five |
+| Splunk, 30 min window, all three hosts | HYDRA-DC 239, SPIDERMAN 7, THEPUNISHER 13, newest stamps `15:55:36`, `16:00:00`, `16:03:12` |
+
+The chain is closed end to end: host writes the correct time, forwarder reads it, index places it
+correctly. THEPUNISHER began writing after its reboot, which settles its undetermined state as well.
+
+### What was not wrong
+
+**There was no ingestion failure.** While this fault was being traced, the gap was read as a third
+appearance of the forwarder-wedge pattern this repository documents twice already
+([`config/README.md:138`](../config/README.md), and the NDR sensor on 30 October). That reading was
+wrong and is recorded here so it is not re-derived. Dividing each log's size by its own measured
+record length accounts for what the index holds: HYDRA-DC 358,434 bytes against 3,580 records at 100
+bytes each, THEPUNISHER 59,351 against 610 at 97, SPIDERMAN 49,062 against 432 at 114 with IPv6
+records lengthening the average. The forwarders had read essentially everything on disk. The data was
+arriving the whole time; a query bounded by `earliest=-6h` could not see it because it was landing
+nine days in the past.
+
+### The caveat this leaves behind
+
+If this fault has occurred before - and the lab suspends guests routinely - then timestamps
+throughout these logs are suspect, not only the ones written on 15 December. **Any firewall timestamp
+in this matrix that is not corroborated by a second instrument should be read as uncertain.**
+
+Two load-bearing dates survive that test and are worth naming. Phase 11's host-side records are
+corroborated by Zeek
+[packet for packet](#two-instruments-measured-15-december-agreeing-packet-for-packet), from a sensor
+whose clock was never in question. The 10 November origin of the log is corroborated by filesystem
+metadata on the adjacent `pfirewall.log.old`, which the service does not write.
+
+### Two gaps in the detection estate, from one fault
+
+**`#6` was right for a reason wider than it knew.** This matrix argues that excluding
+`KRB_AP_ERR_SKEW` would suppress a real signal, and lists "a VM paused and resumed" among the causes
+worth keeping. This fault is exactly that case - and it produced **no Kerberos error at all**, because
+the clocks were fine and only a control log was wrong. The argument for keeping `0x25` holds; what it
+does not cover is a pause-and-resume that corrupts timestamps without touching authentication. Nothing
+in the estate watches for that.
+
+**`Purple - Telemetry Gap` cannot see this class of fault**, and for a structural reason rather than a
+tuning one. Its gate compares the staleness of a host's Windows channels against its other feeds, at
+**host** granularity. A single input that dies, or writes the wrong time, while the rest of the host
+flows normally is invisible to it. Here it would not have fired under any tuning: nothing was stale.
+What the estate needs is a per-host, per-channel list of expected inputs, which is now owed twice over.
 
 ## Still owed to this matrix
 
