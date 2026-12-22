@@ -651,6 +651,16 @@ Snapshot order: `v4-pre-hardening` (done) → `v4-post-logging` → `v4-post-ben
 > `127.0.0.1`, which is what a DC running its own DNS should show - the `8.8.8.8` addition was
 > only ever made on the two workstations). SPIDERMAN was powered off and remains recorded rather
 > than verified, on both the binding and the resolver order.
+>
+> **"Lossy" was late, and the DC was never repaired - measured 22 Dec 2026.** The re-measurement
+> promised above is done. On every day with data since 2 November, between 14% and 66% of the DC's
+> outbound DNS attempts had no reply within about ten seconds, and nearly as many replies then arrived
+> late. On 22 December the stalls came on a five-minute cycle, and between them the DC was answered
+> within a second. So the single probes in the 6 November table, Kali in 11 ms while the Windows hosts
+> timed out, may have compared two moments rather than two systems. The 4 December fix gave the
+> workstations a way around the DC and left its own path as it was, and THEPUNISHER now asks the DC
+> first. Where the replies are held is not established. Full measurement:
+> [the matrix](coverage-matrix.md#the-dcs-dns-replies-arrive-late-and-the-firewall-is-not-the-reason---measured-22-dec-2026).
 
 **The two axes, and where they touch.** Steps 4-7 run the hardening axis: before → bundles →
 after, measuring verdicts and coverage. Step 8 runs the internet axis, which calibrates

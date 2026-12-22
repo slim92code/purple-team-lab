@@ -1169,6 +1169,18 @@ default was flipped rather than after.
 > was derived from a window whose firewall timestamps are now known to be unreliable. Re-measuring it
 > in a clean window is owed.
 
+> **Answered 22 December.** The rate in a clean window is 359 dropped records against 1,137 replies,
+> 32%, and it costs nothing. 357 of those records match a reply that reached the DC ten seconds or more
+> after its query, when the DC had stopped waiting. Of the other two, one is a second copy of a timely
+> reply and one has no query in the window. The firewall is not the cause of the delay: the same delay
+> is in Zeek on 2 to 9 November, before default Block existed.
+>
+> **One sentence above is wrong.** The DC does not perform full recursion *rather than* forwarding. It
+> forwards to `192.168.182.2`, and walks the root servers when the forwarder is silent for three
+> seconds (`UseRootHint True`, `Timeout 3`, read 22 December). That is why both kinds of sender appear.
+> Full measurement:
+> [the DC's DNS replies arrive late](#the-dcs-dns-replies-arrive-late-and-the-firewall-is-not-the-reason---measured-22-dec-2026).
+
 ### The plan's own prediction about IPv6 was wrong, and the measurement says why
 
 [`v4/README.md`](README.md) states that the GPO's default-inbound Block *"is not scoped to an
@@ -4059,6 +4071,13 @@ hosts, and `8.8.8.8` as secondary DNS on SPIDERMAN and THEPUNISHER. Verified wit
 host. Windows Update stayed blocked by the `NoAutoUpdate=1` policy; a manual `UsoClient` scan did
 not visibly start a download, so **Windows Update traffic is not in this window.**
 
+> **Corrected 22 December.** The UDP/53 half of this was neither described nor repaired correctly. The
+> replies are late rather than lost, and the delay was measured between the DC and its upstream
+> servers, not between the guests and the DC. A second resolver on the workstations goes around that
+> path and does not mend it: the DC's own rate on 5 and 6 December was still 39.7% and 30.0% without a
+> timely reply. See
+> [the 22 December measurement](#the-dcs-dns-replies-arrive-late-and-the-firewall-is-not-the-reason---measured-22-dec-2026).
+
 ### Measurement 1 - the shipped rule, threshold removed, top 10 buckets
 
 ```spl
@@ -4294,6 +4313,11 @@ corroborated by Zeek
 whose clock was never in question. The 10 November origin of the log is corroborated by filesystem
 metadata on the adjacent `pfirewall.log.old`, which the service does not write.
 
+> **Qualified 22 December.** "Never in question" no longer holds for the sensor in general: its clock
+> and the DC's [parted by fifteen seconds](#a-fifteen-second-step-between-two-clocks) that day, and
+> which of the two moved is not established. It does not reach the phase 11 records of 4 December,
+> which agree across both instruments to within about a second.
+
 ### Two gaps in the detection estate, from one fault
 
 **`#6` was right for a reason wider than it knew.** This matrix argues that excluding
@@ -4309,7 +4333,208 @@ tuning one. Its gate compares the staleness of a host's Windows channels against
 flows normally is invisible to it. Here it would not have fired under any tuning: nothing was stale.
 What the estate needs is a per-host, per-channel list of expected inputs, which is now owed twice over.
 
+## The DC's DNS replies arrive late, and the firewall is not the reason - measured 22 Dec 2026
+
+The [15 December entry on default inbound Block](#default-inbound-block-applied---and-nothing-broke-that-these-checks-could-see)
+left two things open: the rate at which the DC's firewall drops DNS replies, and whether those drops
+cost anything. Both are answered here.
+
+**48% of the DC's outbound DNS attempts had no reply within about ten seconds, and 95% of the missing
+replies did arrive, between 10 and 79 seconds after the query.** The delay is upstream of the DC. The
+firewall drops two thirds of the late replies and leaves the timely ones alone, so the drops are a
+symptom, they cost nothing, and no allow rule is needed.
+
+### What was measured
+
+The window is 22 December, 16:40 to 17:45 (UTC+1). It covers the cold boot of HYDRA-DC, whose DNS
+service started at 16:46:06. The host's VPN was off before the guests were started. Two instruments:
+Zeek's `conn.log`, one row per flow, and the DC's `pfirewall.log`, one record per dropped packet.
+
+Configuration read on HYDRA-DC the same day: forwarder `192.168.182.2` with `Timeout 3` and
+`UseRootHint True`; recursion with `Timeout 8`, `RetryInterval 3`, `AdditionalTimeout 4`. The DC
+therefore asks the forwarder first and walks the root servers itself when the forwarder is silent for
+three seconds.
+
+**A late reply has a row of its own.** Zeek closes a DNS flow after about ten seconds of silence, so a
+reply that comes later opens a new flow with `orig_pkts = 0`. (`dns_session_timeout` is 10 sec by
+default; the sensor's own setting was not read, and the shortest lag observed is 10.01 s.) Each such
+row was paired with the latest earlier query to the same server from the same port.
+
+| On the wire, from the DC to any server on UDP/53 | Flows |
+| ------------------------------------------------ | ----- |
+| Answered within 1 s | 493 |
+| Answered in 1 to 3 s | 38 |
+| Answered in more than 3 s | 65 |
+| Answered, duration not recorded | 1 |
+| **No reply before the flow closed, about 10 s** | **561 of 1,158, 48.4%** |
+| Late replies, each in a flow of its own | 540 |
+
+**535 of the 540 late replies pair with a query that had gone unanswered.** Three pair with a query
+that already had its answer, and two have no query in the window.
+
+### What the firewall did, reply by reply
+
+| Reply | Seen by Zeek | Dropped by the DC |
+| ----- | ------------ | ----------------- |
+| Timely | 597 | **1**, in a flow with one query and two replies |
+| Late | 540 | **358** |
+
+**The rate owed since 15 December is 359 dropped records against 1,137 replies, 32%.** It is not a
+loss rate. Of the 358, 357 have their query in the window, and the soonest of them came 10.28 s after
+it, past both the 3 s forwarder timeout and the 8 s recursion timeout, so the DC had stopped waiting.
+Whether `AdditionalTimeout` stretches that to 12 s was not checked; if it does, only drops between
+10.28 and 12 s are in question, against a median of 44 s before 17:25 and 34 s after.
+
+Three things separately rule the firewall out as the cause of the delay:
+
+1. **The replies are already late on the wire**, at the sensor, whatever the DC then does with them.
+2. **It leaves timely replies alone**, one record against 597.
+3. **The fault is older than the control.** The DC's default inbound action was `Allow` until
+   10 November. On the five days with data before that, 60% of its attempts went unanswered.
+
+**Both readings offered on 15 December were half right.** The first is right that answers are lost to
+the resolver and wrong that the firewall loses them. The second is right that the drops are harmless.
+Whether another server had already supplied the same answer was not measured per name, and does not
+decide it: the DC had stopped waiting either way.
+
+### It stalls for two minutes in every five
+
+By the minute in which the attempt was made, modulo five:
+
+| Minute mod 5 | Attempts | Answered within 1 s | No reply in about 10 s |
+| ------------ | -------- | ------------------- | ---------------------- |
+| 0 | 74 | 68 | 6 |
+| **1** | **532** | 82 | **407** |
+| **2** | **457** | 249 | **147** |
+| 3 | 61 | 61 | 0 |
+| 4 | 34 | 33 | 1 |
+
+In minutes 3, 4 and 0 the DC's DNS is healthy: 96% of attempts are answered within a second. In
+minutes 1 and 2, 56% get nothing in time, and 554 of the 561 unanswered attempts fall there.
+
+So do 85% of all attempts, and that cuts both ways. A burst of lookups may be causing the stall, or
+the stall may be causing the burst, since an unanswered attempt is retried against another server.
+**Which of the two it is has not been established**, and neither has what runs on a five-minute
+period. The cycle has been measured on one day only.
+
+**This is why spot checks kept disagreeing.** Of fifteen lookups run by hand on the DC, fourteen
+returned in 0.03 to 0.25 s and one in 1.12 s, in the same hour in which half the attempts went
+unanswered. Only their duration was recorded, not their answer. The 6 November comparison in
+[`README.md`](README.md), Kali answered in 11 ms while the Windows hosts timed out, rests on probes of
+the same kind and may have compared two moments rather than two systems.
+
+### It was there on every day with data
+
+The same classification over whole days, from 1 November:
+
+| Day | Attempts | No reply in about 10 s | Late replies |
+| --- | -------- | ---------------------- | ------------ |
+| 2 Nov | 3,587 | 51.7% | 1,788 |
+| 3 Nov | 11,135 | 65.6% | 7,035 |
+| 6 Nov | 7,467 | 60.3% | 4,087 |
+| 7 Nov | 930 | 62.2% | 575 |
+| 9 Nov | 4,274 | 54.0% | 2,293 |
+| 10 Nov | 4,778 | 56.1% | 2,460 |
+| 11 Nov | 2,299 | 64.0% | 1,181 |
+| 13 Nov | 282 | 43.6% | 117 |
+| 24 Nov | 632 | 14.4% | 96 |
+| 3 Dec | 1,512 | 40.1% | 587 |
+| 4 Dec | 8,229 | 27.9% | 2,171 |
+| 5 Dec | 1,917 | 39.7% | 746 |
+| 6 Dec | 826 | 30.0% | 245 |
+| 15 Dec | 1,721 | 31.2% | 515 |
+| 22 Dec, to 17:45 | 1,158 | 48.4% | 540 |
+
+Over all fifteen days, 25,916 of 50,747 attempts had no timely reply, and 24,436 late replies were
+seen. The differences between days are not read as a trend.
+
+- **Both measured runs were taken with this fault present**: the before-run on 6 November, and the
+  after-run and step 8 on 4 December. No cell has been re-examined for it.
+- **The 4 December fix did not reach it.** That fix gave the workstations a second resolver and took
+  IPv6 out of the way. The DC's own path was not touched, and on 5 and 6 December it still left 39.7%
+  and 30.0% of attempts without a timely reply.
+- **The VPN is not the cause.** It was off on 4 to 6 December and on 22 December, and on for part of
+  15 December. All of those days sit inside the same range.
+
+### A fifteen-second step between two clocks
+
+Pairing one packet on both instruments also measures the offset between their clocks. The firewall log
+cuts to whole seconds, so a single pair bounds the offset to one second, and many pairs narrow it:
+
+| Pairs | Sensor clock minus DC clock |
+| ----- | --------------------------- |
+| up to 17:16 | between -0.25 and +0.14 s |
+| from 17:31 | between +14.5 and +15.2 s |
+
+The offset changed by about fifteen seconds in between, at once or gradually. **Which of the two clocks
+moved is not established.** The lags above are taken on the sensor's clock alone, so the change can
+only have touched a lag measured across it. It does matter for any later pairing of events across the
+two hosts: the offset has to be measured at both ends of a run, not assumed.
+
+### What is not established
+
+- **Where the replies are held.** The forwarder and the servers the DC asks directly are late alike,
+  130 and 123 of the first 253 drops. What they share is the VMware NAT, the host and its uplink, and
+  nothing here separates those three.
+- **Why 182 late replies passed the firewall when 358 did not.** As far as the DNS service's own
+  counter can say, they reached it and were discarded there: `Unmatched responses received` rose by 51
+  between 17:25 and 17:41, while Zeek saw 45 late replies without a drop record. The dropped ones are
+  later on the whole, a median of 44 s against 17 s before 17:25, but the ranges overlap, so a single
+  state timeout in the firewall does not explain the split.
+- **What share of names fails.** An attempt is one query to one server, and a name that fails costs
+  several. The DNS service's counters give failed recursions instead: 327 of 1,636, 20%, from its
+  start to 17:41.
+
+### The queries
+
+Pairing each late reply with its query, each drop with its late reply, and the two clocks. Field names
+are translated, the logic is as run:
+
+```spl
+index=* earliest="12/22/2026:16:40:00" latest="12/22/2026:17:45:00" ((sourcetype=firewall host=HYDRA-DC "DROP UDP") OR (sourcetype=zeek source="*conn.log"))
+| rex field=_raw "DROP UDP (?<fw_srv>\S+) 192\.168\.182\.135 53 (?<fw_port>\d+) "
+| rex field=_raw "^(?<zts>[\d.]+)\t\S+\t192\.168\.182\.135\t(?<z_port>\d+)\t(?<z_srv>\S+)\t53\tudp\t(?:\S+\t){9}(?<op>\d+)\t\S+\t(?<rp>\d+)\t"
+| eval srv=coalesce(fw_srv,z_srv), port=coalesce(fw_port,z_port)
+| where isnotnull(srv)
+| eval kind=case(isnotnull(fw_srv),"drop", tonumber(op)=0,"late", true(),"query"), tok=if(kind="query",zts."|".rp,null())
+| sort 0 _time
+| streamstats max(tok) AS q BY srv port
+| eval d=split(q,"|"), t_late=if(kind="late",_time,null()), t_drop=if(kind="drop",_time,null()), lag=t_late-tonumber(mvindex(d,0)), q_rp=if(kind="late",tonumber(mvindex(d,1)),null())
+| stats count(t_late) AS late, count(t_drop) AS dropped, min(t_late) AS t_late, min(t_drop) AS t_drop, max(q_rp) AS q_rp, min(lag) AS lag BY srv port
+| where late>0 OR dropped>0
+| eval pair=case(late>0 AND dropped>0,"late and dropped", late>0,"late, passed", true(),"dropped, not late")
+| eval query=case(isnull(q_rp),"not found", q_rp=0,"unanswered", true(),"already answered")
+| eval clock=if(late=1 AND dropped=1,t_late-t_drop,null()), period=if(strftime(coalesce(t_late,t_drop),"%H:%M")<"17:25","1 before 17:25","2 after")
+| stats sum(late) AS late, sum(dropped) AS dropped, min(lag) AS min_s, median(lag) AS med_s, max(lag) AS max_s, min(clock) AS clock_min, max(clock) AS clock_max BY period pair query
+```
+
+By day:
+
+```spl
+index=* sourcetype=zeek source="*conn.log" "192.168.182.135" earliest="11/01/2026:00:00:00" latest="12/22/2026:17:45:00"
+| rex field=_raw "^[\d.]+\t\S+\t192\.168\.182\.135\t\d+\t\S+\t53\tudp\t(?:\S+\t){9}(?<op>\d+)\t\S+\t(?<rp>\d+)\t"
+| where isnotnull(op)
+| eval day=strftime(_time,"%Y-%m-%d"), late=if(tonumber(op)=0,1,0), none=if(tonumber(op)>0 AND tonumber(rp)=0,1,0), ok=if(tonumber(op)>0 AND tonumber(rp)>0,1,0)
+| stats sum(ok) AS answered, sum(none) AS no_reply, sum(late) AS late BY day
+| eval pct=round(100*no_reply/(answered+no_reply),1)
+```
+
+The five-minute table is the second extraction with the `duration` column added, grouped by
+`tonumber(strftime(_time,"%M"))%5`.
+
+**One trap, because it gave a wrong answer first.** Taking the start of the reply's own flow as the
+time of the query returns a lag near zero for every late reply, which reads as "the firewall drops
+timely replies". `orig_pkts = 0` on all of those flows is what shows that Zeek saw no query in
+them.
+
 ## Still owed to this matrix
+
+**New, from the 22 December DNS measurement - where the DC's replies are held.** If the same Zeek log
+carries DNS from the Linux guests on that segment, whether their replies are late in the same minutes
+separates a fault of the NAT or the host from one of the DC. This comes before any further run that
+depends on working internet, because THEPUNISHER now asks the DC first. The
+[fifteen-second clock step](#a-fifteen-second-step-between-two-clocks) is owed an attribution as well,
+since every pairing across instruments rests on it.
 
 **New, from bundles 4a and 4b - a rule on the NTLM path, in both directions.** Lever 4 prevents RC4
 Kerberos and leaves `4776` as the only trace of the authentication that happens instead; Protected
