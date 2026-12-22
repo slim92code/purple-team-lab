@@ -535,7 +535,9 @@ of them measures a change to it:
    calibrates both against real egress - Windows Update, OneDrive, browser traffic - and moves
    them from "threshold lab-specific" to measured. **The root cause was found on 6 November
    and is not the NAT** - see the dated note below. Step 8 now begins with that fix rather than
-   with a diagnosis. **Measured 4 Dec 2026** - the fix was applied and `#15` measured against real egress;
+   with a diagnosis. **Corrected 22 December: it is the NAT**, through one IPv6
+   setting, and the fix went around the fault without ending it.
+   **Measured 4 Dec 2026** - the fix was applied and `#15` measured against real egress;
    see [the matrix](coverage-matrix.md#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026).
 
 9. **A third kill-chain run: after hardening, with internet.** The before-run and the after-run
@@ -581,6 +583,12 @@ of them measures a change to it:
    which is wrong in both direction and host, and attributed it to a GPO. The block is inbound on
    SPIDERMAN and is a local rule. The control itself is unaffected, since every failure mode here
    presents identically.
+
+   **Added 22 December: check the NAT before the run.** `natIp6Enable` must read `0` in
+   `C:\ProgramData\VMware\vmnetnat.conf` on the host. With `1` the guests lose the internet for a
+   little over a minute in every five, and a run whose point is working egress would be measuring
+   that. The setting is outside every snapshot, so a revert does not touch it, but a VMware upgrade
+   may. [The eleven-minute test](coverage-matrix.md#the-test) shows a stall directly.
 
 Snapshot order: `v4-pre-hardening` (done) → `v4-post-logging` → `v4-post-benign` → one per bundle.
 
@@ -652,15 +660,15 @@ Snapshot order: `v4-pre-hardening` (done) → `v4-post-logging` → `v4-post-ben
 > only ever made on the two workstations). SPIDERMAN was powered off and remains recorded rather
 > than verified, on both the binding and the resolver order.
 >
-> **"Lossy" was late, and the DC was never repaired - measured 22 Dec 2026.** The re-measurement
-> promised above is done. On every day with data since 2 November, between 14% and 66% of the DC's
-> outbound DNS attempts had no reply within about ten seconds, and nearly as many replies then arrived
-> late. On 22 December the stalls came on a five-minute cycle, and between them the DC was answered
-> within a second. So the single probes in the 6 November table, Kali in 11 ms while the Windows hosts
-> timed out, may have compared two moments rather than two systems. The 4 December fix gave the
-> workstations a way around the DC and left its own path as it was, and THEPUNISHER now asks the DC
-> first. Where the replies are held is not established. Full measurement:
-> [the matrix](coverage-matrix.md#the-dcs-dns-replies-arrive-late-and-the-firewall-is-not-the-reason---measured-22-dec-2026).
+> **The two faults are one, and it is the NAT - measured and repaired 22 Dec 2026.** The re-measurement
+> promised above is done. With `natIp6Enable = 1` the VMware NAT service stops forwarding for a little
+> over a minute in every five, for every guest measured, Linux included, and for TCP as well as DNS,
+> while the host itself loses nothing. The "lossy" UDP/53 was that: the replies are late, not lost. So
+> the single probes in the table above, Kali in 11 ms while the Windows hosts timed out, may have
+> compared two moments rather than two systems. The 4 December fix took IPv6 off the Windows hosts and
+> left it on in the NAT, so the DC's own DNS stayed 30 to 40% without a timely reply on the two days
+> after it. With `natIp6Enable = 0` on the host the stalls stopped. Full measurement:
+> [the matrix](coverage-matrix.md#the-dcs-dns-replies-arrive-late-and-the-nats-ipv6-is-the-reason---measured-22-dec-2026).
 
 **The two axes, and where they touch.** Steps 4-7 run the hardening axis: before → bundles →
 after, measuring verdicts and coverage. Step 8 runs the internet axis, which calibrates

@@ -1173,13 +1173,14 @@ default was flipped rather than after.
 > 32%, and it costs nothing. 357 of those records match a reply that reached the DC ten seconds or more
 > after its query, when the DC had stopped waiting. Of the other two, one is a second copy of a timely
 > reply and one has no query in the window. The firewall is not the cause of the delay: the same delay
-> is in Zeek on 2 to 9 November, before default Block existed.
+> is in Zeek on 2 to 9 November, before default Block existed. The cause is the IPv6 setting of the
+> VMware NAT, switched off the same day.
 >
 > **One sentence above is wrong.** The DC does not perform full recursion *rather than* forwarding. It
 > forwards to `192.168.182.2`, and walks the root servers when the forwarder is silent for three
 > seconds (`UseRootHint True`, `Timeout 3`, read 22 December). That is why both kinds of sender appear.
 > Full measurement:
-> [the DC's DNS replies arrive late](#the-dcs-dns-replies-arrive-late-and-the-firewall-is-not-the-reason---measured-22-dec-2026).
+> [the DC's DNS replies arrive late](#the-dcs-dns-replies-arrive-late-and-the-nats-ipv6-is-the-reason---measured-22-dec-2026).
 
 ### The plan's own prediction about IPv6 was wrong, and the measurement says why
 
@@ -4071,12 +4072,13 @@ hosts, and `8.8.8.8` as secondary DNS on SPIDERMAN and THEPUNISHER. Verified wit
 host. Windows Update stayed blocked by the `NoAutoUpdate=1` policy; a manual `UsoClient` scan did
 not visibly start a download, so **Windows Update traffic is not in this window.**
 
-> **Corrected 22 December.** The UDP/53 half of this was neither described nor repaired correctly. The
-> replies are late rather than lost, and the delay was measured between the DC and its upstream
-> servers, not between the guests and the DC. A second resolver on the workstations goes around that
-> path and does not mend it: the DC's own rate on 5 and 6 December was still 39.7% and 30.0% without a
-> timely reply. See
-> [the 22 December measurement](#the-dcs-dns-replies-arrive-late-and-the-firewall-is-not-the-reason---measured-22-dec-2026).
+> **Corrected 22 December.** The two faults are one, and this fix did not end it. With `natIp6Enable = 1`
+> the VMware NAT service stops forwarding for a little over a minute in every five, for every guest
+> measured, and that is what made UDP/53 look lossy. The replies are late rather than lost, and the
+> delay is between the guests and the internet, not between the guests and the DC. The fix above took
+> IPv6 off the Windows hosts and left it on in the NAT, so on 5 and 6 December the DC still had 39.7%
+> and 30.0% of attempts without a timely reply. Repaired on the host on 22 December. See
+> [that day's measurement](#the-dcs-dns-replies-arrive-late-and-the-nats-ipv6-is-the-reason---measured-22-dec-2026).
 
 ### Measurement 1 - the shipped rule, threshold removed, top 10 buckets
 
@@ -4333,22 +4335,28 @@ tuning one. Its gate compares the staleness of a host's Windows channels against
 flows normally is invisible to it. Here it would not have fired under any tuning: nothing was stale.
 What the estate needs is a per-host, per-channel list of expected inputs, which is now owed twice over.
 
-## The DC's DNS replies arrive late, and the firewall is not the reason - measured 22 Dec 2026
+## The DC's DNS replies arrive late, and the NAT's IPv6 is the reason - measured 22 Dec 2026
 
 The [15 December entry on default inbound Block](#default-inbound-block-applied---and-nothing-broke-that-these-checks-could-see)
 left two things open: the rate at which the DC's firewall drops DNS replies, and whether those drops
-cost anything. Both are answered here.
+cost anything. Both are answered here, and following the delay behind them led to its cause.
 
 **48% of the DC's outbound DNS attempts had no reply within about ten seconds, and 95% of the missing
-replies did arrive, between 10 and 79 seconds after the query.** The delay is upstream of the DC. The
-firewall drops two thirds of the late replies and leaves the timely ones alone, so the drops are a
-symptom, they cost nothing, and no allow rule is needed.
+replies did arrive, between 10 and 79 seconds after the query.** The firewall drops two thirds of the
+late replies and leaves the timely ones alone, so the drops are a symptom, they cost nothing, and no
+allow rule is needed.
+
+**The cause is one setting on the host.** With `natIp6Enable = 1` the VMware NAT service stopped
+forwarding for a little over a minute in every five, for every guest measured and for TCP as well as
+DNS. With `natIp6Enable = 0` the stalls stopped. The two faults recorded on 6 November, an IPv6 prefix
+with no route out and a lossy UDP/53, are therefore one: the first causes the second.
 
 ### What was measured
 
-The window is 22 December, 16:40 to 17:45 (UTC+1). It covers the cold boot of HYDRA-DC, whose DNS
-service started at 16:46:06. The host's VPN was off before the guests were started. Two instruments:
-Zeek's `conn.log`, one row per flow, and the DC's `pfirewall.log`, one record per dropped packet.
+The window for the DC's own traffic is 22 December, 16:40 to 17:45 (UTC+1). It covers the cold boot of
+HYDRA-DC, whose DNS service started at 16:46:06. The host's VPN was off before the guests were started.
+Two instruments: Zeek's `conn.log`, one row per flow, and the DC's `pfirewall.log`, one record per
+dropped packet.
 
 Configuration read on HYDRA-DC the same day: forwarder `192.168.182.2` with `Timeout 3` and
 `UseRootHint True`; recursion with `Timeout 8`, `RetryInterval 3`, `AdditionalTimeout 4`. The DC
@@ -4390,14 +4398,14 @@ Three things separately rule the firewall out as the cause of the delay:
 1. **The replies are already late on the wire**, at the sensor, whatever the DC then does with them.
 2. **It leaves timely replies alone**, one record against 597.
 3. **The fault is older than the control.** The DC's default inbound action was `Allow` until
-   10 November. On the five days with data before that, 60% of its attempts went unanswered.
+   10 November. On the five days with data before that, 60% of its IPv4 attempts went unanswered.
 
 **Both readings offered on 15 December were half right.** The first is right that answers are lost to
 the resolver and wrong that the firewall loses them. The second is right that the drops are harmless.
 Whether another server had already supplied the same answer was not measured per name, and does not
 decide it: the DC had stopped waiting either way.
 
-### It stalls for two minutes in every five
+### It stalls on a five-minute cycle
 
 By the minute in which the attempt was made, modulo five:
 
@@ -4412,10 +4420,9 @@ By the minute in which the attempt was made, modulo five:
 In minutes 3, 4 and 0 the DC's DNS is healthy: 96% of attempts are answered within a second. In
 minutes 1 and 2, 56% get nothing in time, and 554 of the 561 unanswered attempts fall there.
 
-So do 85% of all attempts, and that cuts both ways. A burst of lookups may be causing the stall, or
-the stall may be causing the burst, since an unanswered attempt is retried against another server.
-**Which of the two it is has not been established**, and neither has what runs on a five-minute
-period. The cycle has been measured on one day only.
+So do 85% of all attempts, but that burst is an effect and not the trigger. Minute 0, in which the
+stall begins, holds 74 attempts, close to the quiet minutes and nowhere near the 532 that follow. An
+unanswered attempt is retried against another server, and that is where the rest come from.
 
 **This is why spot checks kept disagreeing.** Of fifteen lookups run by hand on the DC, fourteen
 returned in 0.03 to 0.25 s and one in 1.12 s, in the same hour in which half the attempts went
@@ -4423,9 +4430,86 @@ unanswered. Only their duration was recorded, not their answer. The 6 November c
 [`README.md`](README.md), Kali answered in 11 ms while the Windows hosts timed out, rests on probes of
 the same kind and may have compared two moments rather than two systems.
 
+### The other guests stall in the same minutes
+
+UDP/53 attempts from each guest to any server but the DC, 1 November to 22 December. A minute counts
+as stalled when five or more of the DC's own attempts in it went unanswered, so the DC's row would be
+circular and is left out:
+
+| Guest | No reply, other minutes | No reply, stalled minutes |
+| ----- | ----------------------- | ------------------------- |
+| THEPUNISHER | 86 of 427, 20% | 50 of 95, **53%** |
+| SPIDERMAN | 57 of 697, 8% | 130 of 194, **67%** |
+| `wazuh-vm`, Linux | 124 of 445, 28% | 126 of 266, **47%** |
+| `192.168.182.151`, the sensor by elimination, Linux | 789 of 5,358, 15% | 606 of 1,606, **38%** |
+
+**So the fault is not the DC's, and it is not Windows'.** Nor is it DNS alone. On 22 December from
+16:50 to 19:05, in minute 1 of the cycle, 15 of 79 TCP flows to the internet had no reply, against
+none of 174 in minutes 3 and 4. For DNS in the same window it was 383 of 520 against none of 934.
+
+### The host does not stall
+
+[One script](#the-test) ran on the host and on HYDRA-DC at the same time: a random name looked up at
+`8.8.8.8` about three times a second, for eleven minutes.
+
+| Minute (UTC) | Host, over 1 s | HYDRA-DC, over 1 s |
+| ------------ | -------------- | ------------------ |
+| 17:51 | 0 of 169 | 4 of 11 |
+| 17:56 | 0 of 169 | **5 of 5** |
+| 18:01 | 0 of 143 | **5 of 5** |
+| Whole run | 5 of 1,836, longest 1.1 s | 25 of 1,227, longest 12.6 s |
+
+A stalled lookup runs into the client's own limit of about 12 s, which is why so few complete in those
+minutes. The host reaches the same server over the same uplink but not through the NAT, so the uplink
+is not at fault. Zeek had seen the DC's queries on the wire during earlier stalls, so the virtual
+switch was carrying traffic. What is left is the NAT service.
+
+### The cause, with all four combinations tried
+
+The file is `C:\ProgramData\VMware\vmnetnat.conf` on the host, VMware Workstation 25.0.0 build
+24995812. The same test ran on HYDRA-DC each time, and the NAT service was restarted before each of
+the last three runs:
+
+| `natIp6Enable` | `[dns] autodetect` | Over 1 s | Stalled minutes (UTC) |
+| -------------- | ------------------ | -------- | --------------------- |
+| 1 | 1, as found | 25 of 1,227 | 17:51, 17:56, 18:01 |
+| **0** | 0, with `8.8.8.8` and `1.1.1.1` named | 1 of 1,839 | **none**, three were due |
+| 1 | 0, with the same two named | 17 of 1,343 | 18:26, 18:31, 18:36 |
+| **0** | 1, **the state it was left in** | **0 of 1,843** | **none**, two were due |
+
+**`natIp6Enable` decides it and `autodetect` does not.** Nor was it the restart, which came before
+both a clean run and a stalled one.
+
+### What sets it off
+
+From 16:50 to the end of the last test, one address sent IPv6 to the internet:
+`fd15:4ba5:5a2b:1008:3313:ec2:a55c:e33e`, over TCP to port 80 on twelve addresses, the listed ones in
+`2620:2d:4000:1::` and `2620:2d:4002:1::`, which is Canonical's range. It starts at second 47 of the
+five-minute cycle by the sensor's clock, and the stall starts at second 47 or 48 by the DC's. Those two
+clocks had been [fifteen seconds apart](#a-fifteen-second-step-between-two-clocks) earlier that evening,
+so which comes first within the minute is not claimed. The count is firmer: 32 cycles passed with the
+NAT's IPv6 on, and the address appears in 32.
+
+That is the shape of NetworkManager's connectivity check, which runs every 300 seconds by default and
+which Ubuntu points at an HTTP address. **Neither the guest nor the process was identified**, so the
+trigger is known by its timing and its destination, not by name.
+
+### The repair, and what it changes
+
+`natIp6Enable = 0` since 22 December, 19:42 (UTC+1). It is the only line changed. The file as found is
+kept beside it as `vmnetnat.conf.original`.
+
+- **The NAT no longer advertises `fd15:4ba5:5a2b:1008::/64`**, so any path between guests over that
+  prefix ends when their addresses lapse. A dual-stack run would need the setting back, and the stall
+  would come back with it.
+- **The setting is on the host, outside every snapshot.** A VMware upgrade or a reset of the virtual
+  networks may undo it, so it belongs in the pre-flight of any run that needs the internet.
+- **The evidence is short.** Five stalls were due in the two clean runs and none came. That is
+  twenty-two minutes, not a day.
+
 ### It was there on every day with data
 
-The same classification over whole days, from 1 November:
+The same classification over whole days, from 1 November, for the DC's IPv4 attempts:
 
 | Day | Attempts | No reply in about 10 s | Late replies |
 | --- | -------- | ---------------------- | ------------ |
@@ -4448,13 +4532,19 @@ The same classification over whole days, from 1 November:
 Over all fifteen days, 25,916 of 50,747 attempts had no timely reply, and 24,436 late replies were
 seen. The differences between days are not read as a trend.
 
+**The table counts IPv4 only.** Over the same period HYDRA-DC also sent 72,571 DNS attempts over IPv6,
+from `fd15:4ba5:5a2b:1008:d003:b3ab:80f9:55bb`, and not one was answered.
+
 - **Both measured runs were taken with this fault present**: the before-run on 6 November, and the
   after-run and step 8 on 4 December. No cell has been re-examined for it.
-- **The 4 December fix did not reach it.** That fix gave the workstations a second resolver and took
-  IPv6 out of the way. The DC's own path was not touched, and on 5 and 6 December it still left 39.7%
+- **The 4 December fix did not reach it.** That fix took IPv6 off the Windows hosts and gave the
+  workstations a second resolver. The NAT kept IPv6 on, and on 5 and 6 December the DC still had 39.7%
   and 30.0% of attempts without a timely reply.
 - **The VPN is not the cause.** It was off on 4 to 6 December and on 22 December, and on for part of
   15 December. All of those days sit inside the same range.
+- **The cause itself was shown on 22 December only.** The earlier days carry the same late replies, and
+  the NAT was advertising the same prefix in November and on 6 December, but the five-minute cycle was
+  not tabulated for them.
 
 ### A fifteen-second step between two clocks
 
@@ -4473,9 +4563,8 @@ two hosts: the offset has to be measured at both ends of a run, not assumed.
 
 ### What is not established
 
-- **Where the replies are held.** The forwarder and the servers the DC asks directly are late alike,
-  130 and 123 of the first 253 drops. What they share is the VMware NAT, the host and its uplink, and
-  nothing here separates those three.
+- **How one guest's IPv6 connections stop the whole service.** The setting and the timing are
+  measured. The mechanism inside the NAT service is not.
 - **Why 182 late replies passed the firewall when 358 did not.** As far as the DNS service's own
   counter can say, they reached it and were discarded there: `Unmatched responses received` rose by 51
   between 17:25 and 17:41, while Zeek saw 45 late replies without a drop record. The dropped ones are
@@ -4520,21 +4609,53 @@ index=* sourcetype=zeek source="*conn.log" "192.168.182.135" earliest="11/01/202
 ```
 
 The five-minute table is the second extraction with the `duration` column added, grouped by
-`tonumber(strftime(_time,"%M"))%5`.
+`tonumber(strftime(_time,"%M"))%5`. The table by guest captures the sender instead of fixing it, marks
+each minute with the DC's unanswered count through `eventstats`, and splits at five.
+
+The trigger, which an earlier search missed because it grouped by destination and the destination
+rotates:
+
+```spl
+index=* sourcetype=zeek source="*conn.log" earliest="12/22/2026:16:50:00"
+| rex field=_raw "^[\d.]+\t\S+\t(?<src>\S+)\t\d+\t(?<dst>\S+)\t(?<port>\d+)\t(?<proto>\w+)\t"
+| where match(src,"^(fd15|fe80)") AND NOT match(dst,"^(ff0|fe80|fd15)")
+| eval phase=_time%300, cycle=floor(_time/300)
+| stats count, dc(cycle) AS cycles, dc(dst) AS addresses, min(phase) AS first, median(phase) AS middle, stdev(phase) AS spread, values(dst) AS examples BY src port proto
+```
 
 **One trap, because it gave a wrong answer first.** Taking the start of the reply's own flow as the
 time of the query returns a lag near zero for every late reply, which reads as "the firewall drops
 timely replies". `orig_pkts = 0` on all of those flows is what shows that Zeek saw no query in
 them.
 
+### The test
+
+It changes nothing and doubles as a pre-flight check. A stall shows as a maximum near 12,000 ms. Eleven
+minutes cover at least two cycles:
+
+```powershell
+& {
+  $end = (Get-Date).AddMinutes(11); $rows = [ordered]@{}
+  while ((Get-Date) -lt $end) {
+    $min = [DateTime]::UtcNow.ToString("HH:mm")
+    if (-not $rows.Contains($min)) { $rows[$min] = [pscustomobject]@{ UTC = $min; Lookups = 0; Slow = 0; MaxMs = 0 } }
+    $ms = [int](Measure-Command { Resolve-DnsName "x$(Get-Random).google.com" -Server 8.8.8.8 -Type A -DnsOnly -ErrorAction SilentlyContinue | Out-Null }).TotalMilliseconds
+    $rows[$min].Lookups++
+    if ($ms -gt 1000) { $rows[$min].Slow++ }
+    if ($ms -gt $rows[$min].MaxMs) { $rows[$min].MaxMs = $ms }
+    Start-Sleep -Milliseconds 300
+  }
+  $rows.Values | Format-Table -AutoSize
+}
+```
+
 ## Still owed to this matrix
 
-**New, from the 22 December DNS measurement - where the DC's replies are held.** If the same Zeek log
-carries DNS from the Linux guests on that segment, whether their replies are late in the same minutes
-separates a fault of the NAT or the host from one of the DC. This comes before any further run that
-depends on working internet, because THEPUNISHER now asks the DC first. The
-[fifteen-second clock step](#a-fifteen-second-step-between-two-clocks) is owed an attribution as well,
-since every pairing across instruments rests on it.
+**New, from the 22 December DNS measurement - two loose ends.** The first is which of the two clocks
+[moved by fifteen seconds](#a-fifteen-second-step-between-two-clocks), because every pairing across
+instruments rests on it. The second is which guest makes the five-minute IPv6 check that
+[set the stalls off](#what-sets-it-off). With the NAT's IPv6 off that one is a matter of record and
+no longer of repair.
 
 **New, from bundles 4a and 4b - a rule on the NTLM path, in both directions.** Lever 4 prevents RC4
 Kerberos and leaves `4776` as the only trace of the authentication that happens instead; Protected
