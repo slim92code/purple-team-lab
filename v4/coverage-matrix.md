@@ -2835,6 +2835,12 @@ re-author them. What is fixed here is the **order**, the **measurement per phase
 1. **Capture the attack START timestamp** for each phase. Every measurement window is bounded from
    it and widened by **+1 h** for the HYDRA-DC clock skew this matrix documents. Correlate on
    content, never on exact host time.
+   **Corrected 22 December:** the hour is HYDRA-DC's time zone, `FLE Standard Time` against the
+   workstations' `Central Europe Standard Time`, not a skew, as
+   [the 15 December note](#the-instrument-that-works-is-on-the-sensor-not-the-host) records. A real
+   lag does exist, in the DC's firewall log: the sum of the clock corrections since its last boot. A
+   reboot before the run keeps it to tens of seconds over a few hours, well inside the hour; see
+   [the 22 December section](#the-fifteen-seconds-are-in-the-log-not-in-a-clock).
 2. **Spray uses `fcastle:Password1`** - the before-column account (6 Nov), not v3's
    `pparker:Password2`. Pass-the-Ticket stays `SQLService`; there is no account choice there.
 3. **Phase 8 runs on BOTH hosts** - THEPUNISHER (has `RunAsPPL`, predicted to fail) and SPIDERMAN
@@ -4253,6 +4259,13 @@ SPIDERMAN, watched across four readings of file size against the record each wri
 HYDRA-DC showed the same fault with an offset of 9d 6h 10m 11s. THEPUNISHER's file did not grow at
 all while it was watched, so it is undetermined rather than cleared.
 
+> **Corrected 22 December.** The third row is wrong by six seconds: 15:18:44 less 10:02:07 is 9d 5h 16m
+> **37s**, so the offset was not stable to the second. And the six seconds are not flush lag. Security
+> `4616` shows SPIDERMAN's clock corrected by **+5.205 s** at 15:18:30, between the second and third
+> readings, and the log did not follow it; that accounts for them within the second the log keeps. That
+> is the mechanism this section leaves open, caught in the act; [the 22 December
+> section](#the-fifteen-seconds-are-in-the-log-not-in-a-clock) has the rest.
+
 The two offsets differ by **53m 40s**. That is consistent with the two guests having been suspended
 at different moments, each log anchored to its own; it is not proof of that, since the suspend times
 were not recorded.
@@ -4268,6 +4281,17 @@ add ticks to it. Or a buffer of log records may have survived the suspend in mem
 in order, each new event displacing an older one. **Neither is asserted.** An earlier draft of this
 section asserted the first, which was invention rather than measurement: a log writer would normally
 read the clock per record.
+
+> **Established 22 December, and it is the first.** The service holds a time base from its own start:
+> the log runs behind by the sum of the clock corrections made since then, which Security `4616`
+> records. The second candidate is refused twice over. On 22 December HYDRA-DC had no suspend at all,
+> only two corrections of 9.457 and 5.793 seconds, and its log fell that far behind, within what the log
+> can resolve. And here, SPIDERMAN's lag stepped by six seconds between two readings at the moment its
+> clock was corrected by 5.2, which a buffer draining in order would not do. SPIDERMAN's nine days here
+> are the same arithmetic: seven hours of corrections on 6 December, then almost nine days at once when
+> `vmtoolsd.exe` moved its clock forward on resume, while `mpssvc` kept counting from before. **The
+> suspend is not the fault, it is only what makes the correction large.** The figures are in [the 22
+> December section](#the-fifteen-seconds-are-in-the-log-not-in-a-clock).
 
 The practical point is that the two candidates do not differ in their remedy. A restart discharges
 either, and `MpsSvc` cannot be restarted on its own because too much depends on it, so the remedy is
@@ -4315,10 +4339,11 @@ corroborated by Zeek
 whose clock was never in question. The 10 November origin of the log is corroborated by filesystem
 metadata on the adjacent `pfirewall.log.old`, which the service does not write.
 
-> **Qualified 22 December.** "Never in question" no longer holds for the sensor in general: its clock
-> and the DC's [parted by fifteen seconds](#a-fifteen-second-step-between-two-clocks) that day, and
-> which of the two moved is not established. It does not reach the phase 11 records of 4 December,
-> which agree across both instruments to within about a second.
+> **Confirmed 22 December, from the other side.** The sensor's clock was checked that day against a
+> five-minute signal and did not move, while the DC's firewall log fell [fifteen seconds
+> behind](#the-fifteen-seconds-are-in-the-log-not-in-a-clock) its own corrected clock. The phase 11
+> records are firmer still: the same arithmetic predicts **zero** lag for them, because SPIDERMAN
+> rebooted after its last correction of 4 December and before the phase ran.
 
 ### Two gaps in the detection estate, from one fault
 
@@ -4485,10 +4510,10 @@ both a clean run and a stalled one.
 From 16:50 to the end of the last test, one address sent IPv6 to the internet:
 `fd15:4ba5:5a2b:1008:3313:ec2:a55c:e33e`, over TCP to port 80 on twelve addresses, the listed ones in
 `2620:2d:4000:1::` and `2620:2d:4002:1::`, which is Canonical's range. It starts at second 47 of the
-five-minute cycle by the sensor's clock, and the stall starts at second 47 or 48 by the DC's. Those two
-clocks had been [fifteen seconds apart](#a-fifteen-second-step-between-two-clocks) earlier that evening,
-so which comes first within the minute is not claimed. The count is firmer: 32 cycles passed with the
-NAT's IPv6 on, and the address appears in 32.
+five-minute cycle by the sensor's clock, and the stall starts at second 47 or 48 by the DC's. The DC's
+clock [fell up to thirteen seconds behind](#the-fifteen-seconds-are-in-the-log-not-in-a-clock) between
+its corrections that evening, so which comes first within the minute is not claimed. The count is
+firmer: 32 cycles passed with the NAT's IPv6 on, and the address appears in 32.
 
 That is the shape of NetworkManager's connectivity check, which runs every 300 seconds by default and
 which Ubuntu points at an HTTP address. **Neither the guest nor the process was identified**, so the
@@ -4546,20 +4571,93 @@ from `fd15:4ba5:5a2b:1008:d003:b3ab:80f9:55bb`, and not one was answered.
   the NAT was advertising the same prefix in November and on 6 December, but the five-minute cycle was
   not tabulated for them.
 
-### A fifteen-second step between two clocks
+### The fifteen seconds are in the log, not in a clock
 
-Pairing one packet on both instruments also measures the offset between their clocks. The firewall log
-cuts to whole seconds, so a single pair bounds the offset to one second, and many pairs narrow it:
+Pairing one packet on both instruments also measures the offset between them. The firewall log keeps
+whole seconds, so a single pair bounds the offset to one second, and many pairs narrow it. The brackets
+below assume the log truncates; if it rounds, both rows move by half a second and the step between them
+does not change:
 
-| Pairs | Sensor clock minus DC clock |
-| ----- | --------------------------- |
+| Pairs | Sensor minus DC firewall log |
+| ----- | ---------------------------- |
 | up to 17:16 | between -0.25 and +0.14 s |
 | from 17:31 | between +14.5 and +15.2 s |
 
-The offset changed by about fifteen seconds in between, at once or gradually. **Which of the two clocks
-moved is not established.** The lags above are taken on the sensor's clock alone, so the change can
-only have touched a lag measured across it. It does matter for any later pairing of events across the
-two hosts: the offset has to be measured at both ends of a run, not assumed.
+The step between the two rows is **between 14.35 and 15.40 s**. Security `4616` on HYDRA-DC records two
+clock corrections in that gap, both by `vmtoolsd.exe`: **+9.457 s** at 17:22:43 and **+5.793 s** at
+17:25:11, **15.250 s** together, which is inside the step. On the same assumption, the two rows are
+reconciled exactly if the firewall log stood 0.10 to 0.25 s ahead of the sensor before the corrections,
+which the first row allows.
+
+**The DC's clock fell behind and was put right; its firewall log fell behind with it and was not.** The
+sensor's clock did not step: the five-minute check of [the section above](#what-sets-it-off) starts at
+second 47.1 of the cycle in 27 of the 28 cycles from 16:50 to 19:05, across the whole step.
+
+**So the rule is: the firewall log runs behind by the sum of the clock corrections made since the
+service last started.** A reboot clears it. That settles the mechanism left open on 15 December, in
+[its own section](#the-mechanism-is-not-established), and it is the same fault.
+
+| Case | Corrections since boot | Measured lag | Residual |
+| ---- | ---------------------- | ------------ | -------- |
+| HYDRA-DC, 22 Dec, across 17:25 | **15.250 s** | a step of 14.35 to 15.40 s | inside |
+| SPIDERMAN, 15 Dec, three samples | **796,580 / 796,580 / 796,585 s** | 796,591 / 796,591 / 796,597 s | +11, +11, +12 s |
+| HYDRA-DC, 15 Dec | **798,709 s** | 799,811 s | +1,102 s |
+| SPIDERMAN, phase 11, 4 Dec | **0 s** | agrees with Zeek to about a second | none |
+
+**SPIDERMAN's third sample is a test of its own.** Its measured lag is six seconds longer than the
+second's, and a correction of **+5.205 s** at 15:18:30 local falls between them, at 15:17:19 and
+15:18:44. The model moves by 5.2 s where the measurement moves by 6, which is the same step within the
+second the log keeps.
+
+The residuals are not explained. SPIDERMAN's eleven seconds over 9.2 days could be the delay between an
+event and the flush that writes it, since that lag was taken from the file's write time, but the delay
+was not measured; corrections under one second, which the query left out, are the other candidate.
+HYDRA-DC's eighteen minutes are larger than either. Its lag was taken from the last record in the file
+against the current clock, which would count any time the log recorded nothing before the reading; that
+was not recorded, and the file's size was next read eleven minutes later. A correction the search did
+not find would also do it. **That row agrees in size and is not exact, and the eighteen minutes are not
+explained.**
+
+**The last row is the useful one.** The model predicts zero lag for phase 11, because SPIDERMAN rebooted
+at 16:13:35 UTC on 4 December, after its last clock correction that day at 12:01:28 UTC, and phase 11 ran
+at 18:25:42 local. Zeek and the firewall log agreeing to the second is therefore not luck, and
+[the packet-for-packet agreement](#two-instruments-measured-15-december-agreeing-packet-for-packet)
+stands on a second footing.
+
+**No other figure in this section is touched by the offset.** Every lag here runs from a query to its
+late reply, both on the sensor's clock, and drops are matched to replies by server and port rather than
+by time.
+
+### Which days this reaches, and which it does not
+
+Boots come from `6005` and corrections from `4616`, both searched from 1 November. The lag at any moment
+is the sum of corrections since that host's last boot:
+
+| Host and window | Firewall log behind by |
+| --------------- | ---------------------- |
+| All three, before 10 Nov | the log did not exist |
+| HYDRA-DC, 13 Nov to the 4 Dec reboot | **101,319 s, 1 day 4h 09m**, if the DC was not suspended in that span |
+| SPIDERMAN, phase 11 on 4 Dec | 0 s |
+| SPIDERMAN, 6 Dec to the 15 Dec reboot | 7h 17m on 6 Dec, then up to 796,589 s, 9 days 5h 16m |
+| HYDRA-DC, 22 Dec from 19:58 | **37.6 s**, from four corrections that day |
+
+**The before-run is untouched**, because the firewall log did not exist on 6 November. It was created on
+10 November, as [the bundle 3b section](#the-intended-instrument-does-not-exist-and-cannot-be-repaired)
+records.
+
+**The DC's own firewall log was at least a day and four hours behind throughout the after-run, on the
+corrections found.** The search found none for HYDRA-DC between 13 November and 6 December, and no boot
+between 11 November and 4 December, so the figure assumes the DC ran without a suspend for three
+weeks. That is not shown. SPIDERMAN was suspended from 24 November to 3 December, and had the DC been
+suspended with it, a resume correction would be missing and the true lag far larger. Nothing in the step
+7 column rests on it - phase 11 is SPIDERMAN's log and Zeek - but no HYDRA-DC firewall timestamp from that
+window should be corrected by this figure until a DC record from it has been paired with Zeek.
+
+**HYDRA-DC was 37.6 s behind three hours and a quarter after its boot on 22 December, and it grows.**
+`vmtoolsd.exe` corrected the DC's clock four times in that span, by 5.8 to 13.3 s each, so that day the
+DC lost about twelve seconds an hour and the log kept every one of them. On 15 December it ran for an
+hour after its reboot and needed one correction, of 5.6 s, so the rate is not a constant of the machine.
+The lag belongs in the pre-flight of the next run and again at its end, with the reboot that clears it.
 
 ### What is not established
 
@@ -4651,11 +4749,13 @@ minutes cover at least two cycles:
 
 ## Still owed to this matrix
 
-**New, from the 22 December DNS measurement - two loose ends.** The first is which of the two clocks
-[moved by fifteen seconds](#a-fifteen-second-step-between-two-clocks), because every pairing across
-instruments rests on it. The second is which guest makes the five-minute IPv6 check that
-[set the stalls off](#what-sets-it-off). With the NAT's IPv6 off that one is a matter of record and
-no longer of repair.
+**New, from the 22 December measurements - three loose ends, none blocking.** The first is which guest
+makes the five-minute IPv6 check that [set the stalls off](#what-sets-it-off); with the NAT's IPv6 off
+that is a matter of record rather than repair. The second is a gap: **no rule in the estate reads `4616`
+or `6005`**, and `grep` over `detections/` finds neither. A clock moved by more than a few seconds is
+worth an alert in its own right, and the lab's own guests do it by days. The third is owed to
+[the step 7 figure](#which-days-this-reaches-and-which-it-does-not): pairing one HYDRA-DC firewall record
+from step 7 with Zeek, which settles whether the DC was suspended between 13 November and 4 December.
 
 **New, from bundles 4a and 4b - a rule on the NTLM path, in both directions.** Lever 4 prevents RC4
 Kerberos and leaves `4776` as the only trace of the authentication that happens instead; Protected

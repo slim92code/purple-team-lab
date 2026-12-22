@@ -590,6 +590,14 @@ of them measures a change to it:
    that. The setting is outside every snapshot, so a revert does not touch it, but a VMware upgrade
    may. [The eleven-minute test](coverage-matrix.md#the-test) shows a stall directly.
 
+   **And reboot the three Windows guests, for the firewall log rather than the clock.** That log runs
+   behind by the sum of the clock corrections made since the service last started, measured 22 December:
+   HYDRA-DC's was **37.6 s** behind three hours after its boot that day, and at least a day and four hours
+   behind through step 7. It grew by about twelve seconds an hour that day, so read it at the start and
+   at the end of the run. A reboot clears it, and `6005` with `4616` say how far it has drifted
+   again. See
+   [the matrix](coverage-matrix.md#the-fifteen-seconds-are-in-the-log-not-in-a-clock).
+
 Snapshot order: `v4-pre-hardening` (done) → `v4-post-logging` → `v4-post-benign` → one per bundle.
 
 > **Measured, 6 Nov 2026 - why the guests cannot browse, and why two earlier descriptions of it
