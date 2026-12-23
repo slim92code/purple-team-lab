@@ -2578,6 +2578,26 @@ held. The DC's three services were re-checked after its reboot and are still `Di
 `Stopped`, so the Server/Windows 10 split is confirmed on a second reading rather than inferred
 from one.
 
+> **Read again on 23 December: no cumulative update was installed, but the policy had been off since 4
+> December.** `UBR` is still 6456, 6456 and 169, and no host has an update waiting for a reboot. That is
+> the reading this section owed, and it covers steps 7 and 8. It does not cover what updates by a path
+> of its own, such as Edge or Defender. The freeze held with less than is declared here. At about 23:55
+> (UTC+1) on 4 December `NoAutoUpdate` and `AUOptions` were removed on all three hosts, to let update
+> traffic into [the step 8 window](#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026),
+> and nothing put them back: a change made for one window had no step that undid it. Step 7 had ended by
+> then.
+>
+> | Host | Found on 23 December | After the repair |
+> | ---- | -------------------- | ---------------- |
+> | THEPUNISHER, SPIDERMAN | `NoAutoUpdate` and `AUOptions` empty, the redirect still in place | both back at `1`, redirect in place |
+> | HYDRA-DC | `NoAutoUpdate` and `AUOptions` empty, never a redirect, `wuauserv` and `WaaSMedicSvc` at `3`, `UsoSvc` at `4` | both back at `1`, all three services at `4` |
+>
+> So the Server did not hold all three services either. A command given for the same window set
+> `wuauserv` to Manual, which explains that one. What moved `WaaSMedicSvc` is not known. The repair was
+> read back at once and not after a reboot, and only a reboot shows whether it holds, so
+> [the pre-flight of step 9](README.md#build-sequence) reads it again. The freeze now runs to the end of
+> step 9.
+
 ### The cost, declared rather than discovered later
 
 **Defender signature updates travel partly over the same channel.** Defender has been the most
@@ -2586,6 +2606,35 @@ November, under two different threat names - and its behaviour in the step 7 re-
 November's because its definitions are now pinned. That is a real confound on the one cell the
 hardening did not create, and it is written here so that a different Defender result in step 7 is
 read as *possibly frozen signatures* rather than as a finding about the hardening.
+
+> **Corrected 23 December.** The definitions were never pinned. Defender writes their version into its
+> own log, and by that log they changed **13 times** after the freeze, each time within about twenty
+> minutes of a boot or a resume. The version, and when it was first seen (UTC+1):
+>
+> | Host | On 11 Nov, at the freeze | Since |
+> | ---- | ------------------------ | ----- |
+> | HYDRA-DC | `1.463.217.0` | `1.463.246.0` 11 Nov 20:40, `1.463.274.0` 13 Nov 02:48, `1.463.586.0` 3 Dec 16:04, `1.463.606.0` 4 Dec 21:45, `1.463.622.0` 5 Dec 21:38, `1.467.10.0` 15 Dec 16:06, `1.467.123.0` 22 Dec 16:57 |
+> | THEPUNISHER | `1.463.226.0` | **`1.463.599.0` 4 Dec 12:34**, `1.467.10.0` 15 Dec 16:00, `1.467.123.0` 22 Dec 16:54 |
+> | SPIDERMAN | `1.463.226.0` | **`1.463.601.0` 4 Dec 16:04**, `1.467.9.0` 15 Dec 14:39, `1.467.123.0` 22 Dec 17:11 |
+>
+> **So step 7 ran on two sets of definitions.** Phases 1 to 5, in the night of 4 December, ran on
+> `1.463.226.0` on both workstations. Phases 6 to 12 ran from 13:04 that day, with THEPUNISHER already
+> on `1.463.599.0`. SPIDERMAN moved to `1.463.601.0` at 16:04, in the middle of phase 8. The confound
+> declared here is real and points the other way: a different Defender result in those phases may come
+> from newer definitions, not from frozen ones. The before-run had `1.463.84.0` on both.
+>
+> The command of 4 December also set Defender's `SignatureUpdateInterval` to `0`, on all three hosts. It
+> did not hold them either: seven of the thirteen changes came after it. Nothing on these hosts pins the
+> definitions, so the next run has to record the version and not assume it. The query:
+>
+> ```spl
+> index=* source="WinEventLog:Microsoft-Windows-Windows Defender/Operational" earliest="11/10/2026:00:00:00"
+> | rex field=_raw "(?i)(?:security intelligence|signature) version:\s*(?:AV:\s*)?(?<version>1\.\d+\.\d+\.\d+)"
+> | where isnotnull(version)
+> | stats count, min(_time) AS first, max(_time) AS last BY host version
+> | eval first=strftime(first,"%m-%d %H:%M"), last=strftime(last,"%m-%d %H:%M")
+> | sort host first
+> ```
 
 **Revert** is deleting `WUServer`, `WUStatusServer` and `UseWUServer`, and setting `NoAutoUpdate` to
 `0`.
@@ -2649,6 +2698,9 @@ dev build with the packaged release.)
 **Three named candidate causes is still better than an argument**, and two of the three are now
 pinned and written down. The third is a permanent limitation on one cell, and it belongs in the
 matrix rather than in a conversation about the matrix later.
+
+> **Corrected 23 December.** Candidate 2 was written down and was not pinned: the definitions moved 13
+> times after the freeze. See [the history](#the-cost-declared-rather-than-discovered-later).
 
 **Generalised, because it is the cheapest lesson here:** a before/after comparison has to version
 the *instruments* as well as the subject. This project pinned the estate carefully and never
@@ -2761,6 +2813,9 @@ not a misconfigured exclusion. Defender quarantined the same-named binary only o
 signature update. So this implant's detection depends on a definition that post-dates its first run,
 and the freeze pins definitions at the current (up-to-date) state - step 7 should therefore catch
 it, but the dependency is why the freeze was recorded as a confound rather than ignored.
+
+> **Corrected 23 December.** The freeze did not pin the definitions, and they moved during step 7
+> itself. See [the history](#the-cost-declared-rather-than-discovered-later).
 
 
 ### One thing the register surfaced on the way past
@@ -3682,6 +3737,12 @@ neither of which the freeze was meant to hold still. This is a real control succ
 above did not credit: Splunk `#9` caught the creation, and separately, on its own, Defender removed
 it. Neither rule nor analyst did that; it has not been counted anywhere in this matrix's scoring.
 
+> **Corrected 23 December.** The definitions were not pinned. THEPUNISHER had moved from `1.463.226.0`
+> to `1.463.599.0` at 12:34 that day, five hours before the first of these four detections. That
+> Defender removed the persistence stands. That it did so on frozen definitions does not, and whether
+> the older set would have caught it was not tested. See
+> [the history](#the-cost-declared-rather-than-discovered-later).
+
 **What survived.** `C:\Temp\update3.exe` is still present and was never removed, despite being the
 named process in three of the four detections above. `Get-FileHash -Algorithm SHA256`:
 `2886CCBC3C0D29EF05D830FE5EE075A151A45786803B22C85FD8D815580B8EC2`, 34,848,768 bytes, created
@@ -4078,6 +4139,14 @@ with no route out, and UDP/53 from the guests to the DC is lossy. Fixed with
 hosts, and `8.8.8.8` as secondary DNS on SPIDERMAN and THEPUNISHER. Verified with `curl` on each
 host. Windows Update stayed blocked by the `NoAutoUpdate=1` policy; a manual `UsoClient` scan did
 not visibly start a download, so **Windows Update traffic is not in this window.**
+
+> **Corrected 23 December.** The policy did not stay on. It was removed on all three hosts at about
+> 23:55, in the last hour of this window, to let that traffic in, and the scan was repeated. The
+> redirect was still in place on both workstations, and on the DC `UsoSvc`, which starts scans and
+> downloads, was still disabled. No cumulative update was installed, by
+> [the reading of 23 December](#windows-update-frozen-11-nov-2026---declared-with-its-cost). That
+> nothing was downloaded was not measured: the search made afterwards counted what the guests sent and
+> not what they received.
 
 > **Corrected 22 December.** The two faults are one, and this fix did not end it. With `natIp6Enable = 1`
 > the VMware NAT service stops forwarding for a little over a minute in every five, for every guest
@@ -4694,8 +4763,8 @@ Measured by `_indextime - _time`, by the day on which the records arrived, excep
 | 13 Nov | 1d 4h 09m | 1d 5h 04m, then 1d 5h 19m | 1d 5h 20m |
 | 24 Nov | 12d 14h 10m | 12d 15h 52m | 12d 16h 07m |
 | 3 Dec | 21d 15h 48m | none | 21d 18h 09m |
-| 4 Dec, 00:15 to 04:28 | 21d 22h 01m | 6h 17m | 22d 0h 30m, then 22d 1h 23m |
-| **4 Dec, step 7** | **22d 5h 39m** | **16h 51m** | 22d 9h 12m to 16:00, then none |
+| **4 Dec, step 7 by night**, 00:15 to 04:28 | 21d 22h 01m | 6h 17m | 22d 0h 30m, then 22d 1h 23m |
+| **4 Dec, step 7 by day**, from 12:27 | **22d 5h 39m** | **16h 51m** | 22d 9h 12m to 16:00, then none |
 | 5 Dec | none | none | none |
 | 6 Dec, 02:05 to 03:44 | none | 1h 44m, from `4616` | 3h 50m |
 | 6 Dec, afternoon | 8h 05m | 9h 07m | 7h 17m, from `4616` |
@@ -4704,8 +4773,8 @@ Measured by `_indextime - _time`, by the day on which the records arrived, excep
 
 > **Corrected 23 December.** This section first gave HYDRA-DC 101,319 s, 1 day 4h 09m, through step 7.
 > That was the sum of the corrections it could find, and it said that the figure assumed no suspend.
-> There were several. Measured by arrival, the DC's log was **22 days 5h 39m** behind through step 7,
-> about nineteen times as much.
+> There were several. Measured by arrival, the DC's log was **21 days 22h** behind in the night of step
+> 7 and **22 days 5h 39m** in the afternoon, about nineteen times as much.
 
 **The before-run is untouched**, because the firewall log did not exist on 6 November. It was created on
 10 November, as [the bundle 3b section](#the-intended-instrument-does-not-exist-and-cannot-be-repaired)

@@ -592,10 +592,10 @@ of them measures a change to it:
 
    **And reboot the three Windows guests, for the firewall log rather than the clock.** That log runs
    behind by the sum of the clock corrections made since the service last started, measured 22 December:
-   HYDRA-DC's was **37.6 s** behind three hours after its boot that day. Through step 7 it was **22 days
-   5h 39m** behind, and THEPUNISHER's 16h 51m. A reboot clears it, but it grows again while the host
-   runs, so read it at the start and at the end of the run: `_indextime - _time` on
-   `sourcetype=firewall`, whose median is 5 to 18 s when there is no lag. See
+   HYDRA-DC's was **37.6 s** behind three hours after its boot that day. Through step 7 it was **22
+   days** behind, and THEPUNISHER's 6 hours by night and 17 by day. A reboot clears it, but it grows
+   again while the host runs, so read it at the start and at the end of the run: `_indextime - _time`
+   on `sourcetype=firewall`, whose median is 5 to 18 s when there is no lag. See
    [the matrix](coverage-matrix.md#the-fifteen-seconds-are-in-the-log-not-in-a-clock).
 
    **Added 23 December: after that reboot, check the Windows logs of each host, and the pipeline rules.**
@@ -630,6 +630,29 @@ of them measures a change to it:
    repair. A missing row means that rule did not run. After the last phase, run it again with `earliest`
    at the start of the run and `max(result_count)` in place of `latest`, so that a gap which opened and
    closed during the run is not missed.
+
+   **Added 23 December: and read the patch level, because the update policy had been off.**
+   `NoAutoUpdate` and `AUOptions` were removed on 4 December and put back on 23 December
+   ([the matrix](coverage-matrix.md#windows-update-frozen-11-nov-2026---declared-with-its-cost)). After
+   the reboot, on each of the three hosts:
+
+   ```powershell
+   $v = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+   $a = Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'
+   "{0}: {1}.{2} NoAutoUpdate={3} AUOptions={4} UseWUServer={5}" -f $env:COMPUTERNAME, $v.CurrentBuild, $v.UBR, $a.NoAutoUpdate, $a.AUOptions, $a.UseWUServer
+   'wuauserv','UsoSvc','WaaSMedicSvc' | ForEach-Object { "$_=" + (Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\$_").Start }
+   "Defender " + (Get-MpComputerStatus).AntivirusSignatureVersion
+   ```
+
+   The pass is `19045.6456` on both workstations and `20348.169` on the DC, with `NoAutoUpdate` and
+   `AUOptions` at `1` on all three. `UseWUServer` is `1` on the workstations and empty on the DC, where
+   all three services must read `4`. The snapshot `v4-pre-step9-15dec` was taken while the policy was
+   off, so a revert to it brings that state back and the policy has to be set again first. Defender's
+   definitions are a different matter. Nothing pins them, and they moved 13 times since the freeze,
+   each time within about twenty minutes of a boot or a resume
+   ([the history](coverage-matrix.md#the-cost-declared-rather-than-discovered-later)). So wait half an
+   hour after the reboot, write the version down for each host, and read it again at the end. On 23
+   December all three were at `1.467.123.0`.
 
 Snapshot order: `v4-pre-hardening` (done) → `v4-post-logging` → `v4-post-benign` → one per bundle.
 
