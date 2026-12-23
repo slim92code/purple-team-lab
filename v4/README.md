@@ -592,11 +592,41 @@ of them measures a change to it:
 
    **And reboot the three Windows guests, for the firewall log rather than the clock.** That log runs
    behind by the sum of the clock corrections made since the service last started, measured 22 December:
-   HYDRA-DC's was **37.6 s** behind three hours after its boot that day, and at least a day and four hours
-   behind through step 7. It grew by about twelve seconds an hour that day, so read it at the start and
-   at the end of the run. A reboot clears it, and `6005` with `4616` say how far it has drifted
-   again. See
+   HYDRA-DC's was **37.6 s** behind three hours after its boot that day. Through step 7 it was **22 days
+   5h 39m** behind, and THEPUNISHER's 16h 51m. A reboot clears it, but it grows again while the host
+   runs, so read it at the start and at the end of the run: `_indextime - _time` on
+   `sourcetype=firewall`, whose median is 5 to 18 s when there is no lag. See
    [the matrix](coverage-matrix.md#the-fifteen-seconds-are-in-the-log-not-in-a-clock).
+
+   **Added 23 December: after that reboot, check the Windows logs of each host, and the pipeline rules.**
+   On 22 December THEPUNISHER's forwarder gave up on its Windows logs at boot and sent none for eight
+   hours, while everything else from the host kept arriving
+   ([the matrix](coverage-matrix.md#thepunisher-sent-no-windows-logs-for-eight-hours-and-seven-alerts-went-unanswered---22-dec-2026)).
+   That host's log records the check 92 times and two failures, and this run begins with three reboots.
+   All three hosts must show both `WinEventLog` and `XmlWinEventLog`, no more than a few minutes old:
+
+   ```spl
+   index=* (host=HYDRA-DC OR host=SPIDERMAN OR host=THEPUNISHER) earliest=-15m
+   | stats count, max(_indextime) AS last BY host sourcetype
+   | eval seconds_ago=now()-last
+   | sort host sourcetype
+   ```
+
+   Where one is missing, `Restart-Service SplunkForwarder` on that host brings it back, and the log is
+   read on from where it had stopped. Then, before the start and after the last phase, all three pipeline
+   rules must have run and found nothing. `Purple - Telemetry Gap` had raised this one within ten minutes,
+   and its seven alerts went unanswered:
+
+   ```spl
+   index=_internal sourcetype=scheduler savedsearch_name IN ("Purple - Telemetry Gap*", "Purple - Sensor Feed Stale*", "Purple - Wazuh Sensor Health*") earliest=-30m
+   | stats latest(result_count) AS results, max(_time) AS last_run BY savedsearch_name
+   | eval last_run=strftime(last_run,"%H:%M")
+   ```
+
+   The pass is three rows, each with `results` at 0, which is what it returned on 23 December after the
+   repair. A missing row means that rule did not run. After the last phase, run it again with `earliest`
+   at the start of the run and `max(result_count)` in place of `latest`, so that a gap which opened and
+   closed during the run is not missed.
 
 Snapshot order: `v4-pre-hardening` (done) → `v4-post-logging` → `v4-post-benign` → one per bundle.
 

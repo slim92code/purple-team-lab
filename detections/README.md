@@ -387,6 +387,10 @@ host is still sending data while its Windows event logs have gone stale. It exis
 that failure happened here. Every `WinEventLog` channel on THEPUNISHER stopped for 68 minutes
 while Perfmon kept arriving, and nothing noticed.
 
+> **Added 23 December 2026.** It happened again on 22 December, and this time the search found it ten
+> minutes after the boot and raised seven alerts before the repair, eight hours later. None was answered:
+> [the matrix](../v4/coverage-matrix.md#thepunisher-sent-no-windows-logs-for-eight-hours-and-seven-alerts-went-unanswered---22-dec-2026).
+
 The first version of it could not detect the worst case it was written for. It opened with
 `index=main earliest=-4h`, so a host whose Windows logs had been dead longer than the window
 produced no `win` row at all, the `chart` left that column null, and `isnotnull(win)` dropped

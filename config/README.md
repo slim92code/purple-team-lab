@@ -159,6 +159,12 @@ flowing.** The forwarder was alive; only its Windows Event Log inputs had wedged
 nothing to do with the Sysmon change, which came after. `Restart-Service SplunkForwarder`
 cleared it and every channel resumed within a minute.
 
+> **Cause found 23 December 2026.** From 00:25:39 that night the inputs were not wedged, they
+> had failed to start. `splunkd.log` on the host has the Windows log input killed at that second
+> for not answering within thirty seconds, and the forwarder does not try again until it is
+> restarted. It happened once more, on 22 December, and lasted eight hours:
+> [the matrix](../v4/coverage-matrix.md#thepunisher-sent-no-windows-logs-for-eight-hours-and-seven-alerts-went-unanswered---22-dec-2026).
+
 This is worse than the gap it was found chasing. A host whose security telemetry is dead but
 whose performance counters keep arriving **looks healthy in every "is this host reporting?"
 check there is.** Host count, event volume, agent status, the forwarder's own service state -
