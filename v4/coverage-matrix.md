@@ -4685,13 +4685,13 @@ second 47.1 of the cycle in 27 of the 28 cycles from 16:50 to 19:05, across the 
 service last started.** A reboot clears it. That settles the mechanism left open on 15 December, in
 [its own section](#the-mechanism-is-not-established), and it is the same fault.
 
-**It holds on all three hosts, in nine of the sixteen windows that can test it.** Splunk keeps the time
-at which it indexed each record, so `_indextime - _time` measures the lag directly, record by record. On
-days without a lag its median is 5 to 18 s, the ordinary trip of a record from the event to the index.
-There are 33 windows of five records or more with a lag of ten minutes or more. Seven of them arrived
-within a single minute and are backlogs. Ten, on the two workstations, have no list of `4616`
+**It holds on all three hosts, in fourteen of the sixteen windows that can test it.** Splunk keeps the
+time at which it indexed each record, so `_indextime - _time` measures the lag directly, record by
+record. On days without a lag its median is 5 to 18 s, the ordinary trip of a record from the event to
+the index. There are 33 windows of five records or more with a lag of ten minutes or more. Seven of them
+arrived within a single minute and are backlogs. Ten, on the two workstations, have no list of `4616`
 corrections back to the host's last boot, because those lists were read from 1 December and that boot
-was earlier. Sixteen are left to test the rule, and nine match, by median:
+was earlier. Sixteen are left to test the rule. Nine match on the corrections in the index, by median:
 
 | Host, and when the records arrived | Records | Corrections since boot | Measured | Difference |
 | ---------------------------------- | ------- | ---------------------- | -------- | ---------- |
@@ -4715,11 +4715,24 @@ Eight of the nine differ by no more than the ordinary trip. In the ninth, THEPUN
 the Windows time service was setting the clock back and `vmtoolsd.exe` forward again while the records
 were being written, which may account for the rest.
 
-**The other seven do not match and are no evidence for the rule.** Five are HYDRA-DC's, from 11
-November to 4 December. They exceed the indexed corrections by one to 21 days, because [not all of the
-DC's are there](#which-days-this-reaches-and-which-it-does-not). Two are from 6 December, THEPUNISHER
-from 02:05 to 03:44 and SPIDERMAN from 14:45 to 15:58, and exceed them by 71 s and by 1,261 s. In
-both, a backlog of older records arrived in the window's first minute, which can pull a median up.
+**Five more match once the DC's own log is read.** On the corrections in the index these five were short
+by one to 21 days. The DC's System log, read on 23 December, holds
+[the corrections that Splunk never received](#which-days-this-reaches-and-which-it-does-not), and with
+them every window of that host matches:
+
+| Host, and when the records arrived | Records | Corrections since boot | Measured | Difference |
+| ---------------------------------- | ------- | ---------------------- | -------- | ---------- |
+| HYDRA-DC, 11 Nov, 19:27 to 20:28 | 594 | 98,038 s | 98,042 s | +4 s |
+| HYDRA-DC, 24 Nov, 13:36 to 14:08 | 101 | 1,087,787 s | 1,087,799 s | +12 s |
+| HYDRA-DC, 3 Dec, 15:55 to 17:56 | 446 | 1,871,252 s | 1,871,260 s | +8 s |
+| HYDRA-DC, 4 Dec, 00:15 to 02:59 | 107 | 1,893,661 s | 1,893,672 s | +11 s |
+| HYDRA-DC, 4 Dec, 12:27 to 19:24 | 268 | 1,921,141 s | 1,921,154 s | +13 s |
+
+A correction of 10 s in the last minute of the first of these windows is left out, for the reason above.
+
+**The last two do not match.** Both are from 6 December, THEPUNISHER from 02:05 to 03:44 and SPIDERMAN
+from 14:45 to 15:58, and exceed their corrections by 71 s and by 1,261 s. In both, a backlog of older
+records arrived in the window's first minute, which can pull a median up.
 
 **One more was predicted before it was read.** On 22 December THEPUNISHER's firewall log ran 424 s
 behind, while [none of its Windows logs were reaching the index](#thepunisher-sent-no-windows-logs-for-eight-hours-and-seven-alerts-went-unanswered---22-dec-2026).
@@ -4781,19 +4794,56 @@ Measured by `_indextime - _time`, by the day on which the records arrived, excep
 records. **Nothing in the step 7 column rests on a lagging log either**: phase 11 is SPIDERMAN's log
 after its reboot, and Zeek, and no cell cites the firewall log of HYDRA-DC or THEPUNISHER.
 
-**The sum of `4616` is not the lag, because some clock changes are missing from the index, in either
-direction.** Five resumes moved the DC's clock and left nothing there, neither Security `4616` nor
-Kernel-General `1` from the System log, which agree on eleven corrections of a minute or more. They
-came before the records of 11 November (1d 3h 14m), 24 November (11d 10h), 3 December (9d 1h 38m) and
-twice on 4 December (6h 14m and 7h 38m). SPIDERMAN's `4616` has the last three of the same suspends,
-as 9d 2h 02m, 6h 15m and 7h 42m; its list was read from 1 December, so the first two were not checked.
-On 3 December that list holds two forward corrections of nine days, ten minutes apart, while its lag
-grew by one of them, so a step back between the two is missing. The DC's own log was not read, so
-whether these changes were never written or never delivered is not established.
+**The sum of `4616` in the index is not the lag, because Splunk does not hold every clock change.** Five
+resumes moved the DC's clock and left nothing in the index, neither Security `4616` nor Kernel-General
+`1` from the System log, which agree there on eleven corrections of a minute or more. The DC's own
+System log has all five, so Windows wrote them and they were never delivered:
 
-The query, for all three hosts. A lag is constant between two corrections, where a backlog arrives
-within a minute or two with a different delay on every record; windows of the second kind are left out
-of the tables above:
+| On the DC (UTC+1) | Clock moved forward by |
+| ----------------- | ---------------------- |
+| 11 Nov, 19:25:39 | 1d 3h 13m 58s |
+| 24 Nov, 13:34:49 | 11d 10h 01m 08s |
+| 3 Dec, 15:53:59 | 9d 1h 37m 46s |
+| **4 Dec, 00:13:36** | 6h 13m 28s |
+| **4 Dec, 12:23:18** | 7h 38m 00s |
+
+**What else was lost with them was measured, and step 7 is not touched.** Windows numbers the records of
+each channel in order, so a gap between two records that arrived is a record that did not. From 16:30 on
+3 December to 19:00 on 4 December, over every forwarded Windows channel of the three hosts, there are
+nine gaps, and all nine are at a resume:
+
+| Resume (UTC+1) | Records missing | First record after it |
+| -------------- | --------------- | --------------------- |
+| HYDRA-DC, 4 Dec 00:13:36 | 85: Security 36, Sysmon 22, TaskScheduler 21, System 6 | within 2 s |
+| HYDRA-DC, 4 Dec 12:23:18 | 99: Security 46, TaskScheduler 29, Sysmon 15, System 9 | within 3 s |
+| THEPUNISHER, 4 Dec 12:24:22 | 1: Application | at once |
+
+The phases of step 7 ran from 00:36 to 03:52 and from 13:04 to 18:49, and in both spans no record is
+missing on any host. SPIDERMAN lost none at the same two resumes. Why the DC did is not established, and
+its other three resumes were not measured this way. The query, which can prove the same for any run:
+
+```spl
+index=* (host=HYDRA-DC OR host=THEPUNISHER OR host=SPIDERMAN) (sourcetype=WinEventLog OR sourcetype=XmlWinEventLog) earliest="12/03/2026:16:30:00" latest="12/04/2026:19:00:00"
+| rex field=_raw "(?:RecordNumber=|<EventRecordID>)(?<record>\d+)"
+| eval record=tonumber(record)
+| dedup host source record
+| sort 0 host source record
+| streamstats current=f last(record) AS previous, last(_time) AS previous_time BY host source
+| eval missing=record-previous-1
+| where missing>0
+| sort 0 -missing
+| eval gap_start=strftime(previous_time,"%m-%d %H:%M:%S"), gap_end=strftime(_time,"%m-%d %H:%M:%S")
+| table host source gap_start gap_end missing
+```
+
+SPIDERMAN's `4616` has the last three of the DC's suspends, as 9d 2h 02m, 6h 15m and 7h 42m; its list
+was read from 1 December, so the first two were not checked. On 3 December that list holds two forward
+corrections of nine days, ten minutes apart, while its lag grew by one of them, so a step back between
+the two is missing there as well. SPIDERMAN's own log was not read.
+
+The query for the lag, for all three hosts. A lag is constant between two corrections, where a backlog
+arrives within a minute or two with a different delay on every record; windows of the second kind are
+left out of the tables above:
 
 ```spl
 index=* sourcetype=firewall earliest="11/01/2026:00:00:00"
@@ -4967,15 +5017,17 @@ change the estate the run measures.
 
 **New, from the 22 December measurements - three loose ends, none blocking.** The first is which guest
 makes the five-minute IPv6 check that [set the stalls off](#what-sets-it-off); with the NAT's IPv6 off
-that is a matter of record rather than repair. The second is a gap: **no rule in the estate reads
-`4616` or `6005`**, and `grep` over `detections/` finds neither. A clock moved by more than a few
-seconds is worth an alert in its own right, and the lab's own guests do it by days. But those events
-would not be enough, since five of the DC's resumes left none in the index. A rule on the trip itself,
-the median of `_indextime - _time` by host and sourcetype, would have caught every lag of an hour or
-more in [the table](#which-days-this-reaches-and-which-it-does-not), and it is the per-input check
-that [the telemetry gap section](#two-gaps-in-the-detection-estate-from-one-fault) asks for. The third
-is why some clock changes are missing from the index, five on the DC and one on SPIDERMAN. The DC's
-own System log would tell a change never written from one never delivered.
+that is a matter of record rather than repair. The second is a gap: **no rule in the estate reads `4616`
+or `6005`**, and `grep` over `detections/` finds neither. A clock moved by more than a few seconds is
+worth an alert in its own right, and the lab's own guests do it by days. But those events would not be
+enough, since five of the DC's resumes left none in the index. A rule on the trip itself, the median of
+`_indextime - _time` by host and sourcetype, would have caught every lag of an hour or more in
+[the table](#which-days-this-reaches-and-which-it-does-not), and it is the per-input check that
+[the telemetry gap section](#two-gaps-in-the-detection-estate-from-one-fault) asks for. The third is why
+Splunk loses records when the DC resumes from a suspend.
+[The two losses measured](#which-days-this-reaches-and-which-it-does-not) are outside step 7. Indexer
+acknowledgment, `useACK` on the forwarder, is the setting made for records lost in transit; whether it
+is off here was not read, and turning it on changes the estate, so it waits until after step 9.
 
 **New, from bundles 4a and 4b - a rule on the NTLM path, in both directions.** Lever 4 prevents RC4
 Kerberos and leaves `4776` as the only trace of the authentication that happens instead; Protected

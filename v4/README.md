@@ -591,12 +591,14 @@ of them measures a change to it:
    may. [The eleven-minute test](coverage-matrix.md#the-test) shows a stall directly.
 
    **And reboot the three Windows guests, for the firewall log rather than the clock.** That log runs
-   behind by the sum of the clock corrections made since the service last started, measured 22 December:
-   HYDRA-DC's was **37.6 s** behind three hours after its boot that day. Through step 7 it was **22
-   days** behind, and THEPUNISHER's 6 hours by night and 17 by day. A reboot clears it, but it grows
-   again while the host runs, so read it at the start and at the end of the run: `_indextime - _time`
-   on `sourcetype=firewall`, whose median is 5 to 18 s when there is no lag. See
-   [the matrix](coverage-matrix.md#the-fifteen-seconds-are-in-the-log-not-in-a-clock).
+   behind by the sum of the clock corrections made since the service last started, measured 22
+   December: HYDRA-DC's was **37.6 s** behind three hours after its boot that day. Through step 7 it
+   was **22 days** behind, and THEPUNISHER's 6 hours by night and 17 by day. A reboot clears it, but it
+   grows again while the host runs, so read it at the start and at the end of the run:
+   `_indextime - _time` on `sourcetype=firewall`, whose median is 5 to 18 s when there is no lag. See
+   [the matrix](coverage-matrix.md#the-fifteen-seconds-are-in-the-log-not-in-a-clock). And suspend no
+   guest during the run: at five resumes
+   [the DC wrote events that Splunk never received](coverage-matrix.md#which-days-this-reaches-and-which-it-does-not).
 
    **Added 23 December: after that reboot, check the Windows logs of each host, and the pipeline rules.**
    On 22 December THEPUNISHER's forwarder gave up on its Windows logs at boot and sent none for eight
@@ -630,6 +632,12 @@ of them measures a change to it:
    repair. A missing row means that rule did not run. After the last phase, run it again with `earliest`
    at the start of the run and `max(result_count)` in place of `latest`, so that a gap which opened and
    closed during the run is not missed.
+
+   **Added 23 December: and at the end, prove that nothing is missing.** Windows numbers the records of
+   each channel in order, so
+   [the query for gaps](coverage-matrix.md#which-days-this-reaches-and-which-it-does-not), set to the
+   hours of the run, shows every record that did not arrive. The pass is no row. Step 7 passes it: its
+   only gaps are at two resumes, before the first phase and between the night and the afternoon.
 
    **Added 23 December: and read the patch level, because the update policy had been off.**
    `NoAutoUpdate` and `AUOptions` were removed on 4 December and put back on 23 December
