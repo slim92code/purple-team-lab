@@ -602,20 +602,23 @@ of them measures a change to it:
    On 22 December THEPUNISHER's forwarder gave up on its Windows logs at boot and sent none for eight
    hours, while everything else from the host kept arriving
    ([the matrix](coverage-matrix.md#thepunisher-sent-no-windows-logs-for-eight-hours-and-seven-alerts-went-unanswered---22-dec-2026)).
-   That host's log records the check 92 times and two failures, and this run begins with three reboots.
-   All three hosts must show both `WinEventLog` and `XmlWinEventLog`, no more than a few minutes old:
+   At every start the forwarder gives that input thirty seconds to answer. The host's log records it 92
+   times, two of them failures, and this run begins with three reboots. The check is by channel, because
+   a live channel hides a dead one of the same sourcetype:
 
    ```spl
-   index=* (host=HYDRA-DC OR host=SPIDERMAN OR host=THEPUNISHER) earliest=-15m
-   | stats count, max(_indextime) AS last BY host sourcetype
+   index=* (host=HYDRA-DC OR host=SPIDERMAN OR host=THEPUNISHER) (source="WinEventLog:Security" OR source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational") earliest=-15m
+   | stats count, max(_indextime) AS last BY host source
    | eval seconds_ago=now()-last
-   | sort host sourcetype
+   | sort host source
    ```
 
-   Where one is missing, `Restart-Service SplunkForwarder` on that host brings it back, and the log is
-   read on from where it had stopped. Then, before the start and after the last phase, all three pipeline
-   rules must have run and found nothing. `Purple - Telemetry Gap` had raised this one within ten minutes,
-   and its seven alerts went unanswered:
+   The pass is six rows, each no more than a few minutes old. On 23 December, after the repair, it
+   returned six, from 6 to 31 s old. Where one is missing, `Restart-Service SplunkForwarder` on that
+   host brings it back, and the log is read on from where it had stopped. Then, before the start and
+   after the last phase, all three pipeline rules must have run and found nothing.
+   `Purple - Telemetry Gap` had raised this one within ten minutes, and its seven alerts went
+   unanswered:
 
    ```spl
    index=_internal sourcetype=scheduler savedsearch_name IN ("Purple - Telemetry Gap*", "Purple - Sensor Feed Stale*", "Purple - Wazuh Sensor Health*") earliest=-30m

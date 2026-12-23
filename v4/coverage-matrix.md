@@ -4275,6 +4275,13 @@ The two offsets differ by **53m 40s**. That is consistent with the two guests ha
 at different moments, each log anchored to its own; it is not proof of that, since the suspend times
 were not recorded.
 
+> **Corrected 23 December.** HYDRA-DC's offset is eighteen minutes too long: it set the last record in
+> the file, written at 15:05:39 (UTC+1), against the clock at 15:24:01. Its log was **9d 5h 52m**
+> behind, and the two differ by about **35 minutes**. Nor is that the gap between two suspends. Each lag
+> is the sum of the clock corrections since that host's own boot, and the two had booted about three
+> hours apart on 6 December. See [the lag by host and
+> day](#which-days-this-reaches-and-which-it-does-not).
+
 The clocks themselves were correct. `[DateTime]::UtcNow`, read on all three within a minute, returned
 `14:40:40`, `14:41:17` and `14:41:18`, agreeing with an external UTC reference. `Get-Date` on
 SPIDERMAN read `15:20:47` while its log was stamping `10:00:48`.
@@ -4609,13 +4616,13 @@ second 47.1 of the cycle in 27 of the 28 cycles from 16:50 to 19:05, across the 
 service last started.** A reboot clears it. That settles the mechanism left open on 15 December, in
 [its own section](#the-mechanism-is-not-established), and it is the same fault.
 
-**It holds on all three hosts, wherever the corrections are in the index.** Splunk keeps the time at
-which it indexed each record, so `_indextime - _time` measures the lag directly, record by record. On days
-without a lag its median is 5 to 18 s, the ordinary trip of a record from the event to the index.
-Sixteen windows, of five records or more and a lag of ten minutes or more, can be set against the
-corrections that `4616` holds since the host's last boot. Ten more, on the two workstations, cannot,
-because their last boot came before 1 December, where their lists begin. Nine of the sixteen match, by
-median:
+**It holds on all three hosts, in nine of the sixteen windows that can test it.** Splunk keeps the time
+at which it indexed each record, so `_indextime - _time` measures the lag directly, record by record. On
+days without a lag its median is 5 to 18 s, the ordinary trip of a record from the event to the index.
+There are 33 windows of five records or more with a lag of ten minutes or more. Seven of them arrived
+within a single minute and are backlogs. Ten, on the two workstations, have no list of `4616`
+corrections back to the host's last boot, because those lists were read from 1 December and that boot
+was earlier. Sixteen are left to test the rule, and nine match, by median:
 
 | Host, and when the records arrived | Records | Corrections since boot | Measured | Difference |
 | ---------------------------------- | ------- | ---------------------- | -------- | ---------- |
@@ -4629,11 +4636,15 @@ median:
 | SPIDERMAN, 6 Dec, 03:08 to 03:44 | 28 | 13,799 s | 13,809 s | +10 s |
 | SPIDERMAN, 15 Dec, 14:28 to 15:54 | 34 | 796,589 s | 796,589 s | 0 s |
 
-Corrections are summed to the end of each window. Three windows have one inside them, HYDRA-DC's on 13
-November and both workstations' on 15 December, so there the sum and the median need not describe the
-same records. Eight of the nine differ by no more than the ordinary trip. In the ninth, THEPUNISHER on
-15 December, the Windows time service was setting the clock back and `vmtoolsd.exe` forward again while
-the records were being written, which may account for the rest.
+Corrections are summed to the last minute of each window. Four windows have some inside them, HYDRA-DC's
+on 13 November, SPIDERMAN's on 6 December and both workstations' on 15 December, so there the sum and
+the median need not describe the same records. On 6 December that decides the row. A correction of 62 s
+came at 03:44:05, in SPIDERMAN's last minute, and it is left out of the sum: the median lies below the
+sum that includes it, so it describes records from before. With it, the difference would be -52 s.
+
+Eight of the nine differ by no more than the ordinary trip. In the ninth, THEPUNISHER on 15 December,
+the Windows time service was setting the clock back and `vmtoolsd.exe` forward again while the records
+were being written, which may account for the rest.
 
 **The other seven do not match and are no evidence for the rule.** Five are HYDRA-DC's, from 11
 November to 4 December. They exceed the indexed corrections by one to 21 days, because [not all of the
@@ -4846,15 +4857,15 @@ answer took so long that time was not measured.
 The second falls inside the 67-minute outage that
 [`config/README.md`](../config/README.md#what-the-redeployment-turned-up-on-the-way) describes as inputs
 that had wedged. From that moment on they had not wedged, they had failed to start. Why the forwarder was
-starting then, about seven minutes after the last event it had delivered, was not traced.
+starting then, about seven minutes after the last Windows event it had delivered, was not traced.
 
 ### The repair recovers the eight hours, late
 
-`Restart-Service SplunkForwarder` brought the input back. It reads each log on from where it had stopped,
-so the eight hours were delivered after the fact: at 01:03 the index held 39,902 Windows events since the
-boot, the oldest from 16:50:50, and Security and Sysmon were current to the minute. What is lost is time.
-The pack's scheduled detections look back 24 hours, so they would still have seen those events, up to
-eight hours late.
+`Restart-Service SplunkForwarder` brought the input back. It reads each log on from where it had
+stopped, so the eight hours were delivered after the fact: at 01:03 the index held 39,902 Windows events
+since the boot, the oldest from 16:50:50, and Security and Sysmon were current to the minute. That count
+was not compared with the host's own logs. The pack's scheduled detections look back 24 hours, so they
+would still have seen those events, up to eight hours late.
 
 ### The rule found it, and nobody responded
 
@@ -4871,15 +4882,17 @@ only for each host's newest **firewall** record, because that was the log that h
 earlier, and from THEPUNISHER that one was still arriving. The host was taken as healthy for seven more
 hours, and the silence was found from an absence, when its boot was missing from a list of `6005`.
 
-**No finding of 22 December rests on the missing logs.** They use Zeek, the DC's own logs and the firewall
-logs, and the list of THEPUNISHER's clock corrections used that day ends on 15 December.
+**No finding of 22 December rests on the missing logs.** They use Zeek, the logs of HYDRA-DC and
+SPIDERMAN, and the firewall logs, and the list of THEPUNISHER's clock corrections used that day ends on
+15 December.
 
 ### What changes
 
-The run gains a step and not a rule: after the reboot, [the pre-flight of step 9](README.md#build-sequence)
-now checks the Windows logs of each host, and asks whether the three pipeline rules have found anything.
-Starting the forwarder later, or restarting it some minutes after boot, might make this rarer or shorter.
-Neither is applied before step 9, because it would change the estate the run measures.
+The run gains a step and not a rule: after the reboot, [the pre-flight of step
+9](README.md#build-sequence) now checks the Security and Sysmon channels of each host, and asks whether
+the three pipeline rules have found anything. Starting the forwarder later, or restarting it some
+minutes after boot, might make this rarer or shorter. Neither is applied before step 9, because it would
+change the estate the run measures.
 
 ## Still owed to this matrix
 
