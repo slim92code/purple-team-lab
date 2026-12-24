@@ -483,7 +483,7 @@ The exclusions were tuned on 935 sampled reads in v3; they held at eighty times 
 > What it supports is **"none in twenty-four hours"**, not "zero false positives", and the
 > difference matters because the hardening bundles restart Sysmon and reboot the DC repeatedly.
 > The full measurement, including why the exclusion is not being added yet, is in
-> [the before-run section of the v4 README](README.md#before-run-detection-measurement-6-nov-2026--two-cells-closed-and-a-false-positive-source-the-benign-window-could-not-see).
+> [the before-run section of the v4 README](README.md#before-run-detection-measurement-6-nov-2026---two-cells-closed-and-a-false-positive-source-the-benign-window-could-not-see).
 > This is a limit of the window's length, not an error in the count - but it is the second time
 > on this page that a one-day sample has been read as a general property, and that pattern is the
 > finding.

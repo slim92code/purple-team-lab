@@ -12,7 +12,7 @@ Detection-as-code lives at the repo root. Each lab iteration has its own folder.
 Status: [v2](v2/) complete, [v3](v3/) complete, [v4](v4/) in progress - its
 [predictions are on record](v4/README.md), the pre-hardening baseline and the un-hardened
 kill-chain run are both measured, all five hardening bundles are applied and measured per-bundle,
-and the after-run is in progress.
+and the run after hardening was measured on 4 December. One more run is ahead.
 
 Built and measured by me. Details in [Notes](#notes).
 
@@ -27,7 +27,7 @@ measured.
 | ----- | ---------- |
 | [`detections/sigma/`](detections/sigma) | 13 vendor-agnostic Sigma rules: 10 host, 3 network/Zeek |
 | [`detections/wazuh/local_rules.xml`](detections/wazuh/local_rules.xml) | 7 Wazuh rules: LSASS detection, built-in false-positive tuning, scheduled-task gap, and pipeline-health (alert-delivery) monitoring |
-| [`detections/splunk/purple_lab/`](detections/splunk/purple_lab) | Deployable Splunk app, 21 saved searches, 15 scheduled (the running instance carries 18; the three Defender/NTLM rules added 10 Nov await step 8 - [see detections/README.md](detections/README.md) for the repo-vs-instance count and the sourcetype breakdown). Scheduled detections ship with alert trigger and throttle settings; add your own notification action |
+| [`detections/splunk/purple_lab/`](detections/splunk/purple_lab) | Deployable Splunk app, 21 saved searches, 15 scheduled (the running instance carries 18; the three Defender/NTLM rules added 10 Nov wait for the end of the last run - [see detections/README.md](detections/README.md) for the repo-vs-instance count and the sourcetype breakdown). Scheduled detections ship with alert trigger and throttle settings; add your own notification action |
 | [`detections/attack_navigator_layer.json`](detections/attack_navigator_layer.json) | MITRE ATT&CK Navigator coverage layer, 15 techniques across v2 and v3 |
 | [`config/`](config/) | Sysmon config including the `NetworkConnect` gap fix, and what the hosts actually run |
 
@@ -37,7 +37,7 @@ measured.
 | ------- | --------------- | ------ |
 | [v2](v2/) | Sysmon + Splunk SIEM | Complete. [Playbooks and screenshots](v2/README.md) |
 | [v3](v3/) | + Zeek/Suricata NDR, Wazuh EDR | Complete. [Summary](v3/README.md), [technical report, 32 pp. (EN)](v3/Purple_Team_Report_v3_EN.pdf) |
-| [v4](v4/) | v3 stack on a hardened, CIS-aligned baseline | In progress. [Plan and measurements](v4/README.md) - baseline and before-run measured, all five hardening bundles applied and measured, after-run in progress |
+| [v4](v4/) | v3 stack on a hardened, CIS-aligned baseline | In progress. [Plan and measurements](v4/README.md) - baseline and before-run measured, all five hardening bundles applied and measured, after-run measured, one more run ahead |
 
 ### v2 - baseline
 
@@ -101,15 +101,17 @@ case files rather than an attack narrative.
 The plan is committed before the work. The deliverable is a before/after comparison, so the
 predictions and the residual-gap list have to be on record first.
 
-What is done so far is the "before" half plus all five hardening bundles: the NDR sensor made
+What is done so far is both halves of the comparison. Before hardening: the NDR sensor made
 reboot-durable, a CIM sourcetype defect found and fixed on the ingest path, the pre-hardening
 baseline verified across all five sources and snapshotted, a 24-hour benign window measured per
 rule, and the kill chain run against the un-hardened estate with each detection cell measured.
 **All five bundles have since been applied and measured** - audit policy, credential protection,
 account and Kerberos, execution controls and network protocols, three of them split in two so that
 controls predicted to break the same thing could be told apart. The full kill-chain re-run and the
-second benign window are still ahead. Each measurement is in its own dated section on that page,
-kept separate from the 24 October predictions.
+second benign window followed on 4 December. One run is still ahead, on the hardened estate with
+steady internet: in both runs so far it kept dropping out, for a reason found and repaired on 22
+December. Each measurement is in its own dated section on that page, kept separate from the 24
+October predictions.
 
 **Three of the five bundles turned out to be substantially already applied**, which changes what
 this project measures. The "before" column was not describing an un-hardened domain but a
@@ -118,9 +120,10 @@ therefore not "does hardening improve detection" but **"what does an estate actu
 what its own documentation says it runs"** - and every instance of the gap was found by measuring
 rather than by reading a plan.
 
-The [before/after coverage matrix](v4/coverage-matrix.md) has its first column: fifteen
+The [before/after coverage matrix](v4/coverage-matrix.md) has both columns. The first covers fifteen
 attack-facing searches, twelve measured against the un-hardened estate and three not executable,
-each cell carrying the query that produced it and the raw result. Written against it: nine
+each cell carrying the query that produced it and the raw result. The second was measured on 4
+December, after hardening. Written against the first: nine
 [alert-triage case files](v4/investigations/), two [hunts](v4/hunts/), and one
 [incident report](v4/incident-report.md) that scopes how far the intrusion got rather than
 re-litigating each alert.

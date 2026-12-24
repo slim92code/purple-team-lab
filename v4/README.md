@@ -1,18 +1,18 @@
 # Lab v4 - Hardened Baseline and Alert Triage Case Files
 
-> ## Status: predictions written 24 Oct 2026; all five hardening bundles applied and measured; after-run (step 7) in progress
+> ## Status: predictions written 24 Oct 2026; five hardening bundles applied; the runs before and after them measured; step 9 is next
 >
 > The plan below was written before the work started and its predictions are left unchanged, so
 > they stay auditable. **Nothing in the plan is a result.** What has been measured since is in
 > dated sections, each carrying the date it was measured - those are results. The distinction
-> between the two is the point of this page. Last updated 4 Dec 2026.
+> between the two is the point of this page. Last updated 24 Dec 2026.
 >
 > | | |
 > | --- | --- |
 > | Written 24 Oct | scope, hardening baseline, firewall GPO design, logging change, residual-gap risk register |
-> | Measured since | sensor persistence (30 Oct), CIM sourcetype fix rolled out and verified (31 Oct), pre-hardening baseline verified across all five feeds and snapshotted on all seven VMs, both logging gaps closed and verified - `wazuh-vm` heartbeat with an 18th search, and the Zeek bookkeeping-file ingest (2 Nov), the benign baseline over a full 24h window (3 Nov), the guests' internet fault root-caused (6 Nov), the before-run chain executed and measured into [`coverage-matrix.md`](coverage-matrix.md) - twelve Splunk cells, three N/E, two phases that have no Splunk rule, the Wazuh/Suricata/Zeek layers for five phases, and the week's alert history (6 Nov) - and step 5 complete: nine [case files](investigations/) (CASE-09 added 9 Nov), two [hunts](hunts/) and the [incident report](incident-report.md) (7 Nov) - then all five hardening bundles applied and measured per-bundle (9-10 Nov) and three new detection rules written (10 Nov), then the after-run chain executed and measured into [the matrix](coverage-matrix.md#after-run-step-7-measured-4-dec-2026---the-fresh-full-re-run) (step 7, 4 Dec), then the step 8 benign window with internet and the `#15` threshold measured (4 Dec) |
-> | Next | close the after-run column into a consolidated before/after table, then apply the rule fixes that were held for step 8, then decide on estate cleanup - **corrected 5 Dec 2026; this row previously said "revert ... then hardening bundle by bundle", which is what the bundles themselves already were** |
-> | Not yet done | the after columns of the matrix, the honeypot rule, the other items on the step 8 list below (`#2` allowlist, `#12` description, the inert `props.conf` stanza - **corrected 5 Dec 2026, this previously and wrongly said "the duplicate rule"**) - **the after-run was struck from this row 6 Dec 2026: it still read "(step 7, in progress)" two days after the run was executed and measured, and the row above did not record it at all** |
+> | Measured since | sensor persistence (30 Oct), CIM sourcetype fix rolled out and verified (31 Oct), pre-hardening baseline verified across all five feeds and snapshotted on all seven VMs, both logging gaps closed and verified - `wazuh-vm` heartbeat with an 18th search, and the Zeek bookkeeping-file ingest (2 Nov), the benign baseline over a full 24h window (3 Nov), the guests' internet fault described (6 Nov, its cause found and repaired on 22 Dec), the before-run chain executed and measured into [`coverage-matrix.md`](coverage-matrix.md) - twelve Splunk cells, three N/E, two phases that have no Splunk rule, the Wazuh/Suricata/Zeek layers for five phases, and the week's alert history (6 Nov) - and step 5 complete: nine [case files](investigations/) (CASE-09 added 9 Nov), two [hunts](hunts/) and the [incident report](incident-report.md) (7 Nov) - then all five hardening bundles applied and measured per-bundle (9-10 Nov) and three new detection rules written (10 Nov), then the after-run chain executed and measured into [the matrix](coverage-matrix.md#after-run-step-7-measured-4-dec-2026---the-fresh-full-re-run) (step 7, 4 Dec), then the step 8 benign window with internet and the `#15` threshold measured (4 Dec), then what could have distorted those numbers: the firewall log's lag, lost records, and Defender's definitions (15 to 23 Dec) |
+> | Next | step 9, the third run: phases 8 to 12 on the hardened estate with steady internet, starting from [its pre-flight](#build-sequence). After it, the rule fixes held until that run is over, and the decision on cleaning up the estate. The table that puts the before and after columns side by side does not have to wait for it |
+> | Not yet done | the honeypot account and its rule; an end state for six of the 21 searches, still unscheduled; the Wazuh, Suricata and Zeek cells of the before column for phases 5 to 10; two files of the 24 October tree, `infrastructure/hardening-baseline.md` and `risk-register.md`; and the rest of what is [still owed to the matrix](coverage-matrix.md#still-owed-to-this-matrix) |
 > | Completed labs | [v2](../v2/) and [v3](../v3/) |
 >
 > It is published first on purpose. v4's deliverable is a before/after detection-coverage
@@ -23,7 +23,7 @@
 > Structured to be read at three levels: **L1 triage** (`investigations/`), **L2 hunting and
 > incident response** (`hunts/`, `incident-report.md`), and **detection engineering**
 > (`coverage-matrix.md`, `detections/`), so a reader can enter at whichever level matches
-> their role. The layer breakdown is in [Revision, 2 Nov 2026](#revision-2-nov-2026--three-readable-layers-and-the-build-sequence) at the end of this page.
+> their role. The layer breakdown is in [Revision, 2 Nov 2026](#revision-2-nov-2026---three-readable-layers-and-the-build-sequence) at the end of this page.
 >
 > Repo entry point: [root README](../README.md).
 
@@ -301,7 +301,7 @@ explicit.
 
 > **Superseded, 2 Nov 2026.** This tree is the 24 October target and is left as written. Two of
 > its files now exist, and the scope has since gained two artefacts. The current structure is in
-> [Revision, 2 Nov 2026](#revision-2-nov-2026--three-readable-layers-and-the-build-sequence) at
+> [Revision, 2 Nov 2026](#revision-2-nov-2026---three-readable-layers-and-the-build-sequence) at
 > the end of this page.
 
 ```
@@ -387,7 +387,7 @@ of them measures a change to it:
 3. **A benign baseline is measured - 24 to 48 hours with no attack.** The false-positive rate
    per rule, against normal activity. It comes before hardening because three of the five
    unscheduled searches are blocked on this measurement and nothing else. See
-   [Benign baseline](#benign-baseline--the-measurement-that-comes-first).
+   [Benign baseline](#benign-baseline---the-measurement-that-comes-first).
    **Results are written into `benign-baseline.md` as they are measured, not at the end.** The
    repo lives outside the VMs and survives any rollback; the Splunk index does not. Snapshot
    afterwards as `v4-post-benign`, and that - not `v4-pre-hardening` - is the rollback target
@@ -1551,6 +1551,10 @@ Rather than restate it: `README.md` and `infrastructure/logging-config.md` now *
 three paths are **added** - `hunts/` (L2, 2-3 files), `incident-report.md` (L2, one correlated
 timeline) and `benign-baseline.md` (the FP rate per rule, what the window exercised, and what it
 cannot claim). Everything else in that tree stands as written.
+
+> **Added 24 December.** `infrastructure/topology.md` exists now. Two files of that tree are left.
+> `infrastructure/hardening-baseline.md` waits for the readings that open step 9, and
+> `risk-register.md` for the end of that run.
 
 Three case files, two to three hunt files, one IR report, one benign baseline. Three clean
 layers beat three half-finished ones; once these exist, all 19 searches have reached one of the

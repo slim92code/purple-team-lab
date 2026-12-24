@@ -23,7 +23,7 @@ the point of them.
 
 `⊘ blocked` was added on 9 November, forced by the first hardening measurement that produced it,
 and it exists because the other three marks cannot express a hardening success. See
-[the bundle 2 measurement](#bundle-2-measured-9-nov-2026--lsa-protection-blocks-the-attack-and-erases-the-evidence):
+[the bundle 2 measurement](#bundle-2-measured-9-nov-2026---lsa-protection-blocks-the-attack-and-erases-the-evidence):
 after LSA Protection, a credential dump fails and Sysmon records nothing that differs from idle
 polling. Written as `✗ silent` that reads as a detection regression; written as `N/E` it claims
 the phase was not run. **It is neither - the attack ran and lost**, and a before/after table with
@@ -1472,7 +1472,7 @@ made.
 > `C:\Users\Public\MicrosoftEdgeUpdate.exe` with `wsmprovhost.exe` as parent. The prerequisite
 > below stands - the other two hosts genuinely sent nothing - but the third host's half of it was
 > an **analysis** gap, not an ingest gap. See
-> [the correction in the Defender section](#defender-the-fifth-layer-nobody-counted--measured-9-nov-2026).
+> [the correction in the Defender section](#defender-the-fifth-layer-nobody-counted---measured-9-nov-2026).
 
 So Defender forwarding is a **prerequisite for 5b**, and it collides with its own step-8
 classification. The collision is resolved the way `#13`'s was for bundle 4: a narrow, declared
@@ -2115,7 +2115,7 @@ environment-variable branch was measured and recorded rather than assumed.
 
 Measured on 6 November and written up in full, including a false-positive source the benign
 window could not contain, in
-[the v4 README's before-run section](README.md#before-run-detection-measurement-6-nov-2026--two-cells-closed-and-a-false-positive-source-the-benign-window-could-not-see).
+[the v4 README's before-run section](README.md#before-run-detection-measurement-6-nov-2026---two-cells-closed-and-a-false-positive-source-the-benign-window-could-not-see).
 The attack row:
 
 | Time | Host | SourceImage | GrantedAccess |
@@ -2826,7 +2826,7 @@ call in memory** - *"the control that actually worked against DCSync"*.
 
 So Defender detection events were documented in this repository in v2, while the v4 Defender
 section asserted that none existed in the index. The claim was
-[corrected on 10 November](#defender-the-fifth-layer-nobody-counted--measured-9-nov-2026) from
+[corrected on 10 November](#defender-the-fifth-layer-nobody-counted---measured-9-nov-2026) from
 `_indextime` evidence; this is a second, independent corroboration that was sitting in the
 repository the whole time.
 
