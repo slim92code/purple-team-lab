@@ -701,6 +701,17 @@ of them measures a change to it:
    hour after the reboot, write the version down for each host, and read it again at the end. On 23
    December all three were at `1.467.123.0`.
 
+   **Added 24 December: and read that the hardening is still in place.** This run measures the hardened
+   estate, and of that hardening the steps above check only the SMB block. The settings were applied
+   from 9 to 11 November, and most of them have not been read since. After the reboot, on each of the
+   three hosts, paste [`preflight-step9-hardening.ps1`](infrastructure/preflight-step9-hardening.ps1)
+   into an elevated PowerShell window. It changes nothing. `pass` is the value the matrix recorded,
+   `CHECK` is one that differs or could not be read, and `note` is one with nothing on record to
+   compare it with. The run can start when no host shows a `CHECK` that is not understood. `RunAsPPL`
+   on THEPUNISHER matters most, because phase 8 rests on it. On 24 December the script was tested
+   against simulated hosts, where it caught each of 46 injected faults. It has not been run on the real
+   ones yet.
+
 Snapshot order: `v4-pre-hardening` (done) → `v4-post-logging` → `v4-post-benign` → one per bundle.
 
 > **Measured, 6 Nov 2026 - why the guests cannot browse, and why two earlier descriptions of it
