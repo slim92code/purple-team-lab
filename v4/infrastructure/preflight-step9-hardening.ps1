@@ -160,6 +160,10 @@
         Compare-Setting 'LDAPServerIntegrity' '2' { Get-RegistryValue 'HKLM:\SYSTEM\CurrentControlSet\Services\NTDS\Parameters' 'LDAPServerIntegrity' }
         Compare-Setting 'LdapEnforceChannelBinding' '2' { Get-RegistryValue 'HKLM:\SYSTEM\CurrentControlSet\Services\NTDS\Parameters' 'LdapEnforceChannelBinding' }
         Compare-Setting 'Print Spooler' 'Disabled' { (Get-Service -Name Spooler).StartType }
+        Show-Setting 'encryption types of krbtgt, Administrator and the computers' '24 is AES only, and krbtgt was tried at 24' {
+            $accounts = Get-ADObject -LDAPFilter '(|(sAMAccountName=krbtgt)(sAMAccountName=Administrator)(objectClass=computer))' -Properties 'sAMAccountName', 'msDS-SupportedEncryptionTypes'
+            ($accounts | Sort-Object { $_.sAMAccountName } | ForEach-Object { "$($_.sAMAccountName) $(ConvertTo-Text $_.'msDS-SupportedEncryptionTypes')" }) -join ', '
+        }
         Show-Setting 'test account rc4test' 'made for the test of 10 November' {
             $account = Get-ADUser -Filter "SamAccountName -eq 'rc4test'"
             if ($account) { "present, enabled $($account.Enabled)" } else { 'gone' }

@@ -1,0 +1,125 @@
+# v4 hardening baseline - what was set, and what shows that it works
+
+One row for each control in the [24 October plan](../README.md#hardening-baseline): what the hosts had
+before, what was set, and what shows that it works. The measurements themselves are in
+[`coverage-matrix.md`](../coverage-matrix.md), and each section below links to its own.
+
+**Draft, 24 December.** The values are from 9 to 11 November, and most of them have not been read since.
+Step 9 opens by reading nearly all of them again with
+[`preflight-step9-hardening.ps1`](preflight-step9-hardening.ps1), and that reading will go in a last
+column, *Now*.
+
+*Set to* and *Shown to work* are two columns on purpose. The first is what was configured, and the second
+is an effect that was measured. Several controls here reported success and did nothing, so the first is no
+evidence for the second. In the second column:
+
+- **yes** and **no** are measured
+- *not measured* means that nobody looked, which is not the same as a control that failed
+
+## Audit policy: bundle 1, 9 November
+
+[What was missing](../coverage-matrix.md#what-four-bundles-revealed-about-v4s-own-premise) of the planned
+auditing was one subcategory.
+
+| Control | Before | Set to | Shown to work | Last read |
+| ------- | ------ | ------ | ------------- | --------- |
+| `Directory Service Access` | off on all three hosts | applied, and the matrix has no reading after it | not measured | 9 Nov, before the change |
+| the other planned subcategories, and the command line in process events | on | unchanged | **yes**: the detections read these events in both runs | 4 Dec, by the events |
+| auditing entries on AdminSDHolder, group policies and OUs | not recorded | not recorded | not measured | never |
+| `Filtering Platform Connection`, `Filtering Platform Packet Drop`, `Handle Manipulation` | off | [left off on purpose](../README.md#build-sequence): no rule reads them, and a domain controller writes tens of thousands an hour | not applicable | 9 Nov |
+
+## Credential protection: bundle 2, 9 November
+
+Measured in [bundle 2](../coverage-matrix.md#what-bundle-2-actually-changed), and Protected Users in
+[bundle 4b](../coverage-matrix.md#bundle-4b-measured-10-nov-2026---the-control-that-closes-4as-hole-and-logs-it).
+
+| Control | Before | Set to | Shown to work | Last read |
+| ------- | ------ | ------ | ------------- | --------- |
+| `RunAsPPL` | absent on all three | `1` on THEPUNISHER, and left absent on the other two so that the pair can be compared | **yes**: the event at boot says that LSASS started protected, and an attempt to read it was refused there and allowed on SPIDERMAN | 4 Dec |
+| WDigest `UseLogonCredential` | absent, which means off | `0` on all three | not measured | 9 Nov |
+| `LmCompatibilityLevel` | absent, which means `3` | `5` on all three | not measured | 9 Nov |
+| `NoLMHash` | `1` | unchanged | not measured | 9 Nov |
+| `RestrictAnonymousSAM` | `1` | unchanged | not measured | 9 Nov |
+| Protected Users | empty | `fcastle` and `SQLService`, on 10 November | **yes**, for `fcastle`: an NTLM logon is refused, and the refusal is logged | 4 Dec, by the refusal |
+| Credential Guard | [not available](../README.md#deliberate-residual-gaps): both workstations run Windows 10 Pro | not set; `RunAsPPL` on one host took its place | not applicable | 2 Nov |
+
+## Accounts and Kerberos: bundle 4, 10 November
+
+Four settings are said to stop RC4, and
+[only one of them does](../coverage-matrix.md#four-levers-and-only-the-fourth-one-refuses-anything).
+
+| Control | Before | Set to | Shown to work | Last read |
+| ------- | ------ | ------ | ------------- | --------- |
+| `SupportedEncryptionTypes` in the DC's own Kerberos policy | not recorded | `0x18`, AES only | **yes**: a logon that had been given RC4 tickets was given none, and went through over NTLM instead | 4 Dec |
+| `DefaultDomainSupportedEncTypes` on the DC | absent, and the built-in default allows RC4 | `0x18` | **no**: RC4 tickets were still issued | 10 Nov |
+| `msDS-SupportedEncryptionTypes` of `Administrator` and the three computers | `28`, RC4 allowed | `24`, AES only | **no**: on a test account the same attribute decided nothing | 10 Nov |
+| the same attribute of `krbtgt` | unset | tried at `24`; whether it was kept is not recorded | **no**: RC4 tickets were still issued | 10 Nov |
+| `ms-DS-MachineAccountQuota` | `10` | `0` | not measured | 10 Nov |
+| password and lockout policy `Strong-Users` | in force since 4 June: 14 characters, lockout after 5 failures in 30 minutes | unchanged | **yes**: the lockout was logged in both runs | 4 Dec, by the event |
+
+## Execution and logging: bundle 5, 10 November
+
+Measured in
+[bundle 5a](../coverage-matrix.md#bundle-5a-measured-10-nov-2026---nothing-to-apply-and-an-empty-control-found-while-checking)
+and
+[bundle 5b](../coverage-matrix.md#bundle-5b-measured-10-nov-2026---asr-configures-does-not-enforce-and-four-hypotheses-died-on-the-way).
+
+| Control | Before | Set to | Shown to work | Last read |
+| ------- | ------ | ------ | ------------- | --------- |
+| PowerShell script-block and module logging | on, for every module | unchanged | **yes**: all three hosts send `4103` and `4104` | 10 Nov |
+| PowerShell transcription | absent | not set, and still owed | not applicable | 10 Nov |
+| Defender real-time and behaviour monitoring, download scanning, tamper protection | on | unchanged | **yes**: it detected and removed files during both runs | 4 Dec, by its detections |
+| five attack surface reduction rules | none | audit mode, through the policy key | **no**: what one of them watches for happened twice, and nothing was logged | 10 Nov |
+| Print Spooler on the DC | running | stopped and disabled | not measured | 10 Nov |
+| AppLocker, not in the plan | present on THEPUNISHER with an empty policy | unchanged | **no**: there is no rule for it to apply | 10 Nov |
+
+## Network protocols and firewall: bundle 3, 10 November
+
+Measured in
+[bundle 3a](../coverage-matrix.md#bundle-3a-measured-10-nov-2026---two-test-designs-failed-before-one-worked)
+and
+[bundle 3b](../coverage-matrix.md#bundle-3b-measured-10-nov-2026---the-default-block-prediction-was-wrong-and-the-instrument-had-to-be-found-first).
+
+| Control | Before | Set to | Shown to work | Last read |
+| ------- | ------ | ------ | ------------- | --------- |
+| LLMNR | on: by default on the DC, by policy on the workstations | off | **yes**: none came from the three hosts after the reboot, while a machine nobody had touched went on sending it | 10 Nov |
+| NetBIOS name service | taken from DHCP | off | **yes**, in the same way | 10 Nov |
+| mDNS | on | off | **yes**, but for one event that could not be attributed | 10 Nov |
+| WPAD | its service cannot be disabled, even by an administrator | `wpad` pointed at a dead address in `hosts` | **yes**: the name resolves to that address on all three | 10 Nov |
+| SMBv1 | removed on all three | unchanged | not measured | 10 Nov |
+| SMB signing required | on the DC; missing on the workstations | not recorded for the workstations | not measured | 10 Nov, before the change |
+| LDAP signing on the DC | `1`, not required | `2`, required | not measured: the domain went on working, but an unsigned request was not tried | 10 Nov |
+| LDAP channel binding on the DC | absent | `2` | not measured, as above | 10 Nov |
+| default action for inbound traffic | `Allow` on the DC, not set on the workstations | Block on every profile of all three | **yes**, where no rule allows the traffic: SMB over IPv6 to SPIDERMAN is refused | 15 Dec, on two of the three |
+| `File and Printer Sharing` inbound rules on the workstations | 17 on each, enabled | disabled | **yes**: with them off, SMB to SPIDERMAN is closed in IPv4 and IPv6, and WinRM stays open | 15 Dec, on SPIDERMAN |
+| one rule on each workstation that blocks SMB from the other, from v3 | in place | unchanged | **yes**, over IPv4 to SPIDERMAN | 15 Dec |
+
+## Planned and not done
+
+- **The firewall group policy, `MARVEL-Firewall-Baseline`.** It
+  [does not exist](../README.md#firewall-baseline-gpo). The inbound Block and the SMB rules were set on
+  each host instead.
+- **IPsec domain isolation, LAPS and gMSA.** Dropped from the plan, because no detection would show the
+  difference ([the reasoning](../README.md#which-hardening-controls-stay-and-the-rule-that-decides-it)).
+- **The honeypot account** and the rule that watches it.
+- **PowerShell transcription.**
+
+The README calls the bundles group policies. On 15 December the domain had five group policies, and none
+of them is named after a bundle. What each one sets, and where it is linked, has not been read.
+
+## Changed since, and not hardening
+
+- [Windows Update has been frozen](../coverage-matrix.md#windows-update-frozen-11-nov-2026---declared-with-its-cost)
+  since 11 November. The policy was off from 4 to 23 December, and no cumulative update was installed.
+- [IPv6 has been off](topology.md#which-paths-are-open) on the three hosts since 4 December.
+
+## Not known
+
+Step 9 opens by reading each of these:
+
+1. whether SMB signing is required on the two workstations
+2. whether `Directory Service Access` is on after bundle 1
+3. whether User Account Control is on again on THEPUNISHER, where [v2 turned it off](../../v2/README.md)
+4. whether THEPUNISHER still asks for RC4 only, as it was set to for a test on 10 November
+5. whether `krbtgt` kept the value tried that day, and whether the test account `rc4test` is still there
+6. where the five group policies are linked, `Disable Windows Defender` among them
