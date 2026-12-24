@@ -547,6 +547,22 @@ of them measures a change to it:
    column that does not touch the before/after table**. Rewriting those two against a condition
    only one of them saw would destroy the comparison they exist for.
 
+   > **Corrected 24 December.** The egress was interrupted in both runs, not absent, and the repair
+   > made for step 8 did not end that. The NAT stalled
+   > [on every day with data](coverage-matrix.md#it-was-there-on-every-day-with-data) until it was
+   > repaired on 22 December: 60% of the DC's IPv4 DNS attempts had no timely reply on 6 November, and
+   > 28% on 4 December. Some traffic still got through. In one test on 6 November THEPUNISHER and
+   > HYDRA-DC fetched a page over IPv4 and SPIDERMAN did not. On 4 December, between the first phase of
+   > step 7 and the last, Defender loaded new definitions on both workstations. So this column sets
+   > steady internet against interrupted internet, and not against none.
+   >
+   > The definitions have moved since as well, so a change in what Defender does cannot be put down to
+   > the internet alone. The same goes for any rule that reads Defender's own events. The other layers
+   > do not read the definitions, and they can still record an attempt that Defender stops, as Sysmon
+   > did on 4 December with
+   > [the `reg save` blocked on SPIDERMAN](coverage-matrix.md#phase-8---lsass-access-sharpkatz-via-execute-assembly---measured-4-dec-2026).
+   > But what would have followed a stopped attempt never runs, and no layer can show it.
+
    **It runs IPv4-only, and that is a deliberate difference rather than a load-bearing condition.**
    `ms_tcpip6` stays disabled on all three hosts, as measured on 6 December, so this run is not a
    dual-stack replication of step 7. The difference is recorded as a condition of the third column
@@ -632,6 +648,29 @@ of them measures a change to it:
    repair. A missing row means that rule did not run. After the last phase, run it again with `earliest`
    at the start of the run and `max(result_count)` in place of `latest`, so that a gap which opened and
    closed during the run is not missed.
+
+   **Added 24 December: and just before the first phase, check that no detection is already muted.** On
+   9 November, after about two days powered off, Splunk ran a slot from two days earlier and alerted on
+   an attack it had already reported. Each detection mutes its own repeats for 24 hours, so
+   [the live attack two hours later raised no alert](investigations/CASE-09-a-stale-alert-suppressed-a-live-one.md).
+   Two rules alerted that way, and one of them, `#10`, covers phase 8, where this run starts. The cause
+   was not found, and the lab has been off again since 23 December. List every `Purple` rule that fired
+   in the last 24 hours, with the slot it ran for:
+
+   ```spl
+   index=_internal sourcetype=scheduler savedsearch_name="Purple*" fired>0 earliest=-24h
+   | rex field=sid "_at_(?<slot>\d+)_"
+   | eval late_min=round((_time-slot)/60,1), ran=strftime(_time,"%m-%d %H:%M"), slot=strftime(slot,"%m-%d %H:%M")
+   | table ran slot late_min savedsearch_name result_count
+   | sort ran
+   ```
+
+   The pass is no detection in the list. The three pipeline rules may be there, because they fire while
+   the lab is starting. A detection that is there can stay muted for the same source or host until its
+   24 hours are over. Its mark does not depend on that, because a mark is always
+   [read by re-running the search](coverage-matrix.md#marks). But if it then raises no alert in this
+   run, that says nothing about the alerting path. The query is built from the ones in that case and
+   has not been run yet.
 
    **Added 23 December: and at the end, prove that nothing is missing.** Windows numbers the records of
    each channel in order, so
