@@ -31,6 +31,9 @@ v4 keeps the [v3](../v3/) five-layer detection stack and changes two things: the
 estate is hardened to a CIS-aligned baseline before the kill chain runs, and the
 output is a set of alert-triage case files rather than an attack narrative.
 
+The machines, what each one sends and which paths between them are open are on
+[one page, with a picture](infrastructure/topology.md).
+
 ## Why
 
 v3 ran against a near-default Windows baseline, so no attack had to work through a control.

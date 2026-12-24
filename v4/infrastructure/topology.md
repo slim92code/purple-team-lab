@@ -4,6 +4,8 @@ The `MARVEL.LOCAL` estate as v4 runs it: the machines, what each one sends, and 
 them are open. It sits beside the [logging configuration](logging-config.md), and it replaces the
 [v3 diagram](../../v3/topology.svg) as the description of the estate.
 
+![Topology of the v4 lab. Three Windows hosts send their logs to Splunk and to Wazuh, and Wazuh and the network sensor send theirs to Splunk. Between the two workstations SMB is closed and WinRM is open.](topology.svg)
+
 No credentials are recorded here. What each control does to a detection is measured and dated in
 [`coverage-matrix.md`](../coverage-matrix.md) and not repeated.
 
@@ -86,5 +88,3 @@ changes are things it does not show.
 | Defender's log came from THEPUNISHER only | it comes from all three Windows hosts | 10 Nov 2026 |
 | the DC's default for inbound traffic was `Allow`, and the workstations had none set | an explicit Block on all three | 10 Nov 2026 |
 | SMB between the workstations was blocked in IPv4 only | blocked in both | 10 Nov 2026 |
-
-**A new diagram is owed.** This page describes the v4 estate in words; the drawing has not been redone.
