@@ -1,95 +1,90 @@
 # v4 topology - the estate as built
 
-This is the `MARVEL.LOCAL` estate as it runs in v4: the machines, what each one sends, and the
-segmentation the kill chain has to work through. It sits beside the
-[hardening baseline](../README.md#hardening-baseline) and the
-[logging configuration](logging-config.md), and it supersedes the
-[v3 diagram](../../v3/topology.svg), which is now wrong in several places (see the last section).
+The `MARVEL.LOCAL` estate as v4 runs it: the machines, what each one sends, and which paths between
+them are open. It sits beside the [logging configuration](logging-config.md), and it replaces the
+[v3 diagram](../../v3/topology.svg) as the description of the estate.
 
-No credentials are recorded here. Where a host's hardened state matters to a detection, it is
-measured and dated in [`coverage-matrix.md`](../coverage-matrix.md) and not restated here.
+No credentials are recorded here. What each control does to a detection is measured and dated in
+[`coverage-matrix.md`](../coverage-matrix.md) and not repeated.
 
 ## Machines
 
-Single domain, single forest, one subnet behind a VMware NAT: `192.168.182.0/24`. Seven machines,
-two more than v2: the NDR sensor and the EDR manager arrived in v3.
+One domain, one forest, one subnet behind a VMware NAT: `192.168.182.0/24`. Seven machines, two more
+than v2: the network sensor and the Wazuh manager arrived in v3.
 
 | Host | Address | OS | Role |
 | ---- | ------- | -- | ---- |
-| HYDRA-DC | `.135` | Windows Server 2022 (`10.0.20348`) | Domain controller, AD DS, DNS for `MARVEL.LOCAL` |
-| THEPUNISHER | `.137` | Windows 10 22H2 (`10.0.19045`) | Domain-joined endpoint |
-| SPIDERMAN | `.138` | Windows 10 22H2 (`10.0.19045`) | Domain-joined endpoint, the initial-access host |
-| Splunk | `.131` | Linux | Splunk 10.2 SIEM, the one place every source lands |
-| Wazuh | `.150` | Linux | Wazuh 4.12 manager, three Windows agents |
-| security-vm | `.151` | Linux | NDR sensor: Zeek and Suricata |
+| HYDRA-DC | `.135` | Windows Server 2022, build 20348 | Domain controller and DNS for `MARVEL.LOCAL` |
+| THEPUNISHER | `.137` | Windows 10 22H2, build 19045 | Workstation in the domain |
+| SPIDERMAN | `.138` | Windows 10 22H2, build 19045 | Workstation in the domain, where the chain gets in |
+| Splunk | `.131` | Linux | Splunk 10.2, the SIEM every source ends in |
+| Wazuh | `.150` | Linux | Wazuh 4.12 manager, with an agent on each Windows host |
+| security-vm | `.151` | Linux | Network sensor: Zeek and Suricata |
 | Kali | `.133` | Linux | Attacker |
 
-## Telemetry flows
+The Windows builds were last read on 23 December. The Splunk and Wazuh versions are the ones recorded
+for v3 and were not read again in v4.
 
-Everything lands in Splunk on `.131:9997`, by three paths.
+HYDRA-DC is set to UTC+2, and the workstations and the sensor to UTC+1. On 15 December the three Windows
+clocks agreed in UTC, so a local time taken from the DC reads
+[an hour ahead](../coverage-matrix.md#the-instrument-that-works-is-on-the-sensor-not-the-host).
 
-```
- Windows hosts (.135 .137 .138)                  security-vm (.151)
-   Security, System                                Zeek (conn, dns, kerberos,
-   Sysmon                                                ssl, ldap, dce_rpc, smb)
-   PowerShell (4103, 4104)                         Suricata (eve.json)
-   Windows Defender/Operational                         |
-   firewall (pfirewall.log)                             | Splunk forwarder
-      |            |                                    v
-      |            +-- Wazuh agent --> Wazuh .150:1514 --> forwarder --> Splunk .131:9997
-      |                                                                       ^
-      +-- Splunk forwarder ---------------------------------------------------+
-```
+## What each machine sends
 
-- **The three Windows hosts** each run a Splunk universal forwarder and a Wazuh agent. The
-  forwarder sends the Windows channels to `.131:9997`; the agent sends to the manager on
-  `.150:1514`.
-- **security-vm** runs Zeek and Suricata and a forwarder of its own. Zeek captures on a second NIC,
-  `ens37`, which has no address and is opened in promiscuous mode; see
-  [`logging-config.md`](logging-config.md).
-- **The Wazuh manager** writes `alerts.json`, which a forwarder on `.150` sends to Splunk, so Wazuh
-  alerts are searchable beside everything else. A timer-driven heartbeat input on the same host lets
-  a quiet manager be told apart from a dead one.
+| From | What | By | To |
+| ---- | ---- | -- | -- |
+| the three Windows hosts | Security, System, Sysmon, PowerShell, Defender, and the firewall log | Splunk forwarder | Splunk, `.131:9997` |
+| the three Windows hosts | Windows events, Sysmon among them | Wazuh agent | Wazuh, `.150:1514` |
+| Wazuh | its alerts, and a heartbeat every minute | Splunk forwarder | Splunk |
+| security-vm | the Zeek logs and Suricata's events | Splunk forwarder | Splunk |
 
-The flows have rules of their own: `Purple - Telemetry Gap` for a Windows channel that stops while
-its host keeps reporting, `Purple - Sensor Feed Stale` for security-vm, and
-`Purple - Wazuh Sensor Health` for the manager.
+Zeek captures on a second interface, `ens37`, which has no address of its own
+([details](logging-config.md)).
 
-## Network segmentation
+**This is not a complete list of channels, and the repository has none.** It names the ones the
+detections read. Others arrive as well: performance counters, and the AppLocker channel from
+THEPUNISHER. A full list has to be read from Splunk, and
+[the matrix](../coverage-matrix.md#still-owed-to-this-matrix) records it as owed.
 
-The edges that matter to the kill chain:
+Three rules watch the flows themselves: `Purple - Telemetry Gap` for the Windows hosts,
+`Purple - Sensor Feed Stale` for security-vm, and `Purple - Wazuh Sensor Health` for the manager.
 
-| Edge | State | How |
-| ---- | ----- | --- |
-| Kali to the Windows hosts, SMB 445 and WMI | blocked | a per-host rule blocks WMI on every host and SMB on the DC; SMB to the workstations fell to the inbound default in v3, which is now an explicit Block |
-| THEPUNISHER and SPIDERMAN to each other, SMB 445 | blocked, in IPv4 and IPv6 | a local rule per address, plus the `File and Printer Sharing` inbound rules disabled so IPv6 falls to the default Block |
-| THEPUNISHER and SPIDERMAN to each other, WinRM 5985 | open, on purpose | the lateral-movement lane the detection is built to see |
-| Either workstation to HYDRA-DC, SMB, LDAP, Kerberos | open | ordinary domain membership |
-| Windows hosts to the internet | IPv4 only | `ms_tcpip6` disabled on the hosts, by decision for step 9 |
+## Which paths are open
 
-The east-west SMB block is the edge whose mechanism was corrected most often. It is enforced by
-local rules and the default inbound action, not by a domain policy, and its IPv6 half closed only
-when the `File and Printer Sharing` inbound rules were disabled. The full account is in
-[bundle 3b of the matrix](../coverage-matrix.md#bundle-3b-measured-10-nov-2026---the-default-block-prediction-was-wrong-and-the-instrument-had-to-be-found-first).
-The internet path is IPv4 only because the NAT's IPv6 was the cause of the five-minute stalls,
-repaired on the host on 22 December; the hosts stay IPv4 only so step 9 does not change two things
-at once.
+| Path | State | What decides it |
+| ---- | ----- | --------------- |
+| THEPUNISHER to SPIDERMAN, SMB 445 | closed in IPv4 and in IPv6, measured 4 December | a local rule on SPIDERMAN for IPv4; for IPv6 the default inbound Block, once the `File and Printer Sharing` rules were off |
+| SPIDERMAN to THEPUNISHER, SMB 445 | closed by the mirrored rule and the same default, not measured | the same pair, on THEPUNISHER |
+| between the workstations, WinRM 5985 | open both ways, on purpose | left as the monitored lane; its rule exists only as Sigma and [is not deployed](../coverage-matrix.md#phase-7---winrm-lateral-movement-logic-matches-still-not-deployed---parity), so nothing alerts on it |
+| to HYDRA-DC, SMB, LDAP and Kerberos | open, measured 10 November after the default Block | ordinary domain traffic |
+| Kali to the Windows hosts, SMB and WMI | closed at v3, not tested again in v4 | per-host rules from v3, and since 10 November the default inbound Block |
+| the Windows hosts outbound | open | no outbound rule was enabled on any of them on 6 November; the C2 traffic leaves this way |
 
-## What changed since the v3 diagram
+The SMB block is the path whose mechanism was corrected most often. No domain policy is involved, and
+the IPv6 half closed only when the `File and Printer Sharing` rules were disabled. The full account is
+in [bundle 3b](../coverage-matrix.md#bundle-3b-measured-10-nov-2026---the-default-block-prediction-was-wrong-and-the-instrument-had-to-be-found-first)
+and [phase 11](../coverage-matrix.md#phase-11---smb-exfil-attempt-blocked-by-a-local-host-firewall-rule---measured-4-dec-2026-mechanism-measured-15-dec-2026).
 
-The [v3 diagram](../../v3/topology.svg) was drawn for the v3 run and stays with that version. It is
-wrong for v4 in these ways, each fixed and dated in the repo:
+**IPv6 has been off on the three Windows hosts since 4 December**, apart from one test on THEPUNISHER on
+6 December. The NAT advertises an IPv6 prefix with no route out, and Windows prefers IPv6, so
+`ms_tcpip6` was turned off as part of that day's repair. It did not end the outages. The NAT went on
+stalling until its own IPv6 was switched off on the VMware host on 22 December. Step 9 runs with
+`ms_tcpip6` still off, which [the README](../README.md#build-sequence) records as a condition of the run
+and does not justify.
 
-| v3 diagram shows | v4 | When |
-| ---------------- | -- | ---- |
-| SPIDERMAN `EID10 BLIND` | Sysmon `ProcessAccess` for `lsass.exe` is on, and the host produces EID 10 | 25 Oct 2026, [`config/README.md`](../../config/README.md) |
-| Wazuh reading Sysmon from one of three agents | the Sysmon block is in `ossec.conf` on all three, and `100200` fires on all three | 29 Oct 2026 |
-| security-vm as a steady feed | Zeek had been dead six days after a reboot; made reboot-durable | 30 Oct 2026, [`logging-config.md`](logging-config.md) |
-| no pipeline-health layer | `Purple - Sensor Feed Stale`, then the Wazuh heartbeat and `Purple - Wazuh Sensor Health` | 31 Oct and 2 Nov 2026 |
-| no Defender feed | `Microsoft-Windows-Windows Defender/Operational` forwarded from all three Windows hosts | 10 Nov 2026 |
-| six per-host firewall rules, east-west SMB closed in IPv4 only | an explicit default inbound Block, and east-west SMB closed in both address families | 10 Nov 2026 |
+## What changed since v3
 
-One thing the v3 diagram has right and v4 keeps: WinRM 5985 stays open east-west.
+One label on the [v3 diagram](../../v3/topology.svg) is now false: `EID10 BLIND` on SPIDERMAN. The other
+changes are things it does not show.
 
-> **A redrawn diagram is owed.** This page is the topology for v4; an SVG to replace the v3 one has
-> not been drawn.
+| Before | Now | Changed |
+| ------ | --- | ------- |
+| SPIDERMAN and HYDRA-DC logged no access to `lsass.exe` | both log it, through Sysmon `ProcessAccess` | 25 Oct 2026, [`config/README.md`](../../config/README.md) |
+| Wazuh read Sysmon from one of its three agents | it reads Sysmon from all three | 29 Oct 2026, [`config/README.md`](../../config/README.md) |
+| Zeek did not come back after a reboot of security-vm | the capture interface and Zeek start on their own | 30 Oct 2026, [`logging-config.md`](logging-config.md) |
+| no rule watched the Linux machines | one rule for security-vm and one for the Wazuh manager | 31 Oct and 2 Nov 2026, [`logging-config.md`](logging-config.md) |
+| Defender's log came from THEPUNISHER only | it comes from all three Windows hosts | 10 Nov 2026 |
+| the DC's default for inbound traffic was `Allow`, and the workstations had none set | an explicit Block on all three | 10 Nov 2026 |
+| SMB between the workstations was blocked in IPv4 only | blocked in both | 10 Nov 2026 |
+
+**A new diagram is owed.** This page describes the v4 estate in words; the drawing has not been redone.

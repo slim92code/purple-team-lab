@@ -1114,12 +1114,12 @@ to produce. See [the dated note](#deliberate-residual-gaps).
 > known.** The table is the plan of 24 October and is left as written; "dropped" describes that plan,
 > not the estate. Bundle 3a applied two of these on 10 November, as
 > [the matrix records](coverage-matrix.md#bundle-3a-measured-10-nov-2026---two-test-designs-failed-before-one-worked).
-> LLMNR and NBT-NS are gone from all three Windows hosts, WPAD is closed by a `hosts` entry, and mDNS
-> is gone from the three hosts as well, apart from one IPv6 event that could not be attributed. On the
-> DC `LDAPServerIntegrity = 2` and `LdapEnforceChannelBinding = 2` are set. The SMB row is the
-> half-known one: SMBv1 was already removed from all three hosts before v4, and SMB signing was already
-> required on the DC, but on the two workstations the matrix records signing as missing before 3a and
-> has no reading after it, so its state there is not known.
+> After it, no LLMNR or NBT-NS came from any of the three Windows hosts, nor any mDNS that could be
+> tied to them, and `wpad` resolved to a dead address. On the DC `LDAPServerIntegrity` and
+> `LdapEnforceChannelBinding` were both set to `2`. The SMB row is the half-known one: SMBv1 was
+> already removed from all three hosts, and signing was already required on the DC, but on the two
+> workstations the matrix records signing as missing before 3a and has no reading after it. None of
+> these settings has been read again since 10 November.
 
 One "no cell" entry remains and is labelled rather than quietly counted: `MachineAccountQuota=0`,
 kept because it is one setting and leaving a known privilege-escalation path open to save thirty
