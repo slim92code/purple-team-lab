@@ -4,10 +4,10 @@ One row for each control in the [24 October plan](../README.md#hardening-baselin
 before, what was set, and what shows that it works. The measurements themselves are in
 [`coverage-matrix.md`](../coverage-matrix.md), and each section below links to its own.
 
-**Draft, 24 December.** The values are from 9 to 11 November, and most of them have not been read since.
-Step 9 opens by reading nearly all of them again with
-[`preflight-step9-hardening.ps1`](preflight-step9-hardening.ps1), and that reading will go in a last
-column, *Now*.
+**Draft, 24 December. First step-9 reading taken 25 December**, with
+[`preflight-step9-hardening.ps1`](preflight-step9-hardening.ps1), and recorded in
+[its own section at the end](#step-9-pre-flight-reading-25-december-2026) rather than as a column, because
+what matters is the handful of values that moved since November, not a column that mostly repeats *Set to*.
 
 *Set to* and *Shown to work* are two columns on purpose. The first is what was configured, and the second
 is an effect that was measured. Several controls here reported success and did nothing, so the first is no
@@ -23,7 +23,7 @@ auditing was one subcategory.
 
 | Control | Before | Set to | Shown to work | Last read |
 | ------- | ------ | ------ | ------------- | --------- |
-| `Directory Service Access` | off on all three hosts | applied, and the matrix has no reading after it | not measured | 9 Nov, before the change |
+| `Directory Service Access` | off on all three hosts | applied, and the matrix has no reading after it | **off again on 25 Dec** (see below) | 9 Nov and 25 Dec |
 | the other planned subcategories, and the command line in process events | on | unchanged | **yes**: the detections read these events in both runs | 4 Dec, by the events |
 | auditing entries on AdminSDHolder, group policies and OUs | not recorded | not recorded | not measured | never |
 | `Filtering Platform Connection`, `Filtering Platform Packet Drop`, `Handle Manipulation` | off | [left off on purpose](../README.md#build-sequence): no rule reads them, and a domain controller writes tens of thousands an hour | not applicable | 9 Nov |
@@ -82,13 +82,13 @@ and
 
 | Control | Before | Set to | Shown to work | Last read |
 | ------- | ------ | ------ | ------------- | --------- |
-| LLMNR | on: by default on the DC, by policy on the workstations | off | **yes**: none came from the three hosts after the reboot, while a machine nobody had touched went on sending it | 10 Nov |
+| LLMNR | on: by default on the DC, by policy on the workstations | off | **yes** on 10 Nov; **on again on the workstations by 25 Dec** (see below) | 10 Nov and 25 Dec |
 | NetBIOS name service | taken from DHCP | off | **yes**, in the same way | 10 Nov |
 | mDNS | on | off | **yes**, but for one event that could not be attributed | 10 Nov |
 | WPAD | its service cannot be disabled, even by an administrator | `wpad` pointed at a dead address in `hosts` | **yes**: the name resolves to that address on all three | 10 Nov |
 | SMBv1 | removed on all three | unchanged | not measured | 10 Nov |
 | SMB signing required | on the DC; missing on the workstations | not recorded for the workstations | not measured | 10 Nov, before the change |
-| LDAP signing on the DC | `1`, not required | `2`, required | not measured: the domain went on working, but an unsigned request was not tried | 10 Nov |
+| LDAP signing on the DC | `1`, not required | `2`, required | **back to `1` by 25 Dec** (see below), set by Default Domain Controllers Policy | 10 Nov and 25 Dec |
 | LDAP channel binding on the DC | absent | `2` | not measured, as above | 10 Nov |
 | default action for inbound traffic | `Allow` on the DC, not set on the workstations | Block on every profile of all three | **yes**, where no rule allows the traffic: SMB over IPv6 to SPIDERMAN is refused | 15 Dec, on two of the three |
 | `File and Printer Sharing` inbound rules on the workstations | 17 on each, enabled | disabled | **yes**: with them off, SMB to SPIDERMAN is closed in IPv4 and IPv6, and WinRM stays open | 15 Dec, on SPIDERMAN |
@@ -113,13 +113,37 @@ of them is named after a bundle. What each one sets, and where it is linked, has
   since 11 November. The policy was off from 4 to 23 December, and no cumulative update was installed.
 - [IPv6 has been off](topology.md#which-paths-are-open) on the three hosts since 4 December.
 
-## Not known
+## Step 9 pre-flight reading, 25 December 2026
 
-Step 9 opens by reading each of these:
+The script ran on all three hosts about an hour after a cold boot: HYDRA-DC 26 pass, THEPUNISHER 22 pass,
+SPIDERMAN 21 pass, 2 CHECK on the DC and 1 on each workstation. Defender definitions were `1.467.168.0` on
+all three at the start. The patch level and the update policy held across the boot.
 
-1. whether SMB signing is required on the two workstations
-2. whether `Directory Service Access` is on after bundle 1
-3. whether User Account Control is on again on THEPUNISHER, where [v2 turned it off](../../v2/README.md)
-4. whether THEPUNISHER still asks for RC4 only, as it was set to for a test on 10 November
-5. whether `krbtgt` kept the value tried that day, and whether the test account `rc4test` is still there
-6. where the five group policies are linked, `Disable Windows Defender` among them
+**Three controls set in November were not in place, which is the finding this baseline exists to catch.**
+
+- `Directory Service Access` auditing reads `No Auditing` on all three. That was the one concrete change
+  bundle 1 made, so `#8`'s input does not exist again.
+- `LDAPServerIntegrity` reads `1` on the DC, not the `2` set in bundle 3a. `Default Domain Controllers
+  Policy` carries `1`, so the November value was overwritten at the next policy refresh.
+- LLMNR reads `EnableMulticast = 1` on both workstations, not the `0` set in bundle 3a. The DC reads `0`.
+
+None of the three touches a phase 8 to 12 step, and no shipped rule reads them, so the run proceeds. All
+three are the same shape as the rest of this page: set once, not held.
+
+**The six questions this section used to ask, answered:**
+
+1. SMB signing is required on both workstations (`True`).
+2. `Directory Service Access` is off, as above.
+3. User Account Control: `EnableLUA = 0` on THEPUNISHER, still off since v2; `1` on SPIDERMAN and the DC.
+4. THEPUNISHER no longer asks for RC4 only; the 10 November test setting was undone.
+5. `krbtgt` kept `24`; the `rc4test` account is gone.
+6. The five group policies are linked under `MARVEL.local`: `Default Domain Controllers Policy` on the
+   Domain Controllers OU, the other four on the domain root. `Disable Windows Defender` is linked but its
+   link is **disabled**.
+
+**One left open, for phase 6 rather than now.** `DefaultDomainSupportedEncTypes` reads absent under
+`Services\KDC`, where the script looked, and `24` under `Lsa\Kerberos\Parameters`. Neither this reading nor
+the script confirms which path, and which exact value name, the KDC actually reads, so November's "this
+lever did not stop RC4" is not re-judged here. RC4 is refused today by the DC's own machine Kerberos policy
+(`SupportedEncryptionTypes = 24`, measured). The phase 6 Pass-the-Ticket attempt settles whether RC4 is
+still issued, and the script's path is corrected then.
