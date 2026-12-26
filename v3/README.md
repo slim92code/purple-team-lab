@@ -88,7 +88,8 @@ because the two are not the same here:
   `weak_encryption` / `REQUEST_AUTH_UNRECOGNIZED` are its built-in app-layer anomaly events.
   No signature was written or tuned for them, and this repo therefore ships no Suricata
   ruleset. They are a second, independent source agreeing with the Windows and Zeek evidence,
-  which is worth having and is not the same as a detection.
+  which is worth having and is not the same as a detection. (Measured 26 December 2026: the sensor
+  [had no signatures loaded at all](../v4/coverage-matrix.md#suricata-has-never-had-a-signature-loaded), stock ones included, since it was installed.)
 
 ### What `weak_encryption` actually fires on
 

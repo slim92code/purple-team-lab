@@ -122,6 +122,9 @@ The shipped Zeek content is three rules in [`v3_ndr.yml`](../../detections/sigma
 Kerberoasting on `zeek/kerberos`, WinRM lateral movement on `zeek/conn`, and the JA4 beacon on
 `zeek/ssl`. None keys on `KDC_ERR_C_PRINCIPAL_UNKNOWN`.
 
+> **Added 26 December 2026.** "No signature on it" in the Suricata row could not have read otherwise: the
+> sensor [has never had a signature loaded](../coverage-matrix.md#suricata-has-never-had-a-signature-loaded).
+
 So the one layer that can see this attack has no rule that reads it, and the only rule that
 exists watches a log that will never contain it. **Of four detection layers, exactly one holds
 the evidence and none alerts.**

@@ -107,7 +107,8 @@ and
 - **PowerShell transcription.**
 
 The README calls the bundles group policies. On 15 December the domain had five group policies, and none
-of them is named after a bundle. What each one sets, and where it is linked, has not been read.
+of them is named after a bundle. ~~What each one sets, and where it is linked, has not been read.~~ Where they
+are linked was read on 25 December, and the audit part of them [on 26 December](#why-the-three-did-not-hold-read-26-december-2026).
 
 ## Changed since, and not hardening
 
@@ -131,8 +132,30 @@ the boot.
   Policy` carries `1`, so the November value was overwritten at the next policy refresh.
 - LLMNR reads `EnableMulticast = 1` on both workstations, not the `0` set in bundle 3a. The DC reads `0`.
 
-None of the three touches a phase 8 to 12 step, and no shipped rule reads them, so the run proceeds. All
-three are the same shape as the rest of this page: set once, not held.
+None of the three touches a phase 8 to 12 step, ~~and no shipped rule reads them,~~ so the run proceeds. All
+three are the same shape as the rest of this page: set once, not held. (Corrected 26 December: `#8`,
+`Purple - DCSync from non-DC`, reads the first one. It is scheduled, and it has no input while that
+subcategory is off.)
+
+## Why the three did not hold, read 26 December 2026
+
+Each was set directly on the host in November, and in each case a policy set it back.
+
+| Setting | What sets it back | How it was read |
+| ------- | ----------------- | --------------- |
+| `LDAPServerIntegrity = 1` on the DC | `Default Domain Controllers Policy` carries `1` | `gpresult`, and the policy's `GptTmpl.inf` |
+| `EnableMulticast = 1` on both workstations | the **local** group policy on each of them | `gpresult` on THEPUNISHER and SPIDERMAN |
+| `Directory Service Access` off on all three | three policies each deliver an advanced audit list, and none of the lists has it | `audit.csv` of `SOC_Visibility`, `Default Domain Policy` and `Default Domain Controllers Policy` |
+
+The third needs one more sentence. When group policy applies an advanced audit list, Windows
+[clears the audit settings already on the computer](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/advanced-security-auditing-faq)
+first. A subcategory switched on with `auditpol` therefore lasts until the next policy refresh. That is what
+the documentation says and it fits all three hosts; the reset itself was not watched happening.
+
+So all three have to be set in a domain policy: `Directory Service Access` in the audit list of `Default
+Domain Controllers Policy`, `LDAPServerIntegrity` in the same policy, and LLMNR in one that applies to the
+workstations, where it outranks the local one. After that the DCSync rule still needs its input shown to
+arrive before it is believed.
 
 **The six questions this section used to ask, answered:**
 

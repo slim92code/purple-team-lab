@@ -27,7 +27,7 @@ measured.
 | ----- | ---------- |
 | [`detections/sigma/`](detections/sigma) | 13 vendor-agnostic Sigma rules: 10 host, 3 network/Zeek |
 | [`detections/wazuh/local_rules.xml`](detections/wazuh/local_rules.xml) | 7 Wazuh rules: LSASS detection, built-in false-positive tuning, scheduled-task gap, and pipeline-health (alert-delivery) monitoring |
-| [`detections/splunk/purple_lab/`](detections/splunk/purple_lab) | Deployable Splunk app, 21 saved searches, 17 scheduled (deployed to the instance 26 Dec 2026, which `| rest` confirms at 21/17; `NTLM Authentication Path` is the one of the three 10-Nov rules left unscheduled pending source attribution - [see detections/README.md](detections/README.md) for the repo-vs-instance count and the sourcetype breakdown). Scheduled detections ship with alert trigger and throttle settings; add your own notification action |
+| [`detections/splunk/purple_lab/`](detections/splunk/purple_lab) | Deployable Splunk app, 21 saved searches, 17 scheduled (deployed to the instance 26 Dec 2026, which `| rest` confirms at 21/17; `NTLM Authentication Path` is the one of the three 10-Nov rules left unscheduled until its fix is deployed - [see detections/README.md](detections/README.md) for the repo-vs-instance count and the sourcetype breakdown). Scheduled detections ship with alert trigger and throttle settings; add your own notification action |
 | [`detections/attack_navigator_layer.json`](detections/attack_navigator_layer.json) | MITRE ATT&CK Navigator coverage layer, 15 techniques across v2 and v3 |
 | [`config/`](config/) | Sysmon config including the `NetworkConnect` gap fix, and what the hosts actually run |
 
@@ -131,10 +131,12 @@ re-litigating each alert.
 The headline from the incident report is not a detection gap. Six attacker actions raised correct
 alerts within minutes; none produced a response, because the pack ships alert tracking and no
 notification action - so the estate detected the intrusion in thirty-seven minutes and let it run
-for another six hours. The second finding is that the chain alerted at its ends and not its
-middle: the steps that *acquired* something fired rules, and the steps that *used* what was
-acquired - a stolen ticket, a lateral session, an internal data pull - fired nothing, while being
-visible in the telemetry the whole time.
+for another six hours. The second finding, as first written, was that the chain alerted at its ends and
+not its middle: a stolen ticket, a lateral session and an internal data pull fired nothing. A second
+reading of the same logs on 26 December changed that. The lateral session had raised an alert in Wazuh at
+a level nobody reads, the data pull was an implant being delivered and Defender removed it, and of the
+three only the stolen ticket had no alert in any layer. The same reading found a real gap in its place: both C2 rules count reconnects, and
+[three live C2 sessions of 9 to 14 hours](v4/coverage-matrix.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session) were seen by neither.
 
 Seven of the twelve fire. The useful number is that **four of those seven are defective in ways a
 tick in the column would have hidden** - one cannot say which account was locked, one fires on

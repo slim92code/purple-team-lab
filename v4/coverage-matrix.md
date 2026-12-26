@@ -119,11 +119,12 @@ so phases 1 to 7 read `N/E` in its column by scope, not by failure. Marks are as
 | 3 LOLBin | - | N/E (never executed) | N/E | N/E |
 | 4a roast | `#3` Kerberoast RC4 | ✗ silent (by design) | ✗ silent (by design) | N/E |
 | 4a roast | `#4` Kerberoast User-SPN | ✓ fires | ✓ fires | N/E |
-| 4a roast | `#13` RC4 Anomaly | ✗ silent (nothing to anomaly on) | ✗ silent | N/E |
-| 5 C2 | `#2` Beacon from user-writable path | ✓ fires (SPIDERMAN) | ✓ fires (SPIDERMAN) | N/E |
-| 5 C2 | `#14` Sliver C2 Beacon by JA4 | ✓ fires (1 of 2 hosts) | fires, 1 of 2 (threshold slipped) | N/E |
+| 4a roast | `#13` RC4 Anomaly | ✗ silent (read the wrong message type) | ✗ silent (RC4 refused, none issued) | N/E |
+| 5 C2 | `#2` Beacon from user-writable path | ✓ fires (SPIDERMAN, [on reconnects only](#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session)) | ✓ fires (SPIDERMAN, on reconnects only) | N/E |
+| 5 C2 | `#14` Sliver C2 Beacon by JA4 | ✓ fires (1 of 2 hosts, on reconnects only) | fires, 1 of 2 (on reconnects only; threshold slipped) | N/E |
 | 6 PtT | no Splunk rule | no coverage, nothing alerts | no coverage | N/E |
-| 7 WinRM | Sigma only, not deployed | logic matches 6 of 7, nothing alerts | logic matches, not deployed | N/E |
+| 7 WinRM | Sigma only, not deployed | logic matches 6 of 7, no Splunk alert | logic matches, not deployed | N/E |
+| 7 WinRM | Wazuh `92110`, built in | [✓ fires, level 4](#winrm-was-alerted-on-in-both-runs-at-level-4) | ✓ fires, level 4 | N/E |
 | 8 LSASS | `#10` LSASS Access | ✓ fires (THEPUNISHER, pre-PPL) | THEPUNISHER ⊘ blocked (RunAsPPL) · SPIDERMAN ✗ silent (no priv) | THEPUNISHER ⊘ blocked · SPIDERMAN ✗ silent |
 | 9b SAM dump | `#7` SAM Hive Dump | N/E (not run 6 Nov) | ✓ fires | ✓ fires |
 | 10 persistence | `#9` Scheduled Task | ✓ fires (1 of 1) | ✓ fires (1 of 1) | ✓ fires (1 of 1) |
@@ -148,7 +149,9 @@ blank for that reason, not because a measurement is missing.
 
 **The other three layers are not in this table.** Wazuh, Suricata and Zeek were measured for the
 before run and step 7 (their sections carry those verdicts), but step 9 did not re-check them, so a
-step-9 column for them would be `N/E` across the board and would say nothing. Where a non-Splunk layer
+step-9 column for them would be `N/E` across the board and would say nothing. (Two Wazuh rules were read
+for step 9 [on 26 December](#wazuh-in-step-9-two-rules), and the phase 7 row above is the one Wazuh rule
+listed here, because no Splunk search covers that phase.) Where a non-Splunk layer
 is the only one that sees an attack - phase 1's Zeek `KDC_ERR_C_PRINCIPAL_UNKNOWN`, phase 11's Zeek
 `S0` flows - that is in the phase's own section.
 
@@ -181,15 +184,16 @@ measured below:
 | Phase | Shipped coverage | Before |
 | ----- | ---------------- | ------ |
 | 6 - Pass-the-Ticket | **none, in any layer** | attack confirmed; nothing alerts |
-| 7 - WinRM lateral movement | Sigma only, [`v3_ndr.yml`](../detections/sigma/v3_ndr.yml) | logic matches 6 of 7 connections; **not deployed, nothing alerts** |
+| 7 - WinRM lateral movement | Sigma only, [`v3_ndr.yml`](../detections/sigma/v3_ndr.yml) | logic matches 6 of 7 connections; **not deployed, nothing alerts** in Splunk ([Wazuh did](#winrm-was-alerted-on-in-both-runs-at-level-4)) |
 
 **Phase 7's wording was corrected.** An earlier version of this table read "✓ fires on 6 of 7
 connections", which is wrong in a way worth keeping visible. The WinRM rule is Sigma - portable
 rule content - with no corresponding saved search in the Splunk app, and
 [the week's alert history](#the-alert-history-which-this-column-should-have-read-first) contains
 no WinRM entry. What was measured is the rule's logic matching the data, by translating it to SPL
-by hand. Nothing on this estate would have alerted. Those two readings look identical in a
-coverage table and are not the same thing.
+by hand. ~~Nothing on this estate would have alerted.~~ Those two readings look identical in a
+coverage table and are not the same thing. (Corrected 26 December 2026: Wazuh's own `92110`
+[alerted on it at level 4](#winrm-was-alerted-on-in-both-runs-at-level-4).)
 
 **The column is complete: twelve measured, three N/E.** Seven fire, five are silent.
 
@@ -1656,6 +1660,11 @@ It covers the phases that pass measured: 1, 2, 4, 11 and 12.
 | 4 roast | ✓ fires | ✗ silent | **✓ `weak_encryption` ×2** | ✓ NDR Kerberoast rule fires |
 | 11/12 exfil | ✓ fires | n/a - host EDR sees no byte volume | ✓ visibility, no signature | ✓ `conn.log` |
 
+> **Added 26 December 2026.** Phases 5, 6, 7, 8 and 10 are now measured
+> [for the same layers](#the-before-columns-other-three-layers-phases-5-to-10). And the Suricata column above
+> is evidence only: the sensor [has never had a signature loaded](#suricata-has-never-had-a-signature-loaded), so "no signature" was the only
+> answer it could give.
+
 **The spray cell changes meaning.** `#5` is silent in Splunk because the spray yields three
 countable accounts against a threshold of five. Wazuh `60205` - *Multiple Windows audit failure
 events* - fires at level 10 on the same minute. **The estate detected the spray; the Splunk rule
@@ -1734,6 +1743,10 @@ severity anything produced in this run. **And the implant drop has no cell in th
 any column, because no Splunk search covers it. Two Wazuh rules caught the loudest event of the
 chain and the table above has nowhere to put it. That is the same structural gap as phase 7, found
 from the other direction.
+
+> **Corrected 26 December 2026.** `92203` named the implant. `92213` did not: all seven of its rows that day
+> between 11:00 and 17:50 are [a file PowerShell writes when it starts](#92213-at-level-15-is-powershell-starting-not-the-implant). The highest level on the
+> implant itself is `92207` at 12, for the copy that reached THEPUNISHER at 16:24.
 
 **A one-event wire-versus-endpoint gap, measured on both sides.** Zeek records 5
 `KDC_ERR_CLIENT_REVOKED` from `.133`. The endpoint holds four, timestamped:
@@ -1830,10 +1843,16 @@ pairing in mind - a bundle that breaks one does not necessarily lose the host.
 > `| where beacons > 5` (CASE-05 does the same), so the table's THEPUNISHER row (`beacons = 1`) is a
 > threshold-less result. Run verbatim, `#2` returns SPIDERMAN alone - the host `#14` also returns -
 > so the two are **not** complementary: both cover the beaconing host and neither returns
-> THEPUNISHER's single connect. THEPUNISHER came in by WinRM lateral movement (phase 7; implant
+> THEPUNISHER's single connect. ~~THEPUNISHER came in by WinRM lateral movement (phase 7; implant
 > parent `wsmprovhost`) and Defender quarantined it at 16:24, so it never sustained a beacon, and a
 > beacon rule is right not to fire on one connect. Its detection is the implant drop (Wazuh `92213`,
-> level 15), Defender `1116/1117`, and the lateral path - not a beacon rule.
+> level 15), Defender `1116/1117`, and the lateral path - not a beacon rule.~~
+>
+> **Corrected again the same day: the struck part mixes two implants.** The one that came over WinRM and
+> was removed by Defender at 16:24 is `MicrosoftEdgeUpdate.exe`. The single connect belongs to
+> `GlobalProtect_Update.exe`, written at 16:47:39 by a local PowerShell, and it held for 9.2 hours. A rule
+> that needs more than five connects cannot see a session like that, so THEPUNISHER is a
+> [gap in both C2 rules](#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session) and not a correct silence.
 
 **The allowlist gap is a real defect, not noise.** The three allowlist entries cover
 `OneDrive\OneDrive.exe`, `OneDrive\OneDriveStandaloneUpdater.exe` and
@@ -1878,6 +1897,10 @@ columns changes what the after column measures.
 
 ### Phase 7 - WinRM lateral movement: the rule's logic matches 6 of 7, and nothing alerts
 
+> **Corrected 26 December 2026, twice.** Wazuh's own `92110` [did alert](#winrm-was-alerted-on-in-both-runs-at-level-4), at level 4: two rows at the
+> pivot and three at 16:24. And the second burst below [was not collection](#the-1624-session-delivered-an-implant-and-nothing-was-collected): that session fetched
+> an implant and started it.
+
 [`v3_ndr.yml`](../detections/sigma/v3_ndr.yml) carries *WinRM Lateral Movement - East-West 5985*:
 `id.resp_p: 5985`, `conn_state` in `SF`/`S1`/`OTH`, excluding `192.168.182.1`. The traffic:
 
@@ -1900,12 +1923,12 @@ undercounts by one here. It does not miss the activity - six rows is not a margi
 omission is worth recording, because an attacker whose tooling resets its sessions would shrink
 that count, and the rule has no floor that says how many it needs.
 
-**The second burst is not a pivot, it is collection.** At 16:24 one session pulls **6.59 MB back**
-to SPIDERMAN over WinRM, against 123 KB sent. Four hours after the initial pivot, over the same
-channel, in the opposite direction. The volume rule `#15` does not see it: `#15` counts bytes
-*out* of an internal host, and these bytes are internal-to-internal and inbound to the host that
-asked for them. A 6.59 MB internal transfer is exactly the shape of staging before the exfil that
-`#15` does catch an hour later.
+~~**The second burst is not a pivot, it is collection.**~~ (withdrawn, see the top of this section) At
+16:24 one session pulls **6.59 MB back** to SPIDERMAN over WinRM, against 123 KB sent. Four hours after
+the initial pivot, over the same channel, in the opposite direction. The volume rule `#15` does not see
+it: `#15` counts bytes *out* of an internal host, and these bytes are internal-to-internal and inbound to
+the host that asked for them. ~~A 6.59 MB internal transfer is exactly the shape of staging before the
+exfil that `#15` does catch an hour later.~~
 
 **So the chain is visible end to end across layers, with its timing:**
 
@@ -1913,13 +1936,14 @@ asked for them. A 6.59 MB internal transfer is exactly the shape of staging befo
 | ---- | ----- | ----------------- |
 | 11:48:12 | roast, `fcastle` → `SQLService` | Splunk `#4`, Suricata, Zeek |
 | 12:21:45 | Pass-the-Ticket, `SQLService` TGT at RC4 | nothing alerts |
-| 12:23:39 | WinRM pivot, SPIDERMAN → THEPUNISHER | Zeek rule |
-| 16:24:38 | 6.59 MB pulled back over WinRM | nothing alerts |
+| 12:23:39 | WinRM pivot, SPIDERMAN → THEPUNISHER | Zeek rule, Wazuh `92110` at level 4 |
+| 16:24:38 | ~~6.59 MB pulled back over WinRM~~ an implant delivered over WinRM | ~~nothing alerts~~ Wazuh `92110` and `92207`, Defender |
 | 17:27:09 | exfil to the C2 | Splunk `#15`, Zeek, Suricata |
 
-Thirty-three minutes from roast to stolen ticket, two minutes from ticket to pivot. The two
+Thirty-three minutes from roast to stolen ticket, two minutes from ticket to pivot. ~~The two
 unalerted steps sit in the middle, and both are the attacker *using* what the earlier steps
-obtained.
+obtained.~~ With the corrections above, one step in this table has no alert in any layer: the
+Pass-the-Ticket.
 
 ### #3 - Kerberoasting RC4 Service Ticket, phase 4a: ✗ silent, by design
 
@@ -2493,6 +2517,11 @@ the run produced exactly, with no drift from v3:
 The fingerprint is present on both endpoints and the alert covers one, because `where count > 5`
 needs more than a single handshake to call something a beacon. The cell is recorded as `✓ fires`
 with that asymmetry named, since reading the alert alone loses half the evidence.
+
+> **Corrected 26 December 2026.** Both numbers in the SPIDERMAN row come from reading two processes as one.
+> Each reconnected every 60.0 s with less than 0.2 s of spread, for five minutes, until its session held.
+> THEPUNISHER's one handshake opened a session of 9.2 hours that this rule
+> [could not see](#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session).
 
 ---
 
@@ -3110,6 +3139,7 @@ calibration candidate for step 8, not an attack from this run.
 | `#5` Password Spray | ✗ silent, below threshold | ✗ silent, below threshold (3 `< 5`) | M |
 | `#6` Spray Success | ✓ fires | ✓ fires | M |
 | `#4776` NTLM Path | n/a (repo-only) | no spray fallback; 1 background NTLM success surfaced | M |
+| Wazuh `60205` | ✓ fires (16 failures in six seconds) | ✗ silent ([25 failures, in two bursts eleven minutes apart](#60205-silent-in-step-7-and-its-false-positives-counted), added 26 Dec) | M |
 
 ### Phase 2c - lockout, `#12`: ✓ fires, output still unusable - parity
 
@@ -3318,6 +3348,9 @@ establishes the rule would fire on one, so manufacturing the handshakes would me
 | `#2` C2 Beacon from User-Writable Path | ✓ fires (SPIDERMAN) | ✓ fires (SPIDERMAN) - on the legacy implant's churn (>5 connects); the live session's single connect is below `beacons > 5`, same as `#14` | M |
 | `#14` Sliver C2 Beacon by JA4 | ✓ fires on SPIDERMAN (11 handshakes, 30 s beacon) | fires in-window (11 > 5) but on legacy churn; intended session = 1 handshake, below threshold; **no JA4 drift** | M |
 
+> **Added 26 December 2026.** The before column turns out to be the same story and not a contrast to it: its
+> 11 handshakes were [two copies of the implant failing to stay connected](#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session) and not periodic beaconing at 30 s.
+
 Two findings carry past the cells. **The JA4 rule is version-robust where the implants are not** - the
 same Sliver upgrade that stranded every October implant left the fingerprint unchanged, so the network
 rule aged better than the C2 it detects. And **a beacon rule keyed on handshake volume is slipped by an
@@ -3408,9 +3441,13 @@ and the rule's logic (`id.resp_p=5985`, cross-subnet, non-DC) does not care abou
 unchanged: **the logic matches and nothing on this estate alerts**, because the rule still only exists in
 `v3_ndr.yml` and never shipped as a Splunk search.
 
+> **Corrected 26 December 2026.** Nothing in Splunk alerts. Wazuh's own `92110` wrote eight level 4 rows from
+> SPIDERMAN to THEPUNISHER, [the first at 13:52:27](#winrm-was-alerted-on-in-both-runs-at-level-4), one second after the pivot.
+
 | Cell | Before | After (step 7) | Mark |
 | ---- | ------ | -------------- | ---- |
-| WinRM Lateral Movement (Sigma only, not deployed) | logic matches 6 of 7 connections; nothing alerts | logic matches 3 of 3 connections; nothing alerts | M |
+| WinRM Lateral Movement (Sigma only, not deployed) | logic matches 6 of 7 connections; nothing alerts in Splunk | logic matches 3 of 3 connections; nothing alerts in Splunk | M |
+| Wazuh `92110` WinRM activity (built in, level 4) | ✓ fires, 5 rows | ✓ fires, 8 rows | M |
 
 ---
 
@@ -4178,6 +4215,12 @@ Zeek conn.log and ssl.log capture all MTLS traffic. Rule `#15` fires on volume (
 | 10 Persistence | `#9` fires | silent (no 4698 rule in top 30) | silent | conn.log only, no alert |
 | 11 SMB exfil (blocked) | `#15` silent - correct | silent - control erases signal | silent | S0 conn.log, no alert |
 | 12 C2 exfil MTLS | `#15` fires continuously on beacon | silent - no host artefacts | silent | conn.log volume only, no alert |
+
+> **Corrected 26 December 2026, three points.** Every "silent" in the Suricata column is
+> [not measurable](#suricata-has-never-had-a-signature-loaded), because no signature was loaded. `92213` is
+> [not evidence of an implant](#92213-at-level-15-is-powershell-starting-not-the-implant) until its file names are read, so the escalation chain above rests on
+> the other four rules. And a custom rule for `4698` does exist: `100210` looks for a download cradle, which
+> step 7's task did not have, and it fired on 6 November and [in step 9](#wazuh-in-step-9-two-rules).
 
 **Notable asymmetry.** Wazuh catches the SPIDERMAN escalation that Splunk misses entirely (no shipped rule covers `splunkd` spawning `cmd.exe`). Splunk `#9` catches the persistence that Wazuh misses (no built-in Wazuh rule for 4698). Both layers are silent on Phase 12 - the detection gap there is the persistent MTLS channel, not a gap in any single layer.
 
@@ -5450,7 +5493,8 @@ the substitution is treated as valid for the question step 9 is asking.
 - **Wazuh and Suricata were not independently re-checked.** Step 7 had a full four-layer breakdown
   for phases 8-12; step 9 measured Splunk/Sysmon/WinEventLog and Zeek only. Whether the Wazuh rules
   that fired on step 7's SPIDERMAN escalation chain would fire here too is unmeasured, and moot for
-  the escalation chain specifically since step 9 did not run it (see the scope note above).
+  the escalation chain specifically since step 9 did not run it (see the scope note above). Two rules
+  were read [on 26 December](#wazuh-in-step-9-two-rules).
 - **Phase 10's exact `Register-ScheduledTask` command text is not reproduced here.** Step 7's
   version shows the literal PowerShell; step 9's equivalent command was sent during the `Ctrl+Z`
   incident and was never cleanly echoed back before the console broke. What is measured - the
@@ -5473,6 +5517,225 @@ partially consumed by Sliver's own flag parser without a `--` separator) and are
 the first time, alongside the already-known doubled-backslash artifact reproducing exactly as
 before. No control regressed and no control newly failed between step 7 and step 9; the estate's
 hardening holds under steady, IPv4-only internet the same way it held without it.
+
+## Read-only pass over the index and the hosts, 26 December 2026
+
+Read from the running instance, the sensor and the three Windows hosts on the evening of 26 December,
+after the rules were deployed. Nothing was changed. The pass was meant to close open questions, and it
+closed several of them by showing that a sentence already in this file was wrong. Each part says what it
+corrects; the old wording stays where it was, with a note beside it. Column labels are translated, and where
+one answer took several queries the block shows a single one that covers it.
+
+**"60 days" below means 27 October to 26 December, and the lab was on for 21 of those days**, about 132 hours
+in all. Every false-positive count here is priced on that and on two users, not on two months of a working
+estate.
+
+**The data is still there to read.** `main` holds 2,663 MB of its 30,000 MB cap (8.9%), so nothing is
+being deleted, and 6 November from 11:00 to 17:10 still holds 54,332 Zeek, 59,600 Suricata and 32,807
+Wazuh events. The before cells below come from that data and not from another run.
+
+### The before column's other three layers, phases 5 to 10
+
+```
+index=main (sourcetype=wazuh OR (sourcetype=suricata event_type=alert))
+    earliest="11/06/2026:12:00:00" latest="11/06/2026:17:25:00" NOT rule.id IN (60602,67027,60106,60137)
+| eval t=strftime(_time,"%H:%M")
+| eval phase=case(t>="12:03" AND t<="12:10","5 SPIDERMAN", t>="12:21" AND t<="12:22","6",
+    t>="12:23" AND t<="12:25","7 pivot", t>="16:23" AND t<="16:26","7 second session",
+    t>="16:39" AND t<="16:50","5 THEPUNISHER", t>="17:05" AND t<="17:08","8", t>="17:18" AND t<="17:21","10")
+| where isnotnull(phase)
+| eval text=coalesce('rule.description','alert.signature'), id=coalesce('rule.id','alert.signature_id'),
+    level=coalesce('rule.level','alert.severity'), machine=coalesce('agent.name',src_ip." -> ".dest_ip)
+| stats count by phase sourcetype machine id level text
+```
+
+| Phase | Wazuh | Suricata | Zeek |
+| ----- | ----- | -------- | ---- |
+| 5 C2 | ✗ silent on the sessions. The implant being written fires `92203` (level 6) once in each host's window | not measurable, see below | the JA4 in `ssl.log`, which `#14` already reads |
+| 6 Pass-the-Ticket | ✗ silent | not measurable | the request is in `kerberos.log` and no rule reads it |
+| 7 WinRM | **✓ `92110` (level 4)**, two at the pivot and three at 16:24 | not measurable; its `REQUEST_AUTH_UNRECOGNIZED` anomaly begins at 12:23:39, the second of the pivot | the Sigma logic matches 6 of 7 |
+| 8 LSASS | **✓ `100200` (level 12)** | not measurable | n/a, no host visibility |
+| 9 credential hives, DCSync | N/E | N/E | N/E |
+| 10 persistence | **✓ `100210` (level 12)** | not measurable | n/a, no host visibility |
+
+`61061` (level 10, application errors on THEPUNISHER) and `60104` (audit failures on HYDRA-DC) also appear
+in most of these windows. They run all day and are not credited to a phase.
+
+### Suricata has never had a signature loaded
+
+`suricata.yaml` on the sensor looks for rules in `/etc/suricata/rules`. The file with 52,794 `alert` rules
+is in `/var/lib/suricata/rules`, written on 23 September. Every start-up line the log still holds, 21 of
+them from 23 September to 26 December, reads `0 signatures processed`. The index agrees:
+
+```
+index=main sourcetype=suricata event_type IN (alert,anomaly) earliest=-60d latest=now
+| stats count by event_type
+```
+
+502 `anomaly` events of seven kinds in 60 days, and not one `alert`.
+
+So wherever this file says that Suricata was "silent", or that no signature fired, the sentence describes
+the configuration and not the attack. Those cells read **not measurable**, and loading the rules now does
+not change that for a run that is over. What stands is everything that does not come from a signature:
+`flow`, `http`, `krb5`, `fileinfo` and the anomaly events, `weak_encryption` among them. v3 ran on the
+same sensor, and [its README](../v3/README.md) already counts Suricata as evidence and not as rule coverage.
+
+### WinRM was alerted on in both runs, at level 4
+
+`92110` is a rule Wazuh ships, *Detected WinRM activity from ... to ...*, and nothing in this repository
+mentioned it.
+
+```
+index=main sourcetype=wazuh rule.id=92110 earliest=-60d latest=now
+| stats count min(_time) max(_time) by agent.name data.win.eventdata.destinationIp
+```
+
+| Run | Rows, SPIDERMAN to THEPUNISHER | When |
+| --- | ------------------------------ | ---- |
+| before, 6 Nov | 5 | two at 12:23:41, three at 16:24:40 |
+| step 7, 4 Dec | 8 | 13:52:27 to 14:06:52; the pivot itself is at 13:52:26 |
+
+This corrects every line here that says nothing on the estate alerts on phase 7. It does not make the
+phase covered. Level 4 is below anything this lab treats as an alert, nobody was told, and no Splunk
+search reads it.
+
+It is a usable signal once the direction is added. In 60 days it wrote 69 rows on 5 of the 21 days the lab
+was on: the 13 above, 47 from HYDRA-DC while the hosts were being administered, 7 from a workstation to
+its own address, and 2 from THEPUNISHER to SPIDERMAN during the bundle 3 tests on 10 November. **One
+workstation to the other is 15 rows, and 13 of them are the attack.**
+
+### The 16:24 session delivered an implant, and nothing was collected
+
+This file, CASE-08 and the incident report read the 6.59 MB that came back to SPIDERMAN at 16:24 as
+collection, staged for the exfiltration an hour later. Three sources say otherwise:
+
+| Time | Source | What it shows |
+| ---- | ------ | ------------- |
+| 16:24:38.964 | Zeek | SPIDERMAN to THEPUNISHER, 5985, 18.2 s, 6,594,812 bytes back |
+| 16:24:40.066 | PowerShell `4104`, THEPUNISHER | the session's whole script: fetch `MicrosoftEdgeUpdate.exe` from the C2 host, then start it |
+| 16:24:40.384 | Zeek | THEPUNISHER to the C2 host, port 80, 3.8 s, 34,391,761 bytes in |
+| 16:24:41.465 | Wazuh `92207`, level 12 | that file written to `C:\Users\Public` by `wsmprovhost.exe` |
+| 16:24:58.863 | Defender `1116`, then `1117` at 16:25:31 | the file detected and removed |
+
+The script reads nothing on THEPUNISHER and sends nothing back. The 6.59 MB is most likely the download's
+own progress output returned through the session; that part is an inference, and the absence of a
+collection command is not. So **collection is withdrawn**, and so is "caught by nothing": Wazuh and
+Defender both had this step within twenty seconds.
+
+### `92213` at level 15 is PowerShell starting, not the implant
+
+`92213`, *executable file dropped in folder commonly used by malware*, is credited in this file, in CASE-05
+and in the incident report with catching the implant, and called the loudest event of the run. From 11:00
+to 17:50 on 6 November it fired seven times, and all seven name a file called `__PSScriptPolicyTest_*.ps1`,
+which PowerShell writes by itself when it starts.
+
+```
+index=main sourcetype=wazuh rule.id IN (92203,92207,92213) earliest="11/06/2026:11:00:00" latest="11/06/2026:17:50:00"
+| table _time agent.name rule.id rule.level data.win.eventdata.targetFilename data.win.eventdata.image
+```
+
+Over 60 days it fired 1,638 times and on every one of the 21 days the lab was on. What did name the
+implant is quieter: `92203` (level 6) at 12:02:44, 12:03:46 and 16:47:39, and `92207` (level 12) at
+16:24:41. **The highest level on the implant itself is 12, not 15.** On 4 December 49 of the day's 142
+`92213` rows are the same PowerShell file, so the 17 that step 7 credits to its escalation chain have not
+been shown to belong to it.
+
+### Both C2 rules fired on reconnects, and neither saw a session
+
+```
+index=main sourcetype=zeek source="*conn.log*" "192.168.182.133" NOT _raw="#*"
+    earliest="11/06/2026:12:00:00" latest="11/06/2026:18:00:00"
+| rex field=_raw "^(?P<ts>\S+)\t\S+\t(?P<orig_h>\S+)\t(?P<orig_p>\S+)\t(?P<resp_h>\S+)\t(?P<resp_p>\S+)\t(?P<proto>\S+)\t(?P<service>\S+)\t(?P<duration>\S+)\t(?P<orig_bytes>\S+)\t(?P<resp_bytes>\S+)"
+| where resp_h="192.168.182.133" AND resp_p="443"
+```
+
+| Host | Connections | Length |
+| ---- | ----------- | ------ |
+| SPIDERMAN, first process | five from 12:04:15, a minute apart, then one at 12:09:15 | five of about zero seconds, then **13.8 hours** |
+| SPIDERMAN, second process | four from 12:05:08, a minute apart, then one at 12:09:08 | four of about zero seconds, then **13.8 hours** |
+| THEPUNISHER | one at 16:48:25 | **9.2 hours** |
+
+`#2` needs more than five one-minute buckets and `#14` more than five handshakes. SPIDERMAN gave them
+that because its implant failed to stay connected for five minutes. The alert at 12:10 was right and named
+the right host, and it came from the failures. Once the sessions held, neither rule
+had anything left to count, and THEPUNISHER's never gave them anything: one handshake, then nine hours,
+with phase 8 run through it at 17:06. Step 7 reads the same way, since
+[its firing came from the old implant's failed reconnects](#phase-5---sliver-c2-implant-2--fires--14-fingerprint-holds-threshold-slipped-by-the-session).
+
+So the ticks for `#2` and `#14` mean *an implant that keeps reconnecting is caught*. **A C2 session that
+connects once and stays is caught by neither rule, in either column.** Earlier on 26 December this file
+called THEPUNISHER's silence correct. It is a gap.
+
+**What closing it would cost was measured.** `#2` without its `| where beacons > 5`, over 60 days, with the
+allowlist that is deployed today, returns 14 rows: the lab's implants on both hosts in all three runs, the
+lab's own `nettest.exe`, and nine rows from two OneDrive programs in directories the allowlist does not
+name, `OneDrive\<version>\OneDriveLauncher.exe` and `OneDrive\StandaloneUpdater\OneDriveSetup.exe`. With
+those two added, the only row left that is not an implant is `nettest.exe`.
+
+The "30.0 s with 23.9 s of jitter" quoted for SPIDERMAN is an artefact as well. It is two processes read as
+one, each reconnecting every 60.0 s with less than 0.2 s of spread, and it overturns the main result of
+[HUNT-02](hunts/HUNT-02-beacon-by-behaviour-not-path.md), where the re-measurement is.
+
+### `60205`: silent in step 7, and its false positives counted
+
+The step 7 plan predicted that Wazuh `60205` would fire on the spray. It did not. Between 00:41:00 and
+00:52:26 on 4 December Wazuh recorded 25 audit failures (`60104`) from HYDRA-DC and one lockout (`60115`,
+level 9), and no `60205`. The events arrived, so the silence is the rule's: the spray at 00:41 and the brute
+force at 00:52 were eleven minutes apart, where on 6 November the two fell inside six seconds.
+
+In 60 days it fired 19 times on 3 of the 21 days: twice on 30 October and twice on 6 November, both attack
+runs, and 15 times on 6 December, the day SPIDERMAN's own machine account failed 15 logons against the
+domain (`4776`, `0xC000006A`, 04:43 to 05:17). That the one caused the other fits and was not traced event
+by event. On the other 18 days, none. The
+[measurement owed below](#still-owed-to-this-matrix) asked for one clean day, and this is a better answer.
+
+### `#8`, `#12` and `#13` over 60 days
+
+```
+index=* source="WinEventLog:Security" (EventCode=4740 OR EventCode=4662
+    OR ((EventCode=4768 OR EventCode=4769) Ticket_Encryption_Type="0x17")) earliest=-60d latest=now
+```
+
+| Rule | What 60 days hold | Reading |
+| ---- | ----------------- | ------- |
+| `#12` Verify Account Lockout | three `4740`, on 6 November and 4 December | attack runs only, so it can be scheduled |
+| `#13` RC4 Anomaly | 14 rows of `0x17`, on 30 October, 6 and 10 November, the last at 03:16:58 on 10 November | none since the DC refuses RC4, so it can be scheduled |
+| `#8` DCSync from non-DC | 0 of 5,603 `4662` carry a replication GUID | **scheduled, and still without an input**: the audit subcategory it reads is [off again](infrastructure/hardening-baseline.md#why-the-three-did-not-hold-read-26-december-2026) |
+
+`#13`'s positive test is done, in two halves. The rule returned nine rows on 10 November while RC4 was still
+issued, and in step 7 a deliberate RC4 request was refused with `4771` `0xE`. Scheduling `#12` and `#13`
+takes more than `enableSched = 1`: neither stanza has a `cron_schedule`, a trigger or a throttle yet.
+
+### The NTLM source is the DC's own screen being unlocked
+
+All 27 `administrator` successes that held `NTLM Authentication Path` back are the same thing: a `4776` on
+HYDRA-DC whose `Source_Workstation` is HYDRA-DC, beside a `4624` of Logon Type 7 from `127.0.0.1`. Over 60
+days, 65 of 65 sit beside a Logon Type 7. The rule could not show this because it reads `Workstation_Name`, which is always
+empty; the field is `Source_Workstation`.
+
+With the unlocks set aside, 60 days leave four rows, all `fcastle` and all from a run or a test: successes
+on 6 and 10 November, and policy denials on 10 November and 4 December. One detail matters for the fix.
+Matching the two events inside a fixed five-second bucket missed one of the 65, where the `4776` at
+20:48:34.974 and its logon at 20:48:35.059 fell on either side of the line.
+
+### Wazuh in step 9, two rules
+
+`100210` fired on THEPUNISHER at 00:16:42 on 26 December, on the step 9 task: **✓ fires**, where in step 7 it
+did not match. `100200` did not fire on phase 8 in step 7 or step 9. Its 13 rows since 10 November are all
+Windows itself: eleven from `Sysmon64.exe`, one each from `csrss.exe` and `wininit.exe`. All three are on the
+suppression list of the rule file loaded that evening. These reads come when a host boots or Sysmon
+restarts, and neither had happened between the load and this reading, so the list is not yet shown to work.
+
+### Owed to the next deployment
+
+| Change | Why |
+| ------ | --- |
+| `#2`: drop `beacons > 5`, add the two OneDrive programs above | one held session is enough to matter, and the cost is measured |
+| `NTLM Authentication Path`: read `Source_Workstation`, group by host, set console unlocks aside, then schedule | four rows in 60 days, all real. The new search has to be run verbatim first |
+| `#12` and `#13`: schedule, trigger and throttle | no benign row in the 21 lab days |
+| `5007` and `1116/1117`: descriptions still say the deployment is owed | it was done on 26 December |
+| WinRM from one workstation to the other, as a rule that alerts | 13 of 15 rows in 60 days are the attack |
+| Suricata: point `default-rule-path` at the rule file, test, restart, then measure the noise | nothing it says about signatures counts until then |
 
 ## Still owed to this matrix
 
@@ -5636,6 +5899,9 @@ was then run verbatim over a window containing its events:
 | `1116/1117` Threat Detected or Remediated | 30 Oct - 26 Dec | 27 rows at Severe/High: the Taskmgr and `comsvcs` LSASS dumps, the `reg save` and VSS credential-hive dumps, the Sliver and Mimikatz behaviour detections, and an AMSI catch of a PowerShell LSASS dumper. One row, `Trojan:Win32/RegistryExfil.A` on SPIDERMAN, is `detected` with no `remediated` stage and a blank action - a detection Defender did not act on, which is the case the rule keeps `1116` and `1117` grouped to surface | M - ✓ fires |
 | `NTLM Authentication Path` | 30 days to 26 Dec | held unscheduled (`enableSched = 0`) by measurement, not preference: 28 `4776` rows, 27 of them `administrator` NTLM successes over nine days whose source was not split out, so scheduled as written it would alert on each. It goes live once that source is excluded by host, not by dropping `administrator` from the watch list - both workstations share a local Administrator hash and a `4776` for a local account is written on the workstation itself, which is the pass-the-hash case the rule exists to see | M - held |
 
+> **Found the same evening:** the source is [the DC's own screen being unlocked](#the-ntlm-source-is-the-dcs-own-screen-being-unlocked), 27 of 27, and the rule
+> reads the wrong field for it. The fix is named there and waits for the next deployment.
+
 The `5007` volume flagged above is handled by the rule's own logic, not deferred: over the 30 days
 to 26 December the shipped `WEAKENED`-direction search returns nothing, and over 10 November it
 returns the three `PUAProtection` weakenings (the strengthenings are filtered out by design), so
@@ -5659,8 +5925,10 @@ Two things this column does not yet have, recorded so they are not discovered la
 
 **The remaining layer coverage.** The Splunk table is one of four layers, and
 [the other three are now measured](#the-other-three-layers-measured-6-nov-2026) for phases 1, 2,
-4, 11 and 12. What is still missing is the same three layers for the phases the second pass did
-not run - 5, 6, 7, 8, 9, 10 - and that is owed by the session that measured those.
+4, 11 and 12. ~~What is still missing is the same three layers for the phases the second pass did
+not run - 5, 6, 7, 8, 9, 10 - and that is owed by the session that measured those.~~ The rest was
+[measured on 26 December 2026](#the-before-columns-other-three-layers-phases-5-to-10), except Suricata,
+which cannot be.
 
 **Shipped detection content still without a cell:**
 
@@ -5669,12 +5937,12 @@ not run - 5, 6, 7, 8, 9, 10 - and that is owed by the session that measured thos
 | Splunk saved searches | 15 attack-facing | 12 measured, 3 N/E |
 | [Sigma, host](../detections/sigma/sigma_rules.yml) | 10 | none |
 | [Sigma, network / Zeek](../detections/sigma/v3_ndr.yml) | 3 | 1 observed firing (Kerberoast, phase 4) |
-| [Wazuh](../detections/wazuh/local_rules.xml) | 7 custom | 4 observed firing (`100200`, `100210`, `92203`, `92213`) |
+| [Wazuh](../detections/wazuh/local_rules.xml) | 7 custom | 2 observed firing (`100200`, `100210`); `92203`, `92207`, `92110` and `60205` are Wazuh's own rules (corrected 26 Dec 2026) |
 
 **Two phases have shipped detection and no row in this matrix at all.** `v3_ndr.yml` carries
 *WinRM Lateral Movement - East-West 5985*, which is phase 7; and the implant drop into `C:\Temp`
-is caught by Wazuh `92203` and `92213`, the latter at level 15 - the loudest single event the
-chain produced. Neither has a row, because the table was built from the Splunk app's rule list
+is caught by Wazuh `92203` ~~and `92213`, the latter at level 15 - the loudest single event the
+chain produced~~ ([corrected 26 December](#92213-at-level-15-is-powershell-starting-not-the-implant)). Neither has a row, because the table was built from the Splunk app's rule list
 and no Splunk search covers either. A reader checking coverage by this table would conclude the
 lab has nothing for lateral movement or for implant drop, and it has both.
 
@@ -5695,11 +5963,10 @@ now deployed and verified on the instance; each is struck below as it landed:
 | ~~`#15` Large Outbound Transfer~~ | ~~calibrate the placeholder threshold~~ - **measured against the second benign window, 4 Dec 2026, see [the step 8 section above](#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026)** | the 10 MB threshold is kept, not changed - the recurring benign outlier (12.6 MB, one Azure upload) and the lowest true positive (14.3 MB) sit 1.7 MB apart, so no threshold separates them; the rule stands on destination attribution instead, not a number |
 | ~~`#13` RC4 Anomaly~~ | ~~add `4768`~~ - **committed 9 Nov, deployed and verified on the instance 10 Nov 2026**, ahead of the others and deliberately | it is bundle 4's prerequisite: unfixed, AES enforcement would read silent-to-silent and the silence would mean "pointed at the wrong event" rather than "enforcement worked" |
 
-`#13` is owed a positive test rather than a fix: after AES enforcement, a deliberate RC4 request
-should produce a row, and without that test its two silences prove nothing. The fix itself is now
-past all three checks - file, loaded rule, and returned events - which is the standard the four
-remaining fixes in this table inherit. Each is a repository edit today and nothing more; none may
-be called applied until `| rest` shows the running rule changed.
+~~`#13` is owed a positive test rather than a fix.~~ That test [is done](#8-12-and-13-over-60-days): the rule returned nine rows
+while RC4 was still issued, and in step 7 a deliberate RC4 request was refused. The fix itself is past all
+three checks - file, loaded rule, and returned events - which was the standard for the other fixes in this
+table. `#2`, `#10` and `#12` met it on 26 December 2026.
 
 `#15` differs from the other rows in this table: there is nothing left to change in the saved
 search. The description was updated in `savedsearches.conf` the same day (4 Dec 2026) to
@@ -5711,19 +5978,21 @@ was a held fix and is now closed - not because a number changed.
 only thing detecting phase 2a, it is a generic built-in, and the number behind it is currently
 7.5 hours of an idle lab because Wazuh was dead for the rest of the benign window. The window
 cannot be re-run; a fresh day after 3 November 11:12 can. Until then the `#5` coverage claim
-stands on the thinnest evidence in this document.
+stands on the thinnest evidence in this document. **Measured 26 December 2026** over
+[60 days and 21 lab days](#60205-silent-in-step-7-and-its-false-positives-counted): outside the attack runs it fired on one day only.
 
 **Two rules are owed that do not exist, both for phases that ran.** Pass-the-Ticket has no
 coverage in any layer - a `4768` for an SPN-holding account sourced from a workstation would state
-it, and the ATT&CK layer already scores the technique 75 rather than claim otherwise. And the
+it, and the ATT&CK layer already scores the technique 75 rather than claim otherwise. ~~And the
 collection step at 16:24, 6.59 MB pulled back over WinRM, is caught by nothing: `#15` measures
-bytes leaving an internal host, and this was internal-to-internal.
+bytes leaving an internal host, and this was internal-to-internal.~~ The second one is withdrawn,
+because [there was no collection step](#the-1624-session-delivered-an-implant-and-nothing-was-collected).
 
 One rule is owed that does not exist yet: **a Zeek rule on `KDC_ERR_C_PRINCIPAL_UNKNOWN`.** The
 `#11` cell establishes that Windows structurally cannot see Kerberos enumeration on this estate
 and Zeek sees all of it, and no shipped rule closes that. Writing it is the single cheapest
-coverage gain available here, and it is held for the same reason as the five fixes: new detection
-content between the columns changes what the after column measures.
+coverage gain available here, and it was held for the same reason as the five fixes: new detection
+content between the columns changes what the after column measures. That hold ended with step 9.
 
 **`#6`'s owed fix was withdrawn on 9 November.** The plan was to exclude `0x25`
 (`KRB_AP_ERR_SKEW`) from its failure side, on the reading that benign clock skew satisfies the

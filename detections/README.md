@@ -40,7 +40,8 @@ three rules added 10 Nov - `NTLM Authentication Path`, `Defender Protection Sett
 `Defender Threat Detected or Remediated (1116/1117)` - were held unscheduled until the before, step 7
 and step 9 runs were complete, then deployed on 26 December; `5007` and `1116/1117` are scheduled, and
 `NTLM Authentication Path` is left `enableSched = 0` until its 27 background `administrator` NTLM
-successes are attributed by source. So **four of the 21 are unscheduled** (`Verify Account Lockout`,
+successes are attributed by source (they were, the same evening: [the DC's own screen being
+unlocked](../v4/coverage-matrix.md#the-ntlm-source-is-the-dcs-own-screen-being-unlocked); the fix waits for the next deployment). So **four of the 21 are unscheduled** (`Verify Account Lockout`,
 `RC4 Anomaly`, `Large Outbound Transfer`, `NTLM Authentication Path`). It now covers every alert that
 ran in the v3 lab: the JA4 C2 beacon and the large-outbound-transfer check were written ad hoc during
 the run and had no Splunk search here until they were added afterwards. Screenshot 11 in
@@ -371,7 +372,8 @@ shipped `enableSched = 0` and were held until the before, step 7 and step 9 runs
 reason `#13`'s fix was: enabling a new detection between the before and after columns changes what the
 after column can see. They were deployed on 26 December (see the search-count note above); `5007` and
 `1116/1117` are scheduled, and `NTLM Authentication Path` stays `enableSched = 0` until its background
-`administrator` NTLM successes are attributed by source.
+`administrator` NTLM successes are attributed by source, which happened the same evening (see the
+search-count note above).
 
 | Rule | Reads | Why it exists |
 | ---- | ----- | ------------- |
@@ -462,7 +464,9 @@ as Sigma would produce something that does not survive the conversion to any bac
 is the right form for that one.
 The Zeek deployment here is otherwise stock, which is why no sensor config ships in this
 repo; Suricata is stock too, and the Suricata evidence cited in v3 is its built-in protocol
-logging and anomaly events rather than signatures written for this lab.
+logging and anomaly events rather than signatures written for this lab. It could not have been anything
+else: the sensor [has never had a signature loaded](../v4/coverage-matrix.md#suricata-has-never-had-a-signature-loaded) (measured 26 December
+2026).
 
 Rule 11 had the same defect as the Wazuh rule documented in [v3](../v3/README.md): a filter
 that could not match. Its machine-account exclusion was written `client|endswith: '$'`, but

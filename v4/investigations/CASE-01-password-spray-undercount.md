@@ -245,6 +245,11 @@ So the support for "Wazuh covers this phase" is **zero false positives across ro
 hours of verified-alive Wazuh carrying 744 benign audit failures.** Stronger than it first looked,
 and still not a working day.
 
+> **Measured 26 December 2026** over [60 days, 21 of them with the lab on](../coverage-matrix.md#60205-silent-in-step-7-and-its-false-positives-counted). `60205` fired on both
+> attack runs of 30 October and 6 November, and 15 times on 6 December, the day a workstation's own account
+> was failing against the domain. On the other 18 days, never. And it stayed silent in step 7, where the spray
+> and the brute force were eleven minutes apart, which agrees with the reversal in 4.4.
+
 ## 5. Verdict
 
 > **Rewritten, 9 Nov 2026.** The original verdict read *"true positive, detected twice, by
@@ -286,7 +291,7 @@ and this cell is one of the two the comparison most depends on.
 | Owed | Why |
 | ---- | --- |
 | A Zeek rule on `KDC_ERR_C_PRINCIPAL_UNKNOWN` | The only layer that records attempts against non-existent principals has no rule that acts on them - the same gap [CASE-02](CASE-02-kerberos-enumeration.md) is entirely about |
-| `60205`'s false-positive rate over a clean day | The rule currently carrying this phase is priced on fifteen hours; the number needs a fresh idle run, which is an action rather than a query |
+| ~~`60205`'s false-positive rate over a clean day~~ | ~~The rule currently carrying this phase is priced on fifteen hours; the number needs a fresh idle run, which is an action rather than a query~~ Measured 26 Dec 2026, see 4.5 |
 | Re-word `#5`'s description | It says four countable accounts. Three is the measured figure; the fourth was a neighbouring attack |
 
 ## 7. What a reader should take from this

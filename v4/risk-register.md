@@ -21,7 +21,7 @@ right-hand column records.
 | --- | ------------------- | ----------------- | ---------------------- |
 | One legacy service account (`SQLService`) stays human-managed with an SPN | Applications that cannot use gMSA are the most common real exception | Kerberoasting (4a) | Attack viable in before and step 7: the service ticket was obtained. Detection holds: `#4` (etype-agnostic) **fires**, `#3` (RC4-specific) is **silent by design** because the ticket was AES, `#13` is **silent**. Parity before vs step 7. |
 | Lockout enforced, but the spray stays under the threshold | One password per account per window is what real spray does | Password spray (2) | Attack viable in before and step 7: `fcastle` recovered. `#6` Spray Success **fires**; `#5` Password Spray is **silent**, and the reason is sharper than the threshold (see below). `#12` lockout fires but its output is unusable. |
-| WinRM left reachable east-west between workstations | The deliberate, monitored pivot the lateral-movement detection watches | Lateral movement (7) | Attack viable in before and step 7: the pivot succeeds, a second session lands on THEPUNISHER. **No Splunk coverage** - the rule is Sigma-only and not deployed. A failure here would be the regression, not the success. |
+| WinRM left reachable east-west between workstations | The deliberate, monitored pivot the lateral-movement detection watches | Lateral movement (7) | Attack viable in before and step 7: the pivot succeeds, a second session lands on THEPUNISHER. **No Splunk coverage** - the rule is Sigma-only and not deployed. Wazuh's own `92110` [alerted in both runs](coverage-matrix.md#winrm-was-alerted-on-in-both-runs-at-level-4), at a level nobody reads. A failure here would be the regression, not the success. |
 | Credential Guard on one endpoint, not both | Uneven rollout is the norm | LSASS access (8) | The control could not be built as written (see below); `RunAsPPL` took its place. Measured delta: before `#10` **fires** on an un-hardened THEPUNISHER; step 7 and step 9 THEPUNISHER is **blocked** (PPL, no telemetry) and SPIDERMAN is **silent** (no privilege). This is the one before/after reversal in the whole matrix. |
 | PowerShell logging on, application allowlisting off | Extremely common combination | PowerShell execution (3, LOLBin) | **Never exercised.** Phase 3 was not run in any column (`N/E` across before, step 7, step 9), so this committed gap has a rationale and no measurement behind it. Recorded as owed, not as closed. |
 
@@ -67,6 +67,18 @@ through. They are collected here so the register is the one place that holds eve
   call in memory, and the matrix counts Splunk, Wazuh, Suricata, Zeek and Defender but not AMSI. The
   one control with a confirmed block in this estate's history therefore appears in no coverage cell,
   and the phase it blocked (9c DCSync) is `N/E`.
+
+## Found on 26 December, and not chosen
+
+The gaps above were accepted. These three were not known about until the
+[read-only pass](coverage-matrix.md#read-only-pass-over-the-index-and-the-hosts-26-december-2026), and each has a fix waiting for the next change window.
+
+- **A C2 session that connects once and stays is seen by no rule.** `#2` and `#14` count repeated connections.
+  Three sessions of 9 to 14 hours went unseen in the before run.
+- **Suricata has never had a signature loaded.** It looks for its rule file in the wrong directory. Its flow,
+  protocol and anomaly records are good; anything said about its signatures is not.
+- **The DCSync rule is scheduled and has no input.** The audit subcategory it reads was switched on in November
+  and [did not hold](infrastructure/hardening-baseline.md#why-the-three-did-not-hold-read-26-december-2026).
 
 ## What this register does not cover
 

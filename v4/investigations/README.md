@@ -14,10 +14,10 @@ reasoning over it.
 | [CASE-02 - account enumeration: four layers, one holds the evidence, none alerts](CASE-02-kerberos-enumeration.md) | 1 | True positive, undetected. Structural, not a threshold. |
 | [CASE-03 - the RC4 rule reads the wrong Kerberos message, and its own description says so](CASE-03-rc4-wrong-message-type.md) | 4a, 6 | Two RC4 tickets issued to an attacker, neither detected. Scope defect, not tuning. **Fix deployed and verified 10 Nov 2026.** |
 | [CASE-04 - the lockout alert fires correctly and cannot say which account](CASE-04-lockout-alert-with-no-account.md) | 2c | True positive, unusable output. Two causes, one not the rule's fault. |
-| [CASE-05 - two C2 rules, both cover one host](CASE-05-c2-two-rules-one-host-each.md) | 5a, 5b | True positive. Both beacon rules cover SPIDERMAN; THEPUNISHER (lateral foothold) is caught by the drop, Defender and WinRM layers, not by either beacon rule. |
+| [CASE-05 - two C2 rules that count reconnects, and a live session neither of them sees](CASE-05-c2-two-rules-one-host-each.md) | 5a, 5b | True positive on SPIDERMAN's failed reconnects. The sessions that held, on both hosts, were seen by neither rule. |
 | [CASE-06 - exfiltration detected twice, and a Windows download that looks the same](CASE-06-exfil-uncalibrated-threshold.md) | 11, 12 | Two true positives, one false positive. No rule defect; the open item is a number. |
 | [CASE-07 - the loudest rule on the instance is in nobody's inventory, and notifies nobody](CASE-07-the-loudest-rule-is-not-in-the-repo.md) | - | 28 firings from a rule in no file here. Three ways of counting coverage, three wrong answers. |
-| [CASE-08 - the alerts give the ends of the chain and not the links](CASE-08-the-middle-of-the-chain-is-unalerted.md) | 6, 7 | Three true positives, no alerts. The estate detects acquisition and egress, not movement. |
+| [CASE-08 - the alerts give the ends of the chain and not the links](CASE-08-the-middle-of-the-chain-is-unalerted.md) | 6, 7 | Corrected 26 Dec 2026: the Pass-the-Ticket has no alert in any layer. The WinRM pivot had one in Wazuh, at a level nobody reads. |
 | [CASE-09 - a catch-up alert for a three-day-old attack suppressed a live one](CASE-09-a-stale-alert-suppressed-a-live-one.md) | 2a | Two false alerts, one missed real one. No rule defect - a scheduler behaviour colliding with a throttle. |
 
 Every cell in the before-run column with a finding now has a case file. ~~What remains of step 5 is

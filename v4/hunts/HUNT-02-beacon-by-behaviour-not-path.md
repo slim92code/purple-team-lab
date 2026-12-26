@@ -4,8 +4,14 @@
 | --- | --- |
 | Hypothesis-driven | Starts from a claim, ends with a rule or a disproof. |
 | Hunted | 7 Nov 2026, against the before-run window of 6 Nov |
-| Outcome | **One signal proven, one disproven - and the disproven one is inverted.** |
+| Outcome | ~~**One signal proven, one disproven - and the disproven one is inverted.**~~ **Corrected 26 Dec 2026: both signals separate the implant, and both only while it keeps reconnecting.** |
 | Opens from | [CASE-05](../investigations/CASE-05-c2-two-rules-one-host-each.md) |
+
+> **Corrected 26 December 2026 - the disproof was a grouping mistake.** The query in section 2 groups by file
+> path. On 6 November two processes ran from the same file on SPIDERMAN, so their connections were read as
+> one irregular stream. Measured per process, the implant is the most regular thing on the estate by a wide
+> margin. The re-measurement is in [2.1](#21-re-measured-per-process-26-december-2026). The original text is
+> left below it and around it.
 
 ## 1. Why this hunt, and a correction to the question
 
@@ -36,7 +42,7 @@ Both are measured from Sysmon `EventCode=3`, because it is the only source that 
 **process path** alongside the destination. Zeek has the flows and not the process; the CIM model
 has the process and [drops the destination](../investigations/CASE-05-c2-two-rules-one-host-each.md).
 
-## 2. S1 - interval regularity: **disproven, and inverted**
+## 2. S1 - interval regularity: ~~**disproven, and inverted**~~ **separates, per process**
 
 ```spl
 index=main sourcetype=XmlWinEventLog EventCode=3 earliest=-1d latest=now
@@ -80,7 +86,48 @@ implant set to call home hourly would sit inside the OneDrive range and nothing 
 measurement would catch it. Recorded as a usable signal on this estate and a fragile one in
 general.
 
+### 2.1 Re-measured per process, 26 December 2026
+
+The same source and the same day, grouped by host and by `ProcessGuid` instead of by file path:
+
+```spl
+index=main sourcetype=XmlWinEventLog EventCode=3 earliest="11/06/2026:00:00:00" latest="11/07/2026:02:00:00"
+| eval proc=coalesce(ProcessGuid,ProcessId)
+| sort 0 _time
+| streamstats current=f last(_time) as prev by host proc
+| eval gap=_time-prev
+| where gap>0 AND gap<3600
+| stats count as gaps avg(gap) as mean_gap stdev(gap) as jitter by host Image proc
+| where gaps>=4
+| eval cv=round(jitter/mean_gap,4)
+| sort cv
+```
+
+| Host | Process | gaps | mean gap | jitter | **CV** |
+| ---- | ------- | ---- | -------- | ------ | ------ |
+| SPIDERMAN | **implant, one of two** | 4 | 60.0 s | 0.15 s | **0.0025** |
+| SPIDERMAN | **implant, the other** | 5 | 60.0 s | 0.19 s | **0.0032** |
+| THEPUNISHER | `nslookup.exe` | 4 | 2.0 s | 0.11 s | 0.0523 |
+| THEPUNISHER | `OneDrive.exe` | 40 | 1494.3 s | 662.63 s | 0.4434 |
+| both | `OneDrive.Sync.Service.exe`, four processes | 19 to 34 | 847 to 1311 s | 823 to 890 s | 0.6275 to 1.0513 |
+| HYDRA-DC | `powershell.exe` | 4 | 267.6 s | 343.29 s | 1.2828 |
+| SPIDERMAN | `nslookup.exe` | 4 | 9.4 s | 14.78 s | 1.5735 |
+
+**The ordering is the textbook one.** The two implants are more than a hundred times as regular as the most
+regular OneDrive process, and the only thing near them is a DNS client in `System32`, which the path filter
+already excludes. The 30.0 s and 23.9 s above are what two 60-second series look like when they are
+interleaved seven seconds apart: gaps of 52.7 s and 7.4 s, taking turns. The implant shows no jitter of its own.
+
+**What the signal measures is narrower than its name.** Those intervals are an implant failing to connect
+and trying again every minute. Once a session held, on both hosts, there was
+[one connection for hours](../coverage-matrix.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session) and no interval to measure. So regularity finds an
+implant that is retrying, and says nothing about one that is connected.
+
 ## 3. S2 - destination cardinality: **proven, conditional on the path filter**
+
+> **Qualified 26 December 2026.** The 12.0 below adds two hosts together. Per host it is 11.0 on SPIDERMAN,
+> made mostly of the same failed reconnects, and 1.0 on THEPUNISHER, whose session was live for 9.2 hours. A
+> threshold of 5 finds the first and misses the second, exactly as `#2` does today.
 
 ```spl
 index=main sourcetype=XmlWinEventLog EventCode=3 earliest=-1d latest=now
@@ -120,9 +167,13 @@ not instead of the path filter but because of it.
 
 | | Result | Value |
 | --- | ------ | ----- |
-| S1 - interval regularity | **disproven, inverted** | OneDrive is more regular than the implant. Do not build on CV |
-| S1b - mean period | separates here, 30 s vs ~1000 s | Usable on this estate, attacker-controlled in general |
-| S2 - connections per destination | **proven**, 12.0 vs 1.6-2.4 | A rule, and it replaces a growing allowlist with a measured property |
+| S1 - interval regularity | ~~**disproven, inverted**~~ **separates per process**, 0.003 vs 0.44 and up (26 Dec) | Usable, for an implant that is reconnecting. Group by process, never by file path |
+| S1b - mean period | separates here, ~~30 s~~ 60 s vs ~1000 s | Usable on this estate, attacker-controlled in general |
+| S2 - connections per destination | **proven**, 12.0 vs 1.6-2.4, for the same reconnecting phase only (26 Dec) | A rule, and it replaces a growing allowlist with a measured property. It misses a session that holds |
+
+> **Withdrawn 26 December 2026.** The paragraph below draws the lesson from the merged stream. The lesson that
+> survives is about the query: the result was wrong for seven weeks because it looked like a finding, and one
+> `by` clause was the whole difference.
 
 **The most useful result is the disproof.** Interval regularity is the signal most beacon-detection
 content reaches for first, and on this estate it would rank a Microsoft sync client above a live
@@ -142,6 +193,11 @@ recommendation has to pass.
 
 ## 5. Recommendation
 
+> **Replaced 26 December 2026.** Neither condition below would see a session that connects once and stays,
+> which is what both hosts had for most of the day. The change that does is smaller: drop `beacons > 5` from
+> `#2`. Over 21 lab days that costs [two more OneDrive entries in the allowlist](../coverage-matrix.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session), and
+> the only other row that is not an implant is a test program of the lab's own. The ratio can still be added later as a severity, not as a gate.
+
 **Add a behavioural condition to `#2`, after the hardening run, and stop extending the allowlist.**
 
 ```
@@ -153,9 +209,9 @@ Drop:     nothing yet - run the allowlist and the ratio together for one cycle
 
 Three conditions on that, each from the measurements above:
 
-1. **Do not key on interval regularity.** It is inverted on this estate and the reason it is
+1. ~~**Do not key on interval regularity.** It is inverted on this estate and the reason it is
    inverted - jitter is a setting for the attacker and an accident for the vendor - is not
-   specific to this lab.
+   specific to this lab.~~ Withdrawn, see 2.1.
 2. **Keep the path filter.** The ratio only discriminates inside a population that excludes system
    binaries talking to one service. Without it, `nslookup` outranks the implant.
 3. **Validate against `OneDriveSetup.exe` specifically**, since it is the known allowlist leak and

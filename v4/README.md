@@ -10,9 +10,9 @@
 > | | |
 > | --- | --- |
 > | Written 24 Oct | scope, hardening baseline, firewall GPO design, logging change, residual-gap risk register |
-> | Measured since | sensor persistence (30 Oct), CIM sourcetype fix rolled out and verified (31 Oct), pre-hardening baseline verified across all five feeds and snapshotted on all seven VMs, both logging gaps closed and verified - `wazuh-vm` heartbeat with an 18th search, and the Zeek bookkeeping-file ingest (2 Nov), the benign baseline over a full 24h window (3 Nov), the guests' internet fault described (6 Nov, its cause found and repaired on 22 Dec), the before-run chain executed and measured into [`coverage-matrix.md`](coverage-matrix.md) - twelve Splunk cells, three N/E, two phases that have no Splunk rule, the Wazuh/Suricata/Zeek layers for five phases, and the week's alert history (6 Nov) - and step 5 complete: nine [case files](investigations/) (CASE-09 added 9 Nov), two [hunts](hunts/) and the [incident report](incident-report.md) (7 Nov) - then all five hardening bundles applied and measured per-bundle (9-10 Nov) and three new detection rules written (10 Nov), then the after-run chain executed and measured into [the matrix](coverage-matrix.md#after-run-step-7-measured-4-dec-2026---the-fresh-full-re-run) (step 7, 4 Dec), then the step 8 benign window with internet and the `#15` threshold measured (4 Dec), then what could have distorted those numbers: the firewall log's lag, lost records, and Defender's definitions (15 to 23 Dec), then step 9, the hardened re-run with steady internet - phases 8 to 12 - measured into [the matrix](coverage-matrix.md#step-9---hardened-kill-chain-re-run-with-steady-internet-phases-8-12---measured-25-26-dec-2026) at parity with step 7 (25-26 Dec) |
-> | Next | the rule fixes held until step 9 was over (begun in the detections app, not yet deployed); and the decision on cleaning up the estate |
-> | Not yet done | the honeypot account and its rule; an end state for four of the 21 searches, still unscheduled; the Wazuh, Suricata and Zeek cells of the before column for phases 5 to 10; and the rest of what is [still owed to the matrix](coverage-matrix.md#still-owed-to-this-matrix) |
+> | Measured since | sensor persistence (30 Oct), CIM sourcetype fix rolled out and verified (31 Oct), pre-hardening baseline verified across all five feeds and snapshotted on all seven VMs, both logging gaps closed and verified - `wazuh-vm` heartbeat with an 18th search, and the Zeek bookkeeping-file ingest (2 Nov), the benign baseline over a full 24h window (3 Nov), the guests' internet fault described (6 Nov, its cause found and repaired on 22 Dec), the before-run chain executed and measured into [`coverage-matrix.md`](coverage-matrix.md) - twelve Splunk cells, three N/E, two phases that have no Splunk rule, the Wazuh/Suricata/Zeek layers for five phases, and the week's alert history (6 Nov) - and step 5 complete: nine [case files](investigations/) (CASE-09 added 9 Nov), two [hunts](hunts/) and the [incident report](incident-report.md) (7 Nov) - then all five hardening bundles applied and measured per-bundle (9-10 Nov) and three new detection rules written (10 Nov), then the after-run chain executed and measured into [the matrix](coverage-matrix.md#after-run-step-7-measured-4-dec-2026---the-fresh-full-re-run) (step 7, 4 Dec), then the step 8 benign window with internet and the `#15` threshold measured (4 Dec), then what could have distorted those numbers: the firewall log's lag, lost records, and Defender's definitions (15 to 23 Dec), then step 9, the hardened re-run with steady internet - phases 8 to 12 - measured into [the matrix](coverage-matrix.md#step-9---hardened-kill-chain-re-run-with-steady-internet-phases-8-12---measured-25-26-dec-2026) at parity with step 7 (25-26 Dec), then the held rules deployed and [a read-only pass over the index and the hosts](coverage-matrix.md#read-only-pass-over-the-index-and-the-hosts-26-december-2026) that filled the missing layer cells and corrected several verdicts (26 Dec) |
+> | Next | one change window in the lab: the rule changes [owed to the next deployment](coverage-matrix.md#owed-to-the-next-deployment), the [three settings that did not hold](infrastructure/hardening-baseline.md#why-the-three-did-not-hold-read-26-december-2026), and the honeypot account with its rule; and the decision on cleaning up the estate |
+> | Not yet done | the honeypot account and its rule; an end state for four of the 21 searches, still unscheduled; and the rest of what is [still owed to the matrix](coverage-matrix.md#still-owed-to-this-matrix) |
 > | Completed labs | [v2](../v2/) and [v3](../v3/) |
 >
 > It is published first on purpose. v4's deliverable is a before/after detection-coverage
@@ -402,6 +402,11 @@ of them measures a change to it:
    afterwards as `v4-post-benign`, and that - not `v4-pre-hardening` - is the rollback target
    for the hardening work, because rolling back past the benign window would erase the
    measurement and cost another 48 hours. `v4-pre-hardening` stays as the deeper fallback.
+
+   > **Added 26 December 2026: neither is a way back for the Windows hosts any more.** The only snapshot left
+   > on the three of them, read on 22 December, is `v4-pre-step9-15dec`, which already carries what step 7 left
+   > behind. Where the steps below say "back to `v4-post-benign`", they describe November.
+
 4. **The full kill chain is run against the un-hardened estate. This is the "before" column.**
    The first draft of this sequence left it out, assuming the 30 October v3 re-run could serve
    as "before" - it cannot. That run predates the 31 October CIM fix, so `Purple - C2 Beacon`
@@ -837,6 +842,10 @@ endpoints while the alert covers one.** The v3 finding that a single JA4 links b
 holds - it is visible in the fingerprint and invisible in the alert. Read off the alert alone,
 half of it is lost. The fingerprint is the pivot; the rule is a threshold sitting on top of it,
 and the two answer different questions.
+
+> **Corrected 26 December 2026.** "It is right to" does not stand. THEPUNISHER's one handshake opened a session
+> that held for 9.2 hours. And SPIDERMAN's 30.0 s and 23.9 s are two processes read as one, each reconnecting
+> every 60.0 s. See [the matrix](coverage-matrix.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session).
 
 **`ja4` is not a field in this pipeline.** This Zeek build ships `ja4d.log` (DHCP, 1,640 events)
 and `ja4ssh.log` (SSH, 69) but no `ja4.log`; the TLS fingerprint is appended as a column to

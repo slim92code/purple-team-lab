@@ -2,12 +2,26 @@
 
 | | |
 | --- | --- |
-| Alert | **None, for either phase.** The steps on both sides of them alerted. |
+| Alert | **None in Splunk, for either phase.** The steps on both sides of them alerted. Wazuh did see the second one - see the correction below. |
 | Ran | 6 Nov 2026 - Pass-the-Ticket 12:21:45, WinRM pivot 12:23:39, collection 16:24:38 CET |
 | Severity | High. These are the steps that connect the ones that did alert. |
 | MITRE | [T1550.003 - Pass the Ticket](https://attack.mitre.org/techniques/T1550/003/), [T1021.006 - WinRM](https://attack.mitre.org/techniques/T1021/006/), [T1074.001 - Local Data Staging](https://attack.mitre.org/techniques/T1074/001/) |
-| Verdict | Three true positives, no alerts. One has no detection content; two have content that is not deployed or not applicable. |
+| Verdict | ~~Three true positives, no alerts.~~ Corrected 26 Dec 2026: one step with no alert in any layer, the Pass-the-Ticket. |
 | Cells | Phases 6 and 7 in [the coverage matrix](../coverage-matrix.md) - neither has a numbered Splunk cell |
+
+> **Corrected 26 December 2026 - two of the three silent steps were not silent.** This case was written from
+> the Splunk alert queue and Zeek. Reading Wazuh, Defender and the PowerShell log for the same minutes
+> changes it:
+>
+> | Step | As written below | Measured |
+> | ---- | ---------------- | -------- |
+> | 12:21:45 Pass-the-Ticket | no alert | stands: no layer alerts |
+> | 12:23:39 WinRM pivot | no alert | Wazuh `92110` at level 4, two rows. Easy to miss, and it was missed |
+> | 16:24:38 "6.59 MB pulled back" | collection, no alert | **not collection.** The session fetched an implant and started it. Wazuh `92207` at level 12 and Defender both caught it |
+>
+> So the estate was not blind in the middle of the chain. It had the pivot at a level nobody reads, and one
+> step nothing reads at all. The title describes the Splunk queue. Evidence:
+> [WinRM](../coverage-matrix.md#winrm-was-alerted-on-in-both-runs-at-level-4), [the 16:24 session](../coverage-matrix.md#the-1624-session-delivered-an-implant-and-nothing-was-collected).
 
 ## 1. Where this case starts
 
@@ -119,14 +133,14 @@ There is no corresponding saved search in the Splunk app, and the alert history 
 contains no WinRM entry. So what was measured is the rule's **logic matching the data**, by
 translating it into SPL by hand.
 
-Nothing on this estate would have alerted on the pivot. The distinction matters because the two
-statements look identical in a coverage table:
+~~Nothing on this estate would have alerted on the pivot.~~ (Wazuh's own `92110` did, at level 4.) The
+distinction matters because the two statements look identical in a coverage table:
 
 | | Phase 6 | Phase 7 |
 | --- | ------- | ------- |
 | Detection content exists | no | **yes** |
 | Content matches the data | - | **yes, 6 of 7** |
-| Anything would have alerted | no | **no** |
+| Anything would have alerted | no | **no** in Splunk; Wazuh at level 4 |
 
 Same outcome, different cause, and only the first row distinguishes them. This is
 [CASE-07](CASE-07-the-loudest-rule-is-not-in-the-repo.md)'s theme arriving from the other
@@ -139,6 +153,11 @@ list turns this into an alert on all WinRM."* In an estate with no jump host tha
 it is why the pivot stands out. In any estate with administrative WinRM it is the whole rule.
 
 ### 4.3 The second burst is collection, and the exfiltration rule cannot see it
+
+> **Withdrawn 26 December 2026.** The session's script is on record in THEPUNISHER's PowerShell log. It
+> fetches one file from the C2 host and starts it, and it reads nothing. The bytes that came back are most
+> likely the download's own progress output. What this section says about how `#15` treats internal traffic
+> is still right; the example is not.
 
 At 16:24, four hours after the pivot, one session pulls **6.59 MB back** to SPIDERMAN against
 123 KB sent. Same channel, opposite direction.
@@ -183,16 +202,22 @@ account-to-expected-host lookup - the right idea, attached to a rule that notifi
 
 ## 5. Verdict
 
-**Three true positives, no alerts, and the chain's two connecting steps are the unalerted ones.**
+~~**Three true positives, no alerts, and the chain's two connecting steps are the unalerted ones.**~~
+
+**Corrected 26 December 2026: one connecting step has no alert in any layer, and the other has one at a level
+nobody reads.**
 
 - Pass-the-Ticket: successful, no detection content anywhere, confirmed by namespace-wildcard
   search rather than assumed.
 - WinRM pivot: detection content exists as Sigma, its logic matches 6 of 7 connections, and it is
   deployed nowhere that alerts.
-- Collection: 6.59 MB internal, invisible by design, one leg before an exfiltration that alerts.
+- ~~Collection: 6.59 MB internal, invisible by design, one leg before an exfiltration that alerts.~~ Not
+  collection: an implant delivered over WinRM, caught by Wazuh and removed by Defender.
 
 The column's other cells are about rules that fire imprecisely. This one is about the shape of
-the coverage: **the estate detects acquisition and detects egress, and does not detect movement.**
+the coverage: **the estate detects acquisition and detects egress, and does not detect movement.** After the
+correction that reads: it does not detect the stolen ticket being used, and it records movement without
+telling anyone.
 
 ## 6. What this changes
 
@@ -202,7 +227,8 @@ the coverage: **the estate detects acquisition and detects egress, and does not 
 | Deploy the WinRM Sigma rule, or record that it is not deployed | The matrix should not read "fires" for content nothing runs |
 | Add `RSTO` to its `conn_state` list | A reset connection happened |
 | Maintain `filter_approved_source`, or state that it is empty on purpose | The rule's own file says what an unmaintained list does to it |
-| Nothing for the collection step | Recorded as a gap with a reason. An east-west volume rule needs a baseline this lab has never measured |
+| ~~Nothing for the collection step~~ | ~~Recorded as a gap with a reason. An east-west volume rule needs a baseline this lab has never measured~~ There was no collection step |
+| An alert on WinRM from one workstation to the other (added 26 Dec 2026) | 15 rows in 60 days, 13 of them the attack |
 
 Held until after the hardening run, with one exception: **correcting the matrix's phase-7 wording
 is not a rule change** and has been done.

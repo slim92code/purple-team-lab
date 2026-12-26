@@ -149,6 +149,9 @@ than a byte count, since it identifies *what* left rather than how much. And the
 signature on it: this is stock Suricata with no custom rules, so the exfiltration is fully
 recorded and entirely unalerted.
 
+> **Corrected 26 December 2026.** Not stock: [no signatures at all](../coverage-matrix.md#suricata-has-never-had-a-signature-loaded). The sensor looks for its rule file
+> in the wrong directory, so whether a stock signature would have matched this transfer is unknown.
+
 Visibility without a rule, in the layer best placed to say what was taken. Same shape as
 [CASE-02](CASE-02-kerberos-enumeration.md), different phase.
 

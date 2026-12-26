@@ -7,6 +7,22 @@ This report answers **how far it went**. Whether each individual alert was real 
 [the case files](investigations/); which rule fired and why is in
 [the coverage matrix](coverage-matrix.md). Neither is repeated here.
 
+> **Corrected 26 December 2026.** Four statements below did not survive a second reading of the same day's
+> logs. The text is left as written on 7 November, with the rows marked.
+>
+> 1. **There was no internal data pull.** The 16:24 WinRM session fetched an implant onto THEPUNISHER and
+>    started it. Wazuh `92207` (level 12) and Defender caught it. ([evidence](coverage-matrix.md#the-1624-session-delivered-an-implant-and-nothing-was-collected))
+> 2. **The WinRM pivot did raise an alert**, Wazuh `92110`, at level 4. Of the three steps called unalerted
+>    below, only the Pass-the-Ticket is. ([evidence](coverage-matrix.md#winrm-was-alerted-on-in-both-runs-at-level-4))
+> 3. **The level 15 alert is not the implant.** `92213` fired on a file PowerShell writes when it starts. The
+>    implant itself was seen at levels 6 and 12. ([evidence](coverage-matrix.md#92213-at-level-15-is-powershell-starting-not-the-implant))
+> 4. **The C2 sessions were not detected.** Both C2 rules fired because SPIDERMAN's implant failed to connect
+>    for five minutes, which did name the right host. The sessions that followed ran for 13.8 hours there and
+>    9.2 on THEPUNISHER with no rule seeing them.
+>    ([evidence](coverage-matrix.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session))
+>
+> The "6 of 9" in the table below counts the first reading and was not recounted.
+
 ---
 
 ## Executive summary
@@ -65,10 +81,10 @@ them.
 | *(offline)* | `SQLService` key cracked from the ticket | - | - |
 | 12:04:15-12:09:15 | C2 beacon from SPIDERMAN, 11 TLS handshakes, 30 s ± 24 s | Z JA4 · Y `EventCode=3` ×12, one destination | **S 12:10 ×2** |
 | **12:21:45.874** | **Pass-the-Ticket** - `SQLService` TGT from SPIDERMAN, RC4, successful | S `4768` · Z | **none** |
-| **12:23:39-41** | **WinRM pivot**, SPIDERMAN → THEPUNISHER, 4 sessions | Z `conn.log` 5985 | **none** |
-| **16:24:38-39** | **6.59 MB pulled back** to SPIDERMAN over WinRM | Z `conn.log` | **none** |
-| 16:40-17:45 | Implant written to `C:\Temp` on THEPUNISHER | **W** `92203`, `92213` **L15** | W, highest severity of the run |
-| 16:48 | C2 beacon from THEPUNISHER, 1 handshake | Y · Z (below threshold) | **S neither - below `#2`/`#14` threshold; caught by Defender/drop/WinRM** |
+| **12:23:39-41** | **WinRM pivot**, SPIDERMAN → THEPUNISHER, 4 sessions | Z `conn.log` 5985 · W `92110` L4 | ~~**none**~~ W, level 4 (corrected 26 Dec) |
+| **16:24:38-41** | ~~**6.59 MB pulled back** to SPIDERMAN over WinRM~~ implant delivered over WinRM (corrected 26 Dec) | Z `conn.log` · W `92110`, `92207` · Defender | ~~**none**~~ **W `92207` L12**, Defender `1116/1117` |
+| 16:47:39 | Second implant written to `C:\Temp` on THEPUNISHER | **W** `92203` L6 ~~, `92213` **L15**~~ | W, level 6 ~~, highest severity of the run~~ (corrected 26 Dec) |
+| 16:48 | C2 beacon from THEPUNISHER, 1 handshake | Y · Z (below threshold) | **S neither - one connection that held for 9.2 hours, below the `#2`/`#14` threshold** (corrected 26 Dec) |
 | 17:06:06.9 / .207 | LSASS opened from `notepad.exe`, `0x1410` then `0x1f3fff` | Y | **S 17:10** · **W `100200` L12** |
 | 17:19:10.442 | Scheduled task `\Updater` with a download cradle, as SYSTEM | S `4698` | **S 17:20** · **W `100210` L12** |
 | 17:27:09 | **Exfiltration** 15 MB → C2 `:8080` over IPv4 | Z · U `flow`/`http`/**`fileinfo`** | S `#15` returns rows |
@@ -87,8 +103,8 @@ correlation to establish; the sensors agree where they overlap.
 
 | Asset | How | Evidence |
 | ----- | --- | -------- |
-| **SPIDERMAN** | Initial implant; C2 from 12:04; staging point for the 6.59 MB pull | JA4 beacon, `EventCode=3` from `C:\Temp` |
-| **THEPUNISHER** | Reached by WinRM at 12:23 using the stolen `SQLService` ticket; implant dropped; LSASS dumped; persistence installed; exfiltration source | Wazuh L15 drop, `0x1f3fff` LSASS open, `4698`, 85 MB outbound |
+| **SPIDERMAN** | Initial implant; C2 from 12:04; ~~staging point for the 6.59 MB pull~~ | JA4 beacon, `EventCode=3` from `C:\Temp` |
+| **THEPUNISHER** | Reached by WinRM at 12:23 using the stolen `SQLService` ticket; implant dropped; LSASS dumped; persistence installed; exfiltration source | Wazuh ~~L15 drop~~ L12 and L6 drops, `0x1f3fff` LSASS open, `4698`, 85 MB outbound |
 | **`fcastle`** | Password spray - `Password1` | `4768` success at 11:32:01 |
 | **`SQLService`** | SPN roasted, ticket cracked offline, ticket replayed | `4769` at 11:48, `4768` from the wrong host at 12:21 |
 | **LSASS contents, THEPUNISHER** | `SharpKatz` via `execute-assembly`, full access mask | `GrantedAccess 0x1f3fff` |
@@ -130,10 +146,10 @@ Every one of them. The interesting part is *how* each fails, because the failure
 
 | Source alone | Would have seen | Would have missed |
 | ------------ | --------------- | ----------------- |
-| **Windows / Splunk** | roast, C2 path, LSASS, persistence, exfiltration volume | **the enumeration entirely** (no event is written), 5 of 8 spray principals, the lateral session, the internal pull |
-| **Zeek** | enumeration, all 8 spray principals, roast, C2 fingerprint, lateral session, both exfiltrations, the internal pull | LSASS, persistence, the implant drop - no host visibility at all |
-| **Wazuh** | spray, lockout **with the account name**, LSASS, persistence, the implant drop at severity 15 | the enumeration, the roast, exfiltration volume |
-| **Suricata** | the RC4 negotiation, the exfiltrated **file itself** via `fileinfo` | everything else, and it raised no alert on anything - stock ruleset |
+| **Windows / Splunk** | roast, C2 path, LSASS, persistence, exfiltration volume | **the enumeration entirely** (no event is written), 5 of 8 spray principals, the lateral session ~~, the internal pull~~ |
+| **Zeek** | enumeration, all 8 spray principals, roast, C2 fingerprint, lateral session, both exfiltrations ~~, the internal pull~~ | LSASS, persistence, the implant drop - no host visibility at all |
+| **Wazuh** | spray, lockout **with the account name**, LSASS, persistence, the implant drop ~~at severity 15~~, the WinRM pivot at level 4 | the enumeration, the roast, exfiltration volume |
+| **Suricata** | the RC4 negotiation, the exfiltrated **file itself** via `fileinfo` | everything else, and it raised no alert on anything - ~~stock ruleset~~ [no signature was loaded](coverage-matrix.md#suricata-has-never-had-a-signature-loaded) |
 | **Sysmon** | C2 process and path on both hosts, LSASS access | all network volume, all Kerberos |
 
 Two conclusions, and the second is the one worth carrying.
@@ -143,8 +159,8 @@ locked-out account name exists only in Wazuh. The exfiltrated file exists only i
 process that opened LSASS exists only in Sysmon. Dropping any one layer removes a step from this
 report.
 
-**And the three unalerted steps were visible the whole time.** Pass-the-Ticket is in the Windows
-log and in Zeek. The WinRM pivot is in Zeek. The internal 6.59 MB pull is in Zeek. **Not one of
+**And the three unalerted steps were visible the whole time.** (One step, after the correction at the top.) Pass-the-Ticket is in the Windows
+log and in Zeek. The WinRM pivot is in Zeek. ~~The internal 6.59 MB pull is in Zeek.~~ **Not one of
 them was missed for lack of telemetry.** They were missed because no rule reads what was already
 collected - which makes this a detection-content gap, not a visibility gap, and a cheaper problem
 than it looks.
@@ -194,14 +210,16 @@ would cost an estate.
 | **No Pass-the-Ticket rule in any layer** | The step that turned a cracked key into access to a second host is invisible to content, not to telemetry |
 | **The lateral session's rule is not deployed** | Sigma content exists, its logic matches, nothing on this estate runs it |
 | **Kerberos enumeration has no rule on the only layer that sees it** | 58 principals on the wire, nothing acts on them. [HUNT-01](hunts/HUNT-01-spray-without-the-4771-count.md) establishes that one rule would also close the spray gap |
-| **Internal data staging is not measured at all** | 6.59 MB moved host-to-host an hour before the exfiltration, by design outside the volume rule's scope |
+| ~~**Internal data staging is not measured at all**~~ | ~~6.59 MB moved host-to-host an hour before the exfiltration, by design outside the volume rule's scope~~ Withdrawn, there was none |
+| **A C2 session that connects once and stays is seen by no rule** (added 26 Dec) | Three sessions, 9 to 14 hours each, with the LSASS read run through one of them |
 | **One scheduled rule is in no inventory** | It fired 28 times in seven days, more than every documented rule combined, and notified nobody |
 
 Two hunts were run against these rather than against the alerts that worked, and both produced a
 **disproof** more useful than their proof:
 [the industry-default spray signal returns zero events on this estate](hunts/HUNT-01-spray-without-the-4771-count.md),
 and
-[the industry-default beacon signal ranks a Microsoft sync client as more regular than a live C2 implant](hunts/HUNT-02-beacon-by-behaviour-not-path.md).
+~~[the industry-default beacon signal ranks a Microsoft sync client as more regular than a live C2 implant](hunts/HUNT-02-beacon-by-behaviour-not-path.md)~~
+(overturned 26 December: measured per process, the implant is the most regular thing on the estate).
 
 **Nothing above has been fixed.** Every change is held until after the hardening run, because
 altering a rule between the before and after columns destroys the comparison those columns exist

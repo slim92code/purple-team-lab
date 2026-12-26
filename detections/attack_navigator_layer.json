@@ -158,7 +158,7 @@
       "tactic": "credential-access",
       "score": 100,
       "color": "",
-      "comment": "Detected (v2 as RC4, v3 as AES) - Kerberoasting of the SQLService SPN via GetUserSPNs. The v2 roast came back RC4 (0x17) and the canonical rule caught it. The v3 roast came back AES-256 (0x12) and that same rule never fired: GetUserSPNs requested no etype and the KDC issued the strongest shared one (1,649 tickets over 30 days, all 0x12, zero 0x17). RC4 is not blocked on this domain - the Pass-the-Ticket step obtained an 0x17 TGT - the roast simply never asked for it. Shipped coverage for the AES case is the etype-agnostic companion (Sigma rule 10 / Purple - Kerberoasting User-SPN Ticket), which ships unscheduled pending a per-environment SPN allowlist. Detection Card #4.",
+      "comment": "Detected (v2 as RC4, v3 as AES) - Kerberoasting of the SQLService SPN via GetUserSPNs. The v2 roast came back RC4 (0x17) and the canonical rule caught it. The v3 roast came back AES-256 (0x12) and that same rule never fired: GetUserSPNs requested no etype and the KDC issued the strongest shared one (1,649 tickets over 30 days, all 0x12, zero 0x17). RC4 is not blocked on this domain - the Pass-the-Ticket step obtained an 0x17 TGT - the roast simply never asked for it. Shipped coverage for the AES case is the etype-agnostic companion (Sigma rule 10 / Purple - Kerberoasting User-SPN Ticket), scheduled since 3 Nov 2026 with the SPN allowlist the benign window measured. Detection Card #4.",
       "enabled": true,
       "metadata": [
         {
@@ -453,7 +453,7 @@
     },
     {
       "name": "Detections",
-      "value": "13 Sigma rules (10 host, 3 Zeek), 21 Splunk saved searches (15 scheduled; running instance carries 18, see detections/README.md), 7 Wazuh rules"
+      "value": "13 Sigma rules (10 host, 3 Zeek), 21 Splunk saved searches (17 scheduled, in the repo and on the running instance, see detections/README.md), 7 Wazuh rules"
     },
     {
       "name": "Blue-team wins",

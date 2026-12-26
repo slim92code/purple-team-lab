@@ -206,7 +206,7 @@ AES-only rollout applied account by account would have changed neither `0x17`.
 | Owed | Detail |
 | ---- | ------ |
 | ~~`#13` reads `4768` as well as `4769`~~ | **Done** - deployed and verified above, 10 Nov 2026 |
-| `#13`'s positive test uses a TGT | After enforcement, a deliberate RC4 request should produce a row. Testing with a TGS would pass against a rule that still cannot see the real case |
+| ~~`#13`'s positive test uses a TGT~~ | ~~After enforcement, a deliberate RC4 request should produce a row. Testing with a TGS would pass against a rule that still cannot see the real case~~ **Done**, step 7: a TGT was asked for with RC4 and the DC refused it, `4771` `0xE` ([matrix](../coverage-matrix.md#8-12-and-13-over-60-days)) |
 | `#3`'s cell wording | "No RC4 anywhere" corrected to the scope the control actually covered |
 
 **And it gives the after column a real prediction rather than a hope.** AES enforcement should
