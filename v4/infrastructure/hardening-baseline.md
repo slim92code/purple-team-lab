@@ -8,6 +8,8 @@ before, what was set, and what shows that it works. The measurements themselves 
 [`preflight-step9-hardening.ps1`](preflight-step9-hardening.ps1), and recorded in
 [its own section at the end](#step-9-pre-flight-reading-25-december-2026) rather than as a column, because
 what matters is the handful of values that moved since November, not a column that mostly repeats *Set to*.
+The run that followed it, 25-26 December, has [a second section](#step-9-run-25-26-december-2026---the-controls-held)
+for the same reason: what it adds is which rows below now carry a second date, not a new column.
 
 *Set to* and *Shown to work* are two columns on purpose. The first is what was configured, and the second
 is an effect that was measured. Several controls here reported success and did nothing, so the first is no
@@ -35,7 +37,7 @@ Measured in [bundle 2](../coverage-matrix.md#what-bundle-2-actually-changed), an
 
 | Control | Before | Set to | Shown to work | Last read |
 | ------- | ------ | ------ | ------------- | --------- |
-| `RunAsPPL` | absent on all three | `1` on THEPUNISHER, and left absent on the other two so that the pair can be compared | **yes**: the event at boot says that LSASS started protected, and an attempt to read it was refused there and allowed on SPIDERMAN | 4 Dec |
+| `RunAsPPL` | absent on all three | `1` on THEPUNISHER, and left absent on the other two so that the pair can be compared | **yes**: the event at boot says that LSASS started protected, and an attempt to read it was refused there and allowed on SPIDERMAN | 4 Dec and 25-26 Dec (see below) |
 | WDigest `UseLogonCredential` | absent, which means off | `0` on all three | not measured | 9 Nov |
 | `LmCompatibilityLevel` | absent, which means `3` | `5` on all three | not measured | 9 Nov |
 | `NoLMHash` | `1` | unchanged | not measured | 9 Nov |
@@ -92,7 +94,7 @@ and
 | LDAP channel binding on the DC | absent | `2` | not measured, as above | 10 Nov |
 | default action for inbound traffic | `Allow` on the DC, not set on the workstations | Block on every profile of all three | **yes**, where no rule allows the traffic: SMB over IPv6 to SPIDERMAN is refused | 15 Dec, on two of the three |
 | `File and Printer Sharing` inbound rules on the workstations | 17 on each, enabled | disabled | **yes**: with them off, SMB to SPIDERMAN is closed in IPv4 and IPv6, and WinRM stays open | 15 Dec, on SPIDERMAN |
-| one rule on each workstation that blocks SMB from the other, from v3 | in place | unchanged | **yes**, over IPv4 to SPIDERMAN | 15 Dec |
+| one rule on each workstation that blocks SMB from the other, from v3 | in place | unchanged | **yes**, over IPv4 to SPIDERMAN | 15 Dec and 25-26 Dec (see below) |
 
 ## Planned and not done
 
@@ -117,7 +119,9 @@ of them is named after a bundle. What each one sets, and where it is linked, has
 
 The script ran on all three hosts about an hour after a cold boot: HYDRA-DC 26 pass, THEPUNISHER 22 pass,
 SPIDERMAN 21 pass, 2 CHECK on the DC and 1 on each workstation. Defender definitions were `1.467.168.0` on
-all three at the start. The patch level and the update policy held across the boot.
+all three at the start, and still `1.467.168.0` on all three after phase 12 - one unchanging signature set
+for the whole run, not one that updated partway through. The patch level and the update policy held across
+the boot.
 
 **Three controls set in November were not in place, which is the finding this baseline exists to catch.**
 
@@ -147,3 +151,34 @@ the script confirms which path, and which exact value name, the KDC actually rea
 lever did not stop RC4" is not re-judged here. RC4 is refused today by the DC's own machine Kerberos policy
 (`SupportedEncryptionTypes = 24`, measured). The phase 6 Pass-the-Ticket attempt settles whether RC4 is
 still issued, and the script's path is corrected then.
+
+## Step 9 run, 25-26 December 2026 - the controls held
+
+Phases 8 to 12 ran against the state the pre-flight above describes, with steady internet and IPv6 off on
+all three hosts (`ms_tcpip6` disabled estate-wide, carried over from the NAT fix). Command by command, the
+run is in [`coverage-matrix.md`'s own Step 9
+section](../coverage-matrix.md#step-9---hardened-kill-chain-re-run-with-steady-internet-phases-8-12---measured-25-26-dec-2026).
+What belongs on this page is narrower: which of the controls above were actually exercised again, and
+whether they still did what this page already says they do.
+
+**`RunAsPPL` held exactly as on 4 December.** SharpKatz self-aborted on THEPUNISHER before calling
+`OpenProcess`, the same signature as the 4 December reading. SPIDERMAN's run did not re-test the PPL
+boundary at all - the foothold there sits at Medium integrity with no `SeDebugPrivilege`, so the attack
+stopped at that gap before reaching a point where PPL (which THEPUNISHER has and SPIDERMAN does not) would
+even become relevant.
+
+**The IPv4 SMB block held exactly as on 15 December.** THEPUNISHER's attempt to copy a file to SPIDERMAN
+over port 445 was refused - one connection attempt, five retransmitted SYNs, nothing answered, the same
+shape measured on 15 December. This run did not touch the IPv6 half of that finding: it ran with IPv6 off
+estate-wide by design, so the `File and Printer Sharing` rules' role in the IPv6 path (above) is not
+re-confirmed here, only the per-host Block rule's IPv4 path is.
+
+**Nothing drifted further than the pre-flight already found.** The three controls marked drifted above -
+`Directory Service Access` auditing, `LDAPServerIntegrity`, LLMNR - stayed drifted through the run and
+touched none of the five phases, exactly as predicted before the run started.
+
+**Not re-checked this time:** whether Defender eventually removes this run's persistence artifact the way
+it removed `\WindowsDefenderScan` and `OneDriveUpdater.exe` a few hours after the 4 December run (above).
+Signature definitions did not move during the run (see the pre-flight paragraph above), and Defender did
+not block any step live, but a delayed removal - which is what actually happened last time - was not
+looked for after the fact here.
