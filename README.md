@@ -27,7 +27,7 @@ measured.
 | ----- | ---------- |
 | [`detections/sigma/`](detections/sigma) | 13 vendor-agnostic Sigma rules: 10 host, 3 network/Zeek |
 | [`detections/wazuh/local_rules.xml`](detections/wazuh/local_rules.xml) | 7 Wazuh rules: LSASS detection, built-in false-positive tuning, scheduled-task gap, and pipeline-health (alert-delivery) monitoring |
-| [`detections/splunk/purple_lab/`](detections/splunk/purple_lab) | Deployable Splunk app, 21 saved searches, 15 scheduled (the running instance carries 18; the three Defender/NTLM rules added 10 Nov wait for the end of the last run - [see detections/README.md](detections/README.md) for the repo-vs-instance count and the sourcetype breakdown). Scheduled detections ship with alert trigger and throttle settings; add your own notification action |
+| [`detections/splunk/purple_lab/`](detections/splunk/purple_lab) | Deployable Splunk app, 21 saved searches, 17 scheduled (deployed to the instance 26 Dec 2026, which `| rest` confirms at 21/17; `NTLM Authentication Path` is the one of the three 10-Nov rules left unscheduled pending source attribution - [see detections/README.md](detections/README.md) for the repo-vs-instance count and the sourcetype breakdown). Scheduled detections ship with alert trigger and throttle settings; add your own notification action |
 | [`detections/attack_navigator_layer.json`](detections/attack_navigator_layer.json) | MITRE ATT&CK Navigator coverage layer, 15 techniques across v2 and v3 |
 | [`config/`](config/) | Sysmon config including the `NetworkConnect` gap fix, and what the hosts actually run |
 

@@ -5681,16 +5681,17 @@ lab has nothing for lateral movement or for implant drop, and it has both.
 That is the structural lesson of this column, arrived at twice from opposite directions: **build
 the next one from the shipped detection content, not from one tool's view of it.**
 
-**The fixes this column has earned, all held until step 8.** Five rules want changes that are
-deliberately not being made, because changing a rule between the before and after columns
-destroys the comparison those columns exist to make:
+**The fixes this column earned, held until the comparison runs were done - now applied (26 Dec 2026).**
+Five rules wanted changes that were deliberately held back, because changing a rule between the before
+and after columns destroys the comparison those columns exist to make. All but `#6` (reconsidered) are
+now deployed and verified on the instance; each is struck below as it landed:
 
 | Rule | Change owed | Why it waits |
 | ---- | ----------- | ------------ |
-| `#10` LSASS Access | exclude `C:\Windows\Sysmon64.exe` | fires benignly after a DC Sysmon restart, which the bundles will cause |
-| `#12` Verify Account Lockout | `Account_Locked_Out_Name`; drop `Caller_Computer_Name` | fires correctly, reports nothing usable |
+| ~~`#10` LSASS Access~~ | ~~exclude `C:\Windows\Sysmon64.exe`~~ - **deployed and verified 26 Dec 2026**: the 25 Dec `Sysmon64.exe` false positive on HYDRA-DC no longer fires, and the 6 Nov `notepad.exe` read still does | fired benignly after a DC Sysmon restart |
+| ~~`#12` Verify Account Lockout~~ | ~~`Account_Locked_Out_Name`; drop `Caller_Computer_Name`~~ - **deployed and verified 26 Dec 2026**, now tables `tstark` | fired correctly, reported nothing usable |
 | `#6` Spray Success | **reconsidered - see below** | the clock skew is produced by this lab's own revert procedure, not by the estate |
-| `#2` C2 Beacon | extend the OneDrive allowlist to `OneDrive\Update\OneDriveSetup.exe` | a fourth OneDrive binary in a fourth directory shape |
+| ~~`#2` C2 Beacon~~ | ~~extend the OneDrive allowlist to `OneDrive\Update\OneDriveSetup.exe`~~ - **deployed and verified 26 Dec 2026** | a fourth OneDrive binary in a fourth directory shape |
 | ~~`#15` Large Outbound Transfer~~ | ~~calibrate the placeholder threshold~~ - **measured against the second benign window, 4 Dec 2026, see [the step 8 section above](#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026)** | the 10 MB threshold is kept, not changed - the recurring benign outlier (12.6 MB, one Azure upload) and the lowest true positive (14.3 MB) sit 1.7 MB apart, so no threshold separates them; the rule stands on destination attribution instead, not a number |
 | ~~`#13` RC4 Anomaly~~ | ~~add `4768`~~ - **committed 9 Nov, deployed and verified on the instance 10 Nov 2026**, ahead of the others and deliberately | it is bundle 4's prerequisite: unfixed, AES enforcement would read silent-to-silent and the silence would mean "pointed at the wrong event" rather than "enforcement worked" |
 

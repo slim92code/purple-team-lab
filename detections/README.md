@@ -15,7 +15,7 @@ detections/
     ├── purple_lab/                  # deployable Splunk app -> copy to etc/apps/
     │   ├── default/
     │   │   ├── app.conf
-    │   │   ├── savedsearches.conf   # 21 searches, macro-free (2 CIM, 14 Windows, 2 Zeek, 3 pipeline health); instance runs 18, see below
+    │   │   ├── savedsearches.conf   # 21 searches, macro-free (2 CIM, 14 Windows, 2 Zeek, 3 pipeline health); instance runs 21/17 since 26 Dec, see below
     │   │   ├── props.conf           # Sysmon timestamp fix (lab_issues.md #10), keyed on source::
     │   │   └── transforms.conf      # windows_hosts lookup used by the Telemetry Gap search
     │   ├── lookups/windows_hosts.csv
@@ -33,16 +33,16 @@ own. That is the difference between the two lab versions: v2 ran on Free and is 
 as queries, v3 runs on Enterprise and its alerts fire on schedule. Check which you have
 with `| rest /services/licenser/groups | table title, is_active`.
 
-**Search count - the one source of truth (updated 3 Dec 2026; other files link here).** This app
-ships **21 searches, 15 of them scheduled**, in the repo. The running Splunk **instance** carries
-**18** of them: the three rules added 10 Nov - `NTLM Authentication Path`, `Defender Protection
-Setting Weakened (5007)`, `Defender Threat Detected or Remediated (1116/1117)` - are in this repo but
-were deliberately not deployed, because enabling a new detection between the before and after
-columns would change what the after column can see; they go live after step 9, the last run (first
-planned for step 8), and are measured meanwhile by running their SPL by hand. Six of the 21 are unscheduled (`Verify Account Lockout`,
-`RC4 Anomaly`, `Large Outbound Transfer`, and those three), so the instance's 18 break down as 15
-scheduled + 3 unscheduled. It now covers every alert that ran in the
-v3 lab: the JA4 C2 beacon and the large-outbound-transfer check were written ad hoc during
+**Search count - the one source of truth (updated 26 Dec 2026; other files link here).** This app
+ships **21 searches, 17 of them scheduled**, in the repo, and after the 26 December deployment the
+running Splunk **instance** carries the same: `| rest` reads back **21 searches, 17 scheduled**. The
+three rules added 10 Nov - `NTLM Authentication Path`, `Defender Protection Setting Weakened (5007)`,
+`Defender Threat Detected or Remediated (1116/1117)` - were held unscheduled until the before, step 7
+and step 9 runs were complete, then deployed on 26 December; `5007` and `1116/1117` are scheduled, and
+`NTLM Authentication Path` is left `enableSched = 0` until its 27 background `administrator` NTLM
+successes are attributed by source. So **four of the 21 are unscheduled** (`Verify Account Lockout`,
+`RC4 Anomaly`, `Large Outbound Transfer`, `NTLM Authentication Path`). It now covers every alert that
+ran in the v3 lab: the JA4 C2 beacon and the large-outbound-transfer check were written ad hoc during
 the run and had no Splunk search here until they were added afterwards. Screenshot 11 in
 [`v3/README.md`](../v3/README.md) maps the lab's six against what ships.
 
@@ -367,9 +367,11 @@ interval and jitter the Sigma form cannot express.
 ### Three rules added 10 Nov 2026 for events nothing here read
 
 Written during the v4 hardening run, from conditions the bundles themselves produced. All three
-ship with `enableSched = 0` and go live after step 9, the last run (first planned for step 8), for
-the reason `#13`'s fix did: enabling a new detection between the before and after columns changes
-what the after column can see.
+shipped `enableSched = 0` and were held until the before, step 7 and step 9 runs were done, for the
+reason `#13`'s fix was: enabling a new detection between the before and after columns changes what the
+after column can see. They were deployed on 26 December (see the search-count note above); `5007` and
+`1116/1117` are scheduled, and `NTLM Authentication Path` stays `enableSched = 0` until its background
+`administrator` NTLM successes are attributed by source.
 
 | Rule | Reads | Why it exists |
 | ---- | ----- | ------------- |
