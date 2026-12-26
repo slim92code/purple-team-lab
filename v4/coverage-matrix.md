@@ -5613,6 +5613,31 @@ The Phase 10 route through `Get-MpThreatDetection` was a matter of nobody having
 index, which is what the paragraph under the Phase 10 table already says - it is not evidence of
 absence. Deployment really is the whole of what is owed, for all three rules.
 
+**Deployed and measured on the instance, 26 December 2026.** The pack at `59734f7` was installed on
+the Splunk host as an app upgrade through Splunk Web, the previous app backed up outside `etc/apps/`,
+and `| rest` reads back 21 searches with 17 scheduled. The Wazuh `local_rules.xml` from the same
+commit loaded with `wazuh-analysisd -t` clean and `analysisd` running. Each of the three held rules
+was then run verbatim over a window containing its events:
+
+| Rule | Window | Result | Mark |
+| ---- | ------ | ------ | ---- |
+| `5007` Protection Setting Weakened | 30 Oct - 26 Dec | three rows, all 10 Nov: `PUAProtection` `0x1 -> 0x0` on HYDRA-DC `04:28:55`, SPIDERMAN `04:36:31`, THEPUNISHER `04:36:28` - the bundle-5b weakening the rule was written for | M - ✓ fires |
+| `1116/1117` Threat Detected or Remediated | 30 Oct - 26 Dec | 27 rows at Severe/High: the Taskmgr and `comsvcs` LSASS dumps, the `reg save` and VSS credential-hive dumps, the Sliver and Mimikatz behaviour detections, and an AMSI catch of a PowerShell LSASS dumper. One row, `Trojan:Win32/RegistryExfil.A` on SPIDERMAN, is `detected` with no `remediated` stage and a blank action - a detection Defender did not act on, which is the case the rule keeps `1116` and `1117` grouped to surface | M - ✓ fires |
+| `NTLM Authentication Path` | 30 days to 26 Dec | held unscheduled (`enableSched = 0`) by measurement, not preference: 28 `4776` rows, 27 of them `administrator` NTLM successes over nine days whose source was not split out, so scheduled as written it would alert on each. It goes live once that source is excluded by host, not by dropping `administrator` from the watch list - both workstations share a local Administrator hash and a `4776` for a local account is written on the workstation itself, which is the pass-the-hash case the rule exists to see | M - held |
+
+The `5007` volume flagged above is handled by the rule's own logic, not deferred: over the 30 days
+to 26 December the shipped `WEAKENED`-direction search returns nothing, and over 10 November it
+returns the three `PUAProtection` weakenings (the strengthenings are filtered out by design), so
+"201 a day" is raw `5007` and not what this search emits. Of the four held step-8 fixes in the table
+below, `#2`, `#10` and `#12` are on the instance and verified the same day: `#10` no longer returns
+the `Sysmon64.exe` false positive while still catching the 6 November `notepad.exe` read, and `#12`
+tables `Account_Locked_Out_Name` with `tstark` in it. `#13` carries only the description note. One
+measurement taken on the way corrects this matrix's own `#2` coverage claim, and is written up
+separately because it overturns a conclusion rather than filling a cell: the shipped `#2` carries
+`| where beacons > 5`, so run verbatim it returns SPIDERMAN alone in both the before run and step 7,
+and THEPUNISHER's single connect clears neither `#2` nor `#14` - the "one endpoint each" pairing in
+the before-run `#2` section and in CASE-05 was measured with that threshold removed.
+
 **What this leaves is a sharper point than the one it replaces.** Defender's remediation of Phase
 10's persistence was sitting in the SIEM the whole time. What stood between this lab and catching
 it automatically was not a missing sensor, a missing input or a missing rule - the rule is written
