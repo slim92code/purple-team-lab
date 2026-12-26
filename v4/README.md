@@ -11,8 +11,8 @@
 > | --- | --- |
 > | Written 24 Oct | scope, hardening baseline, firewall GPO design, logging change, residual-gap risk register |
 > | Measured since | sensor persistence (30 Oct), CIM sourcetype fix rolled out and verified (31 Oct), pre-hardening baseline verified across all five feeds and snapshotted on all seven VMs, both logging gaps closed and verified - `wazuh-vm` heartbeat with an 18th search, and the Zeek bookkeeping-file ingest (2 Nov), the benign baseline over a full 24h window (3 Nov), the guests' internet fault described (6 Nov, its cause found and repaired on 22 Dec), the before-run chain executed and measured into [`coverage-matrix.md`](coverage-matrix.md) - twelve Splunk cells, three N/E, two phases that have no Splunk rule, the Wazuh/Suricata/Zeek layers for five phases, and the week's alert history (6 Nov) - and step 5 complete: nine [case files](investigations/) (CASE-09 added 9 Nov), two [hunts](hunts/) and the [incident report](incident-report.md) (7 Nov) - then all five hardening bundles applied and measured per-bundle (9-10 Nov) and three new detection rules written (10 Nov), then the after-run chain executed and measured into [the matrix](coverage-matrix.md#after-run-step-7-measured-4-dec-2026---the-fresh-full-re-run) (step 7, 4 Dec), then the step 8 benign window with internet and the `#15` threshold measured (4 Dec), then what could have distorted those numbers: the firewall log's lag, lost records, and Defender's definitions (15 to 23 Dec), then step 9, the hardened re-run with steady internet - phases 8 to 12 - measured into [the matrix](coverage-matrix.md#step-9---hardened-kill-chain-re-run-with-steady-internet-phases-8-12---measured-25-26-dec-2026) at parity with step 7 (25-26 Dec) |
-> | Next | the rule fixes held until step 9 was over; the decision on cleaning up the estate; and the table that puts the before, after and step 9 columns side by side |
-> | Not yet done | the honeypot account and its rule; an end state for six of the 21 searches, still unscheduled; the Wazuh, Suricata and Zeek cells of the before column for phases 5 to 10; `risk-register.md`, the last missing file of the 24 October tree; and the rest of what is [still owed to the matrix](coverage-matrix.md#still-owed-to-this-matrix) |
+> | Next | the rule fixes held until step 9 was over (begun in the detections app, not yet deployed); and the decision on cleaning up the estate |
+> | Not yet done | the honeypot account and its rule; an end state for three of the 21 searches, still unscheduled; the Wazuh, Suricata and Zeek cells of the before column for phases 5 to 10; and the rest of what is [still owed to the matrix](coverage-matrix.md#still-owed-to-this-matrix) |
 > | Completed labs | [v2](../v2/) and [v3](../v3/) |
 >
 > It is published first on purpose. v4's deliverable is a before/after detection-coverage
@@ -1562,9 +1562,8 @@ timeline) and `benign-baseline.md` (the FP rate per rule, what the window exerci
 cannot claim). Everything else in that tree stands as written.
 
 > **Added 24 December.** `infrastructure/topology.md` exists now, and so does
-> `infrastructure/hardening-baseline.md`; step 9's readings are now recorded in it. The one file of that
-> tree still missing is `risk-register.md`, which waited for the end of step 9 - now over - and is still
-> to be written.
+> `infrastructure/hardening-baseline.md`; step 9's readings are now recorded in it. The last file of that
+> tree, `risk-register.md`, was written at the end of step 9.
 
 Three case files, two to three hunt files, one IR report, one benign baseline. Three clean
 layers beat three half-finished ones; once these exist, all 19 searches have reached one of the

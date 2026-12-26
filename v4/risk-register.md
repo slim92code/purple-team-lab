@@ -38,10 +38,11 @@ measurement is in [bundle 2](coverage-matrix.md#bundle-2-measured-9-nov-2026---l
 and in the phase 8 sections of step 7 and step 9.
 
 **The spray gap has two halves, and the detection half is the one that bites.** The committed gap is
-about the *attack* staying under the lockout threshold, which held. But the estate also produces only
-four accounts that emit a `4771` on a spray, and `#5` needs five, so the detection does not fire even
-on a spray that is otherwise visible. That is not hardening breaking a rule; it is the lab being one
-account short of the rule's own floor. So the spray cell is `✗ silent` for a reason that has nothing
+about the *attack* staying under the lockout threshold, which held. But the spray proper produces only
+three accounts that emit a `4771` (a fourth, `tstark`, lands in the same window from an adjacent
+`bruteuser`), and `#5` needs five, so the detection does not fire even on a spray that is otherwise
+visible. That is not hardening breaking a rule; it is the lab being two accounts short of the rule's
+own floor. So the spray cell is `✗ silent` for a reason that has nothing
 to do with the hardening the matrix is measuring, and the register records it here so the silence is
 not read as a coverage regression.
 

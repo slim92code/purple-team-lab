@@ -5158,7 +5158,7 @@ index=* EventCode=10 TargetImage="*lsass*" host="THEPUNISHER" earliest=-30m
 | `#10` LSASS Access (THEPUNISHER, RunAsPPL=1) | PPL causes SharpKatz to self-abort before `OpenProcess`; no EventCode=10; control erases telemetry | identical signature, same account (`frankcastle`); 4 benign rows, none from the implant | M - ⊘ blocked |
 | Defender - SharpKatz detection (both hosts) | silent on all runs | silent | M |
 
-**A separate `#10` firing during the run, unrelated to phase 8.** The shipped rule - which does not yet carry the held `C:\Windows\Sysmon64.exe` exclusion - fired once at 18:20:03 on 25 December on a benign `Sysmon64.exe` read of `lsass.exe` on HYDRA-DC (`GrantedAccess 0x1fffff`, the handle opened at 18:09:27.338). Running the shipped `#10` verbatim over the window returns that one row and nothing from the implant or any attack process. It is not a phase-8 event - HYDRA-DC is outside the phase-8 host scope and the reader is Sysmon's own binary - but it is exactly the false positive the "What four bundles revealed" section notes the benign window could not measure (its window held no Sysmon restart), and it is the one the held Sysmon64 exclusion targets: a dated measured instance rather than a predicted one.
+**A separate `#10` firing in the step-9 window, unrelated to the attack.** The shipped rule - which does not yet carry the held `C:\Windows\Sysmon64.exe` exclusion - fired once at 18:20:03 on 25 December on a benign `Sysmon64.exe` read of `lsass.exe` on HYDRA-DC (`GrantedAccess 0x1fffff`, the handle opened at 18:09:27.338). That is in the pre-flight / reboot window, about six hours before the foothold landed (00:01 on 26 December), so it is not an attack-time event, and HYDRA-DC is outside the phase-8 host scope in any case. The same benign reader was recorded on 30 and 31 October in the before-run write-up, so this is a repeat of a known false positive rather than a new one, and it is the one the held Sysmon64 exclusion targets. Running the shipped `#10` verbatim over a window containing it returns that single row and nothing from the implant or any attack process.
 
 ### Phase 9b - SAM Hive Dump (THEPUNISHER, frankcastle), step 9
 
@@ -5180,12 +5180,16 @@ this time - step 7 already extracted and cracked the hashes behind these three h
 purpose is the rule coverage, not re-proving credential material that does not change between
 runs.
 
-Confirmation comes from Sysmon process-creation (`EventCode=1`), not Security `4688`. The `4688`
-events for these three `reg.exe` launches exist, but their `CommandLine` field is blank: this estate
-does not enable the "include command line in process creation events" audit setting, so the Security
-channel records the process name with no arguments. A `4688`-based `CommandLine="*reg save*"` filter
-therefore returns nothing and looks like a miss when it is only looking in the wrong channel. Sysmon
-`EventCode=1` carries the full command line unconditionally and is the right source here:
+Confirmation comes from Sysmon process-creation (`EventCode=1`). The Security `4688` events for these
+three `reg.exe` launches exist and do carry their command line: the "include command line in process
+creation events" audit setting is on across the estate (the step-9 pre-flight reads it `= 1` on all
+three hosts), the Splunk Add-on for Windows exposes that field as `Process_Command_Line` rather than
+`CommandLine`, and the scheduled `#7` rule - which keys on `4688` `Process_Command_Line` - in fact
+fired on these three on the instance at 00:20:02. An earlier version of this cell filtered a
+reconstructed `CommandLine="*reg save*"` and got nothing; that was the wrong field name, not a blank
+channel (and `reg.exe`'s own line reads `reg  save` with a double space, so even the right field needs
+care). Sysmon `EventCode=1` is used here regardless, because it carries the full command line and the
+parent chain in one place:
 
 ```splunk
 index=* EventCode=1 host="THEPUNISHER" Image="*reg.exe" earliest="12/26/2026:00:14:00" latest="12/26/2026:00:16:00"
