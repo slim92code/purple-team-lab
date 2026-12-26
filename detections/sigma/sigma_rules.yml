@@ -406,6 +406,7 @@ detection:
             - 'C:\ProgramData\Microsoft\Windows Defender\Platform\\*\MsMpEng.exe'   # '\\*' = literal backslash + wildcard; '\*' would be an escaped, literal asterisk
             - 'C:\Program Files\VMware\VMware Tools\vmtoolsd.exe'
             - 'C:\Program Files (x86)\ossec-agent\wazuh-agent.exe'
+            - 'C:\Windows\Sysmon64.exe'
     condition: selection and not filter_platform
 fields:
     - SourceImage

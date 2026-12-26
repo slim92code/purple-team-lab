@@ -5158,6 +5158,8 @@ index=* EventCode=10 TargetImage="*lsass*" host="THEPUNISHER" earliest=-30m
 | `#10` LSASS Access (THEPUNISHER, RunAsPPL=1) | PPL causes SharpKatz to self-abort before `OpenProcess`; no EventCode=10; control erases telemetry | identical signature, same account (`frankcastle`); 4 benign rows, none from the implant | M - ⊘ blocked |
 | Defender - SharpKatz detection (both hosts) | silent on all runs | silent | M |
 
+**A separate `#10` firing during the run, unrelated to phase 8.** The shipped rule - which does not yet carry the held `C:\Windows\Sysmon64.exe` exclusion - fired once at 18:20:03 on 25 December on a benign `Sysmon64.exe` read of `lsass.exe` on HYDRA-DC (`GrantedAccess 0x1fffff`, the handle opened at 18:09:27.338). Running the shipped `#10` verbatim over the window returns that one row and nothing from the implant or any attack process. It is not a phase-8 event - HYDRA-DC is outside the phase-8 host scope and the reader is Sysmon's own binary - but it is exactly the false positive the "What four bundles revealed" section notes the benign window could not measure (its window held no Sysmon restart), and it is the one the held Sysmon64 exclusion targets: a dated measured instance rather than a predicted one.
+
 ### Phase 9b - SAM Hive Dump (THEPUNISHER, frankcastle), step 9
 
 Same technique as step 7's dedicated Phase 9b: local admin at High integrity, RunAsPPL makes an

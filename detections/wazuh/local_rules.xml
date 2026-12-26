@@ -80,7 +80,7 @@
   -->
   <rule id="100201" level="0">
     <if_sid>100200</if_sid>
-    <field name="win.eventdata.sourceImage" type="pcre2">(?i)^C:\\+(Windows\\+System32\\+(svchost|MRT|taskmgr|wininit|csrss)\.exe|Windows\\+System32\\+wbem\\+WmiPrvSE\.exe|ProgramData\\+Microsoft\\+Windows Defender\\+Platform\\+[^\\]+\\+MsMpEng\.exe|Program Files\\+VMware\\+VMware Tools\\+vmtoolsd\.exe|Program Files \(x86\)\\+ossec-agent\\+wazuh-agent\.exe)$</field>
+    <field name="win.eventdata.sourceImage" type="pcre2">(?i)^C:\\+(Windows\\+System32\\+(svchost|MRT|taskmgr|wininit|csrss)\.exe|Windows\\+System32\\+wbem\\+WmiPrvSE\.exe|ProgramData\\+Microsoft\\+Windows Defender\\+Platform\\+[^\\]+\\+MsMpEng\.exe|Program Files\\+VMware\\+VMware Tools\\+vmtoolsd\.exe|Program Files \(x86\)\\+ossec-agent\\+wazuh-agent\.exe|Windows\\+Sysmon64\.exe)$</field>
     <description>LSASS access by a known-benign platform process - suppressed</description>
     <group>credential_access,</group>
   </rule>
@@ -92,7 +92,7 @@
   -->
   <rule id="100205" level="0">
     <if_sid>92900</if_sid>
-    <field name="win.eventdata.sourceImage" type="pcre2">(?i)^C:\\+(Windows\\+System32\\+(svchost|MRT|taskmgr|wininit|csrss)\.exe|Windows\\+System32\\+wbem\\+WmiPrvSE\.exe|ProgramData\\+Microsoft\\+Windows Defender\\+Platform\\+[^\\]+\\+MsMpEng\.exe|Program Files\\+VMware\\+VMware Tools\\+vmtoolsd\.exe|Program Files \(x86\)\\+ossec-agent\\+wazuh-agent\.exe)$</field>
+    <field name="win.eventdata.sourceImage" type="pcre2">(?i)^C:\\+(Windows\\+System32\\+(svchost|MRT|taskmgr|wininit|csrss)\.exe|Windows\\+System32\\+wbem\\+WmiPrvSE\.exe|ProgramData\\+Microsoft\\+Windows Defender\\+Platform\\+[^\\]+\\+MsMpEng\.exe|Program Files\\+VMware\\+VMware Tools\\+vmtoolsd\.exe|Program Files \(x86\)\\+ossec-agent\\+wazuh-agent\.exe|Windows\\+Sysmon64\.exe)$</field>
     <description>Routine platform LSASS read - suppresses the level-12 false positive from rule 92900</description>
     <group>credential_access,</group>
   </rule>
