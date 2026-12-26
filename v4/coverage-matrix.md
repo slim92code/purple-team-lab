@@ -120,7 +120,7 @@ so phases 1 to 7 read `N/E` in its column by scope, not by failure. Marks are as
 | 4a roast | `#3` Kerberoast RC4 | ✗ silent (by design) | ✗ silent (by design) | N/E |
 | 4a roast | `#4` Kerberoast User-SPN | ✓ fires | ✓ fires | N/E |
 | 4a roast | `#13` RC4 Anomaly | ✗ silent (nothing to anomaly on) | ✗ silent | N/E |
-| 5 C2 | `#2` Beacon from user-writable path | ✓ fires (both hosts) | ✓ fires | N/E |
+| 5 C2 | `#2` Beacon from user-writable path | ✓ fires (SPIDERMAN) | ✓ fires (SPIDERMAN) | N/E |
 | 5 C2 | `#14` Sliver C2 Beacon by JA4 | ✓ fires (1 of 2 hosts) | fires, 1 of 2 (threshold slipped) | N/E |
 | 6 PtT | no Splunk rule | no coverage, nothing alerts | no coverage | N/E |
 | 7 WinRM | Sigma only, not deployed | logic matches 6 of 7, nothing alerts | logic matches, not deployed | N/E |
@@ -160,7 +160,7 @@ three pipeline-health searches are not detection cells and are not listed.
 | # | Rule | Phase | Before | Mark |
 | - | ---- | ----- | ------ | ---- |
 | 1 | LOLBin Execution (CIM tstats) | 3 | N/E | - |
-| 2 | C2 Beacon from User-Writable Path | 5b | **✓ fires on both hosts - and one allowlist gap** | M |
+| 2 | C2 Beacon from User-Writable Path | 5b | **✓ fires (SPIDERMAN; THEPUNISHER below threshold) - and one allowlist gap** | M |
 | 3 | Kerberoasting RC4 Service Ticket | 4a | **✗ silent - by design, the roast was AES** | M |
 | 4 | Kerberoasting User-SPN (etype-agnostic) | 4a | **✓ fires** | M |
 | 5 | Password Spray (multi-user from one source) | 2 | **✗ silent - one account below threshold** | M |
@@ -1770,7 +1770,7 @@ is a claim about the world.**
 
 ## Cell detail
 
-### #2 - C2 Beacon from User-Writable Path, phase 5b: ✓ fires on both hosts
+### #2 - C2 Beacon from User-Writable Path, phase 5b: ✓ fires on SPIDERMAN
 
 This cell had three ways to come out empty and only one of them would have been about the rule,
 so the controls came first. The rule runs over the `Network_Traffic` CIM model rather than a raw
@@ -1825,6 +1825,15 @@ THEPUNISHER because one TLS handshake cannot clear `count > 5`. `#2` has THEPUNI
 counts a process connecting from a user-writable path rather than a beacon interval. Together
 they cover both endpoints; **neither covers both alone.** The after-run should be read with that
 pairing in mind - a bundle that breaks one does not necessarily lose the host.
+
+> **Corrected 26 December 2026.** The `#2` query quoted above omits the shipped rule's final
+> `| where beacons > 5` (CASE-05 does the same), so the table's THEPUNISHER row (`beacons = 1`) is a
+> threshold-less result. Run verbatim, `#2` returns SPIDERMAN alone - the host `#14` also returns -
+> so the two are **not** complementary: both cover the beaconing host and neither returns
+> THEPUNISHER's single connect. THEPUNISHER came in by WinRM lateral movement (phase 7; implant
+> parent `wsmprovhost`) and Defender quarantined it at 16:24, so it never sustained a beacon, and a
+> beacon rule is right not to fire on one connect. Its detection is the implant drop (Wazuh `92213`,
+> level 15), Defender `1116/1117`, and the lateral path - not a beacon rule.
 
 **The allowlist gap is a real defect, not noise.** The three allowlist entries cover
 `OneDrive\OneDrive.exe`, `OneDrive\OneDriveStandaloneUpdater.exe` and
@@ -3276,8 +3285,10 @@ ran unblocked.
 | `GlobalProtect_Update.exe` (legacy, no C2) | 10 | 03:40:37-03:49:56 | true positive |
 | `GlobalProtect_Update2.exe` (live session) | 1 | 03:52:05 | true positive |
 
-A single connect from `C:\Temp` is enough, as the before column's THEPUNISHER row (`beacons=1`) already
-showed, so the rule catches even the one-shot session connect. It also fires on the **failed** legacy
+The legacy implant's churn (10 one-minute connects) clears `beacons > 5`, so `#2` fires on SPIDERMAN.
+The live session's single connect does **not** clear the threshold on its own - the same reason
+THEPUNISHER stays out of the before column once the shipped `| where beacons > 5` is applied
+(corrected 26 Dec 2026; the table above is threshold-less). It also fires on the **failed** legacy
 implant: `#2` keys on a user-writable process reaching the network, not on C2 success.
 
 **`#14`'s fingerprint survived the upgrade; the threshold is what the session slips.**
@@ -3304,7 +3315,7 @@ establishes the rule would fire on one, so manufacturing the handshakes would me
 
 | Cell | Before | After (step 7) | Mark |
 | ---- | ------ | -------------- | ---- |
-| `#2` C2 Beacon from User-Writable Path | ✓ fires on both hosts | ✓ fires - `C:\Temp` to `.133:443`, live session and failed legacy both | M |
+| `#2` C2 Beacon from User-Writable Path | ✓ fires (SPIDERMAN) | ✓ fires (SPIDERMAN) - on the legacy implant's churn (>5 connects); the live session's single connect is below `beacons > 5`, same as `#14` | M |
 | `#14` Sliver C2 Beacon by JA4 | ✓ fires on SPIDERMAN (11 handshakes, 30 s beacon) | fires in-window (11 > 5) but on legacy churn; intended session = 1 handshake, below threshold; **no JA4 drift** | M |
 
 Two findings carry past the cells. **The JA4 rule is version-robust where the implants are not** - the

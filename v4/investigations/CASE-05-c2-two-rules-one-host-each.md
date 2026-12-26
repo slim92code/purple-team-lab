@@ -1,13 +1,24 @@
-# CASE-05 - Two C2 rules, one endpoint each, and neither covers both
+# CASE-05 - Two C2 rules, both cover one host - the other is caught by other layers
 
 | | |
 | --- | --- |
-| Alert | Both C2 rules fire. **Each names one host, and they are different hosts.** |
+| Alert | Both C2 rules fire, both on **SPIDERMAN**. THEPUNISHER appears only when `#2` is run without its `beacons > 5` - see the 26 Dec correction below. |
 | Fired | 6 Nov 2026 - SPIDERMAN 12:04-12:09, THEPUNISHER 16:48 CET |
 | Severity | Critical |
 | MITRE | [T1071.001 - Web Protocols](https://attack.mitre.org/techniques/T1071/001/), [T1573 - Encrypted Channel](https://attack.mitre.org/techniques/T1573/) |
-| Verdict | True positive on two hosts. Full coverage only when both rules are read together. |
+| Verdict | True positive. Both beacon rules cover SPIDERMAN; THEPUNISHER's lateral foothold is caught by the drop, Defender and WinRM layers, not by either beacon rule. |
 | Cells | [`#2` and `#14` in the coverage matrix](../coverage-matrix.md) |
+
+> **Corrected 26 December 2026.** This case concluded `#14` covers SPIDERMAN and `#2` covers both, so
+> the two are complementary. That came from running `#2` without its final `| where beacons > 5` - the
+> query in section 3 omits it. Run verbatim, `#2` returns SPIDERMAN alone, the same host `#14` returns:
+> **both beacon rules cover SPIDERMAN, and neither returns THEPUNISHER's single connect.** THEPUNISHER
+> was reached by WinRM lateral movement (phase 7; the implant's parent is `wsmprovhost`) and Defender
+> quarantined it at 16:24, so it never sustained a beacon - a beacon rule is right not to fire on one
+> connect. THEPUNISHER is still detected, by the layers this case already documents: the implant drop
+> (Wazuh `92203`/`92213`, level 15, section 4.7), Defender `1116/1117`, and the lateral path. The
+> original wording is kept below, and section 7's lesson holds and is sharper for it: this case made
+> the very mistake it warns against, comparing `#14` with its threshold against `#2` without.
 
 ## 1. What the alerts showed
 
@@ -141,6 +152,11 @@ this measurement, so the two are consistent rather than confirmed identical.)
 the hardening run, because a bundle that breaks one does not necessarily lose the host - and a
 bundle that breaks the one carrying a host does.
 
+> **Corrected 26 December 2026 - see the top of this case.** `#2` run with its shipped
+> `| where beacons > 5` returns SPIDERMAN only; THEPUNISHER's `beacons = 1` is below the threshold, so
+> "`#2` has THEPUNISHER / together both endpoints" here is the threshold-less read. Both beacon rules
+> cover SPIDERMAN; THEPUNISHER's coverage is the drop/Defender/WinRM layers.
+
 ### 4.4 `ja4` is not a field in this pipeline
 
 This Zeek build ships `ja4d.log` (DHCP, 1,640 events) and `ja4ssh.log` (SSH, 69) and **no
@@ -223,10 +239,15 @@ rather than from one tool's view of it.
 
 - `#14` fires on SPIDERMAN, is right to stay silent on THEPUNISHER, and loses half the evidence
   in doing so.
-- `#2` fires on both, leaks one false positive through an allowlist gap, and cannot say where the
-  beacon connected.
+- `#2` fires on SPIDERMAN (on the legacy churn), leaks one false positive through an allowlist gap,
+  and cannot say where the beacon connected; THEPUNISHER's single connect is below its `beacons > 5`
+  threshold.
 - Together they cover the estate. Separately, each reads as a single-host incident.
 - The loudest detection in the chain came from a third layer and has no cell at all.
+
+**Corrected 26 December 2026:** with the shipped threshold both beacon rules cover SPIDERMAN only, and
+THEPUNISHER's single connect clears neither. "Complete on neither" stands; "`#2` fires on both" does
+not - `#2` fires on SPIDERMAN, and THEPUNISHER is caught by the drop/Defender/WinRM layers.
 
 ## 6. What this changes
 

@@ -68,7 +68,7 @@ them.
 | **12:23:39-41** | **WinRM pivot**, SPIDERMAN → THEPUNISHER, 4 sessions | Z `conn.log` 5985 | **none** |
 | **16:24:38-39** | **6.59 MB pulled back** to SPIDERMAN over WinRM | Z `conn.log` | **none** |
 | 16:40-17:45 | Implant written to `C:\Temp` on THEPUNISHER | **W** `92203`, `92213` **L15** | W, highest severity of the run |
-| 16:48 | C2 beacon from THEPUNISHER, 1 handshake | Y · Z (below threshold) | S `#2` has it |
+| 16:48 | C2 beacon from THEPUNISHER, 1 handshake | Y · Z (below threshold) | **S neither - below `#2`/`#14` threshold; caught by Defender/drop/WinRM** |
 | 17:06:06.9 / .207 | LSASS opened from `notepad.exe`, `0x1410` then `0x1f3fff` | Y | **S 17:10** · **W `100200` L12** |
 | 17:19:10.442 | Scheduled task `\Updater` with a download cradle, as SYSTEM | S `4698` | **S 17:20** · **W `100210` L12** |
 | 17:27:09 | **Exfiltration** 15 MB → C2 `:8080` over IPv4 | Z · U `flow`/`http`/**`fileinfo`** | S `#15` returns rows |
