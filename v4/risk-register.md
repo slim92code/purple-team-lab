@@ -94,8 +94,10 @@ and all three were fixed in [the change window of 28 December](coverage-matrix.m
   22 December [seven alerts in a row](coverage-matrix.md#thepunisher-sent-no-windows-logs-for-eight-hours-and-seven-alerts-went-unanswered---22-dec-2026) went unread for that reason.
 - **An alert can come back once, about a day later.** 21 of the 24 searches look back 24 hours and then to the start of the
   hour, so up to 24 hours and 59 minutes, and stay quiet about the same source for 24. When the quiet ends, the event can still
-  be in the window, and if Splunk is on it is reported a second time. This is read from the settings; whether it has happened
-  here was not looked up. A quiet of 25 hours closes it, and that belongs in the same deployment as the notifications.
+  be in the window, and if Splunk is on it is reported a second time. This is read from the settings. The alerts of [4 to 6
+  December](coverage-matrix.md#the-alert-history-of-4-to-6-december-read-28-december-2026) do not show it, because no rule alerted in the
+  hours when it could have. They show a relative of it: a read that fell in the quiet was reported 22 hours late. A quiet of
+  25 hours closes the first, and belongs in the same deployment as the notifications.
 - **Pass-the-Ticket and Kerberos enumeration have no rule.** The evidence for both is in the index.
 - **Nothing watches the disk of the Splunk machine.** When the Wazuh machine's disk filled up, [sixteen hours of its data
   were lost](benign-baseline.md#6-measured-overnight-2-3-nov-2026---the-window-bound-moves-to-1840). A rule notices now when that machine

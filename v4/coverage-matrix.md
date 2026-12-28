@@ -4305,6 +4305,71 @@ Zeek conn.log and ssl.log capture all MTLS traffic. Rule `#15` fires on volume (
 
 **Notable asymmetry.** Wazuh catches the SPIDERMAN escalation that Splunk misses entirely (no shipped rule covers `splunkd` spawning `cmd.exe`). Splunk `#9` catches the persistence that Wazuh misses (~~no built-in Wazuh rule for 4698~~ its built-in rule has level 4, see the note above). Both layers are silent on Phase 12 - the detection gap there is the persistent MTLS channel, not a gap in any single layer.
 
+## The alert history of 4 to 6 December, read 28 December 2026
+
+Step 7's verdicts come from running each search again. What the scheduled rules did on their own in those days had not
+been read, as it had been [for the first column](#the-alert-history-which-this-column-should-have-read-first).
+
+```
+index=_internal sourcetype=scheduler savedsearch_name="Purple*" fired>0
+    earliest="12/04/2026:00:00:00" latest="12/07/2026:00:00:00"
+| rex field=sid "_at_(?<slot>\d+)_"
+| eval late_min=round((_time-slot)/60,1), ran=strftime(_time,"%m-%d %H:%M"), slot=strftime(slot,"%m-%d %H:%M")
+| table ran slot late_min savedsearch_name result_count
+| sort ran
+```
+
+26 runs raised an alert. Eight of them are pipeline rules. The other 18:
+
+| Rule | Alerted | Step 7 says |
+| ---- | ------- | ----------- |
+| `#6` Spray Success | 4 Dec 00:50; 6 Dec 14:46 with four rows | ✓ fires, on the spray of 00:41. No attack ran on 6 December, see below |
+| `#4` Kerberoasting User-SPN | 4 Dec 02:40 | ✓ fires, on the roast of 02:34:54 |
+| `#2` C2 Beacon | 4 Dec 03:30, 15:50, 18:10 | ✓ fires |
+| `#14` JA4 | 4 Dec 03:30 with one pair of hosts, 14:50 with two; 5 Dec 19:40 | fires, on reconnects |
+| `#7` SAM Hive Dump | 4 Dec 14:50, 17:30, 17:50, 18:00 | ✓ fires |
+| `#9` Scheduled Task | 4 Dec 18:20 | ✓ fires, on the task of 18:17:16 |
+| `#10` LSASS Access | 4 Dec 16:30; 5 Dec 19:40, 21:30; 6 Dec 14:50 | blocked or silent on both hosts. None of the four is the attack, see below |
+| `#3`, `#5`, `#11` | none | ✗ silent |
+
+**The alerts agree with the column.** Each scheduled rule that step 7 marks as firing raised an alert that day, and the
+three that it marks silent raised none. `#12`, `#13` and `#15` were not scheduled yet.
+
+**`#10` alerted four times, and never on the attack.** The reads behind it:
+
+```
+index=main EventCode=10 TargetImage="*lsass.exe"
+    GrantedAccess IN ("0x1438","0x143a","0x1f0fff","0x1f1fff","0x1f2fff","0x1f3fff","0x1fffff")
+    earliest="12/04/2026:16:00:00" latest="12/07/2026:00:00:00"
+| eval at=strftime(_time,"%m-%d %H:%M:%S")
+| stats count values(at) as at by host SourceImage GrantedAccess
+```
+
+156 reads, every one at `0x1fffff`, and none on THEPUNISHER. 42 are from `csrss.exe`, `wininit.exe` and
+`wazuh-agent.exe`, which the rule already left out. The other 114 account for every row it returned:
+
+| Alert | Rows | What was behind it |
+| ----- | ---- | ------------------ |
+| 4 Dec 16:30 | 1 | `Sysmon64.exe` on SPIDERMAN at 16:25:55 |
+| 5 Dec 19:40 | 1 | the same program on SPIDERMAN, at 21:32:02 the evening before |
+| 5 Dec 21:30 | 2 | `Sysmon64.exe` on HYDRA-DC at 21:27:18, and the row above again |
+| 6 Dec 14:50 | 112 | 110 from an installer on SPIDERMAN, `D:\setup.exe` and `msiexec.exe`, between 06:20 and 07:04. The other two are `Sysmon64.exe` |
+
+The first three are the false positive that the rule leaves out since 26 December. The fourth is new, and still in: an
+installer is not among the ten programs on the list. It is better left there, because attackers use `msiexec.exe` as
+well. What was being installed is not on record.
+
+**An alert can come a day late.** The read of 21:32:02 fell in the 24 hours in which the rule was quiet about that
+program on that host, since it had alerted at 16:30. It was reported at 19:40 the next day, 22 hours after it happened.
+`#14` alerted in the same minute, most likely on connections of the same evening.
+
+**No alert came from an old slot.** Each of the 26 runs had its own, at most 14.4 minutes late, so what
+[CASE-09](investigations/CASE-09-a-stale-alert-suppressed-a-live-one.md) found on 9 November is not in these days.
+
+**Two things are left open.** `#2` and `#14` alerted at 03:30, ten minutes before the start that
+[phase 5](#phase-5---sliver-c2-implant-2--fires--14-fingerprint-holds-threshold-slipped-by-the-session) records, so
+something was connecting before it. And the four rows of `#6` on 6 December were not read.
+
 ## Step 8 benign window with internet - rule #15 measured, 4 Dec 2026
 
 > **The first version of this section, committed as `7fa32f3`, is withdrawn.** It reported four
@@ -6087,18 +6152,10 @@ the fourth state which that page adds, for a rule left unscheduled.
 
 "Measured" is a statement about false positives and not about coverage: `#1` was never given an attack in v4. And
 two of the nine have fired on something harmless outside that window. `#10` did when Sysmon on the DC started, and
-[is quiet there now](#the-wazuh-suppression-list-works-for-two-of-the-four-readers-it-names). `#6` did on
+[is quiet there now](#the-wazuh-suppression-list-works-for-two-of-the-four-readers-it-names). It did on
+[an installer](#the-alert-history-of-4-to-6-december-read-28-december-2026) too, on 6 December, and that one is still in. `#6` did on
 the clock error that this lab makes when it goes back to a snapshot, and [stays as it is on
 purpose](#still-owed-to-this-matrix).
-
-> **Read 28 December 2026, from the alert history of 4 to 6 December.** `#10` raised three more alerts outside any
-> attack. Two were `Sysmon64.exe` reading `lsass`, on 4 and 5 December, the same false positive the 26 December
-> exclusion now covers. The third, on 6 December, carried a high count: a software installation on SPIDERMAN
-> (`MsiExec.exe` and a `setup.exe` from a mounted drive) read `lsass` at `0x1fffff`. An installer is a benign reader
-> the ten-path exclusion does not name, so `#10` fires on one, which is a false-positive source to measure on a real
-> estate. The same three days show no stale replay of the
-> [CASE-09](investigations/CASE-09-a-stale-alert-suppressed-a-live-one.md) kind: every scheduled run took its own
-> slot, none a slot from a day before.
 
 | Search | What belongs to this lab | Measure again elsewhere |
 | ------ | ------------------------ | ----------------------- |
@@ -6141,7 +6198,10 @@ are in [the risk register](risk-register.md#left-open-on-28-december).
   03:23:46 ([phase 6](#phase-6---pass-the-ticket-no-coverage-same-as-before---and-a-clean-three-step-trace-behind-the-silence)).
 - Who ran the `reg save` to `C:\Temp\sam.hive` that Defender flagged at 14:49:50 on the same day, and two checks: Defender's
   quarantine record, and `update3.exe` by hash ([phase 10](#phase-10---scheduled-task-persistence-thepunisher-frankcastle---measured-4-dec-2026)).
-- Whether `#7` returned the `reg save` on SPIDERMAN at 17:23:57 on 4 December ([phase 8](#phase-8---lsass-access-sharpkatz-via-execute-assembly---measured-4-dec-2026)).
+- Whether `#7` returned the `reg save` on SPIDERMAN at 17:23:57 on 4 December ([phase 8](#phase-8---lsass-access-sharpkatz-via-execute-assembly---measured-4-dec-2026)). It alerted at
+  17:30 with 14 rows, which fits, and the hosts in them were not read.
+- Three more [from the alerts of 4 to 6 December](#the-alert-history-of-4-to-6-december-read-28-december-2026): what connected before 03:30 on
+  4 December, what the four rows of `#6` were on 6 December, and what was being installed on SPIDERMAN that morning.
 - `useACK` on the forwarders, and a rule that knows which channels each host should send. Both are described below.
 
 **New, from the 22 December measurements - three loose ends, none blocking.** The first is which guest
