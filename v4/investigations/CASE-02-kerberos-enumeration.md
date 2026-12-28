@@ -161,6 +161,8 @@ It is the cheapest coverage gain available anywhere in the before-run column, an
 deliberately not written yet. New detection content between the before and after columns changes
 what the after column is measuring, which is the one thing this build sequence refuses to do.
 
+> **28 December 2026.** The runs are over, and the rule [is still not written](../risk-register.md#left-open-on-28-december).
+
 ## 7. What a reader should take from this
 
 Three checks separate "the rule is silent" from "the rule cannot work", and in this case they are

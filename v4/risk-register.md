@@ -63,7 +63,8 @@ through. They are collected here so the register is the one place that holds eve
   one detection that would have been true-positive by construction is absent.~~ **Closed 28 December 2026:**
   [both exist and a test request raised the alert](coverage-matrix.md#the-honeypot-exists-and-so-does-its-rule). They were absent from all three runs.
 - **PowerShell transcription is not set.** Script-block and module logging are on and verified across
-  all three hosts; transcription is owed and belongs to step 8 rather than the hardening bundles.
+  all three hosts; transcription is owed and belongs to step 8 rather than the hardening bundles. (Still not set on
+  28 December.)
 - **AMSI is an uncounted blocking layer.** The lab's own v2 playbook records AMSI stopping the DCSync
   call in memory, and the matrix counts Splunk, Wazuh, Suricata, Zeek and Defender but not AMSI. The
   one control with a confirmed block in this estate's history therefore appears in no coverage cell,
@@ -91,7 +92,14 @@ and all three were fixed in [the change window of 28 December](coverage-matrix.m
 
 - **Alerts reach nobody.** All 24 searches are scheduled and record their alerts in Splunk. None sends anything. On
   22 December [seven alerts in a row](coverage-matrix.md#thepunisher-sent-no-windows-logs-for-eight-hours-and-seven-alerts-went-unanswered---22-dec-2026) went unread for that reason.
+- **An alert can come back once, about a day later.** 21 of the 24 searches look back 24 hours and then to the start of the
+  hour, so up to 24 hours and 59 minutes, and stay quiet about the same source for 24. When the quiet ends, the event can still
+  be in the window, and if Splunk is on it is reported a second time. This is read from the settings; whether it has happened
+  here was not looked up. A quiet of 25 hours closes it, and that belongs in the same deployment as the notifications.
 - **Pass-the-Ticket and Kerberos enumeration have no rule.** The evidence for both is in the index.
+- **Nothing watches the disk of the Splunk machine.** When the Wazuh machine's disk filled up, [sixteen hours of its data
+  were lost](benign-baseline.md#6-measured-overnight-2-3-nov-2026---the-window-bound-moves-to-1840). A rule notices now when that machine
+  goes quiet. A full disk under Splunk would take every rule with it.
 - **The Splunk licence ends on 29 March 2027.** Without a new one the instance can only go on as Splunk
   Free, which [has no alerting](https://help.splunk.com/en/splunk-enterprise/administer/admin-manual/10.2/configure-splunk-licenses/about-splunk-free), so the whole pack goes quiet, and the rules that watch for silence go quiet with it.
 - **The local `Administrator` is enabled on both workstations**, read on 28 December. In step 7 the two had
@@ -113,6 +121,7 @@ and all three were fixed in [the change window of 28 December](coverage-matrix.m
 - **Step 9's scope.** Step 9 re-ran phases 8 to 12 only, so the gaps tied to phases 1 to 7 carry no
   step-9 measurement. That is scope, not a new hole.
 - **The non-Splunk layers in step 9.** Wazuh, Suricata and Zeek were not re-checked in step 9, so this
-  register's step-9-era statements about those layers rest on their step-7 readings.
+  register's step-9-era statements about those layers rest on their step-7 readings. (Two Wazuh rules
+  [were read later](coverage-matrix.md#wazuh-in-step-9-two-rules).)
 - **Phase 3.** As above, the PowerShell-execution gap has never been exercised, so its entry is a
   rationale waiting for a run, not a closed result.

@@ -199,7 +199,8 @@ Three things it must carry, all of them measured above rather than assumed:
 **Not written now.** New detection content between the before and after columns changes what the
 after column measures, which is the one thing this build sequence refuses to do. It is the same
 rule [CASE-02](../investigations/CASE-02-kerberos-enumeration.md) already owes, and this hunt is
-what establishes its threshold and its second use.
+what establishes its threshold and its second use. (28 December 2026: the runs are over, and it
+[is still not written](../risk-register.md#left-open-on-28-december).)
 
 **And one thing not to do:** do not lower `#5`'s threshold. This hunt found a signal that works;
 it did not find a reason to weaken one that does not. `#5` stays at five accounts, correct against

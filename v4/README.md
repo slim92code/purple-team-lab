@@ -232,7 +232,8 @@ Verified against the live index afterwards:
 What remains is calibration, not plumbing: the C2 beacon stays unscheduled until it has a
 per-environment allowlist for the legitimate software that also beacons from `AppData`
 (OneDrive, Teams, browsers), which is the same posture as the uncalibrated byte-volume
-threshold rather than a new blocker. Data-model acceleration is still off; the searches use
+threshold rather than a new blocker. (Scheduled since 3 November, with that allowlist.)
+Data-model acceleration is still off; the searches use
 `summariesonly=false`, so it is a performance item, not a correctness one. The forwarder
 `inputs.conf` change is the one line `renderXml = 1` on the Sysmon input, applied on each host
 and backed up to `inputs.conf.bak-cim` there.
@@ -431,7 +432,7 @@ of them measures a change to it:
    >
    > | Host | Timezone | UTC offset vs DC after boot |
    > | ---- | -------- | --------------------------- |
-   > | SPIDERMAN | `Central Europe Standard Time` | **−0.006 s** - fine |
+   > | SPIDERMAN | `Central Europe Standard Time` | **-0.006 s** - fine |
    > | THEPUNISHER | `Central Europe Standard Time` | **+497,404 s = 5.76 days** |
    >
    > THEPUNISHER came up on the snapshot's clock and stayed there. Kerberos tolerates five
@@ -543,6 +544,7 @@ of them measures a change to it:
    > **Still unwatched:** nothing monitors the Splunk VM's own disk. `Purple - Wazuh Sensor Health`
    > covers wazuh-vm, and the indexer that holds every measurement in this repo has no rule over
    > its own storage - the same failure mode that already cost sixteen hours. On the step 8 list.
+   > (Not done by 28 December, and now [in the risk register](risk-register.md#left-open-on-28-december).)
 7. **One full kill-chain re-run at the end**, with the hardening in place - the pair to the before-run at step 4. That is the clean
    "after" state, and it is the column the before/after comparison actually rests on.
 
@@ -687,7 +689,10 @@ of them measures a change to it:
    24 hours are over. Its mark does not depend on that, because a mark is always
    [read by re-running the search](coverage-matrix.md#marks). But if it then raises no alert in this
    run, that says nothing about the alerting path. The query is built from the ones in that case and
-   has not been run yet.
+   ~~has not been run yet~~ was run on 25 December at 19:09, after two days with the lab off. It returned two rows, each on its
+   own slot: `Wazuh Sensor Health` at 18:15, while the lab was starting, and `#10` at 18:20, on
+   [Sysmon's own read on the DC](coverage-matrix.md#phase-8---lsass-access-sharpkatz-via-execute-assembly-step-9).
+   No stale slot. The second row mutes that program on that host and nothing else.
 
    **Added 23 December: and at the end, prove that nothing is missing.** Windows numbers the records of
    each channel in order, so
@@ -726,8 +731,9 @@ of them measures a change to it:
    `CHECK` is one that differs or could not be read, and `note` is one with nothing on record to
    compare it with. The run can start when no host shows a `CHECK` that is not understood. `RunAsPPL`
    on THEPUNISHER matters most, because phase 8 rests on it. On 24 December the script was tested
-   against simulated hosts, where it caught each of 46 injected faults. It has not been run on the real
-   ones yet.
+   against simulated hosts, where it caught each of 46 injected faults. ~~It has not been run on the real
+   ones yet.~~ It ran on all three [on 25 December](infrastructure/hardening-baseline.md#step-9-pre-flight-reading-25-december-2026)
+   and found three settings that had not held.
 
 Snapshot order: `v4-pre-hardening` (done) → `v4-post-logging` → `v4-post-benign` → one per bundle.
 
@@ -924,6 +930,7 @@ as far as this measurement can say.
 > obsoleted within days, for unrelated reasons.** It is not harmful: its purpose was to paper over
 > clocks that drift when a VM resumes, which is the problem the revert procedure above now solves
 > properly. It should be deleted rather than re-pointed, and that goes on the step 8 list.
+> (28 December 2026: it is still in the file, matches nothing, and [does no harm there](../detections/README.md).)
 
 **What this does to the benign baseline's claim.** [The baseline](benign-baseline.md) recorded
 this rule as clean across 78,495 `EventCode=10` reads, and that is still true *of its window* -
@@ -948,6 +955,10 @@ trigger from that evening's verification, or a real read nobody chased. It is li
 dropped so that anyone re-running this rule over a week-long window neither credits it to the
 chain nor assumes it was accounted for. Resolving it needs the `CallTrace` and the parent process
 from the raw event, which is a hunt for `hunts/` rather than a cell in this matrix.
+
+(28 December 2026: it is most likely the test trigger. [The write-up of that evening](#rolled-out-and-verified-31-oct-2026---the-cim-gap-is-closed)
+records a read made on purpose on SPIDERMAN with the same mask, and was committed six minutes after this event. The raw
+event was not opened, so this is a match and not a proof.)
 
 **A second-order finding: most of the exclusion list does no work.** Cross-reading the nine
 `SourceImage!=` exclusions against the masks those processes were observed using since the
@@ -1161,7 +1172,9 @@ to produce. See [the dated note](#deliberate-residual-gaps).
 > `LdapEnforceChannelBinding` were both set to `2`. The SMB row is the half-known one: SMBv1 was
 > already removed from all three hosts, and signing was already required on the DC, but on the two
 > workstations the matrix records signing as missing before 3a and has no reading after it. None of
-> these settings has been read again since 10 November.
+> these settings has been read again since 10 November. (They were read [on 25 and 26
+> December](infrastructure/hardening-baseline.md#why-the-three-did-not-hold-read-26-december-2026). Signing is required on both
+> workstations. `LDAPServerIntegrity` and LLMNR had gone back, and group policy has held them since 28 December.)
 
 One "no cell" entry remains and is labelled rather than quietly counted: `MachineAccountQuota=0`,
 kept because it is one setting and leaving a known privilege-escalation path open to save thirty
@@ -1201,7 +1214,8 @@ placeholder, and two effects push the same way:
   about 19 MB of actual traffic.
 
 The cell is recorded under the Phase A placeholder threshold and carries both caveats. The rule
-is also still `enableSched = 0`; that does not empty the cell, because every measurement in this
+is also still `enableSched = 0` (scheduled since 28 December 2026); that does not empty the cell,
+because every measurement in this
 lab is made by re-running the search over the window rather than by reading alert history - the
 benign baseline was measured exactly that way. So the with-internet window is **not** a
 prerequisite for this cell and the ordering stays free.
@@ -1222,7 +1236,7 @@ unchanged both before and after. Naming a rule is not the same as moving its cel
 
 The fix turns it into a measurement rather than dropping it: the **after-run adds a deliberate
 spray burst that crosses the threshold**, on one account, alongside the under-threshold spray
-the register specifies. Then the register's claim is measured instead of asserted - at N−1
+the register specifies. Then the register's claim is measured instead of asserted - at N-1
 attempts the spray is invisible and at N the account locks and `4740` fires - and the matrix
 carries the boundary rather than a blank. The under-threshold case stays exactly as predicted:
 viable and undetected.

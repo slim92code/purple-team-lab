@@ -508,7 +508,8 @@ the fourth is HYDRA-DC at 21:20, shipping the 32,878-event spike it logged then.
 `.131:9997` and `.150:1514`, the largest egress any host produced in a ten-minute bucket was
 0.29 MB against a 10 MB threshold. So the rule needs a telemetry exclusion, it needs to see IPv6
 (section 6), and its threshold cannot be calibrated from a window with no internet and no IPv4
-bulk transfer. It stays unscheduled until a second window with internet measures it.
+bulk transfer. It stays unscheduled until a second window with internet measures it. (Measured on 4 December and
+scheduled on 28 December 2026.)
 
 **Throttling, measured in effect:** as the pack ran live during this window, with no
 `alert.suppress`, the four rule-15 rows and the six allowlistable rows of rules 2 and 4 would

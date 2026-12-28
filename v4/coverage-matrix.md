@@ -205,9 +205,9 @@ by hand. ~~Nothing on this estate would have alerted.~~ Those two readings look 
 coverage table and are not the same thing. (Corrected 26 December 2026: Wazuh's own `92110`
 [alerted on it at level 4](#winrm-was-alerted-on-in-both-runs-at-level-4).)
 
-**The column is complete: twelve measured, three N/E.** Seven fire, five are silent.
+**The column is complete: twelve measured, three N/E.** ~~Seven fire, five are silent.~~ Eight fire, four are silent.
 
-The split that matters is not fires-versus-silent. It is that **four of the seven that fire are
+The split that matters is not fires-versus-silent. It is that **four of the ~~seven~~ eight that fire are
 defective in ways a tick in this column would hide**:
 
 | Rule | Fires on the attack, and also... |
@@ -221,6 +221,11 @@ Of the five silent, three are silent for reasons that are correct or by design (
 `#13`), one is silent by a single account (`#5`), and **none are silent because the rule is
 wrong.** That is the opposite of the v3 result, where rules failed by being wrong; here they
 fail by being imprecise, which is harder to see and is why every cell carries its query.
+
+> **Corrected 28 December 2026.** The table above has eight rows that fire (`#2`, `#4`, `#6`, `#9`, `#10`, `#12`, `#14`,
+> `#15`) and four that are silent (`#3`, `#5`, `#11`, `#13`). This section counted seven and five. And one of the
+> four was silent because the rule was wrong: until 10 November `#13`
+> [read the wrong message type](investigations/CASE-03-rc4-wrong-message-type.md). The other three are silent for the reasons given.
 
 **This table is Splunk alone, and one of its verdicts does not survive that.** `#5` reads
 `✗ silent`, which is true of the rule and false as a statement about the estate: Wazuh detects
@@ -425,8 +430,8 @@ recovered from the attacker host and line-counted before use.
 
 **The enum reproduces exactly. The spray reproduces with a predicted difference, and the
 arithmetic closes.** Today's run omitted the `bruteuser` attack against `tstark` that followed
-the spray by 4.5 seconds on 6 November. Remove it and the numbers fall out: 14 − 8 = 6 events,
-4 − 1 = 3 accounts, 8 − 1 = 7 principals on the wire.
+the spray by 4.5 seconds on 6 November. Remove it and the numbers fall out: 14 - 8 = 6 events,
+4 - 1 = 3 accounts, 8 - 1 = 7 principals on the wire.
 
 So [CASE-01](investigations/CASE-01-password-spray-undercount.md)'s central claim is confirmed by
 independent re-measurement: **the fourth account was never the spray's.** Measured alone, the
@@ -491,6 +496,11 @@ attacker. That defect is real and still owed. **It is not the cause here:** the 
 and today's both came from `192.168.182.133`, so a correctly keyed throttle would have matched
 and suppressed the live attack identically. Attributing it to the key would have been a tidy
 wrong answer.
+
+> **Withdrawn 28 December 2026: the key was never empty.** In the file the rule has had `alert.suppress.fields = src`
+> since throttling was added on 3 November. `Client_Address` is the key of `#5`, the stanza above it. The alert history
+> says the same: on 6 November the rule alerted for `.138` at 09:40 and for `.133` at 11:40, and one global entry
+> would have muted the second. What the instance had loaded on 9 November was not read. The cause named above stands.
 
 **What this does to the column.** The matrix's verdicts are all obtained by re-running the
 shipped search, which is [stated as the method](#marks) and remains correct: `#6`'s search
@@ -673,6 +683,11 @@ evidence onto an uninstrumented event, and bundle 4 opens a gap in the act of cl
 would make it the second control in this project whose prevention costs visibility, after
 `RunAsPPL` in bundle 2, and two instances is a pattern worth naming rather than a coincidence.
 
+> **Measured 4 December, and one sentence corrected 28 December 2026.** The refusal came as
+> [a `4771` with `0xE`](#phase-6---pass-the-ticket-no-coverage-same-as-before---and-a-clean-three-step-trace-behind-the-silence), not as a failed `4768`.
+> And one rule does read `0xE`: `#5` counts it beside `0x18`. It needs five accounts from one source, so a single
+> refused request still raises nothing.
+
 The `4625` at 01:55 is the hour's only non-success and is owed one query; it is noted here so it
 is not quietly dropped.
 
@@ -816,6 +831,10 @@ DC was logging heavily. The absence is the estate, not the pipeline.
 protocol. And the prediction was wrong in a worse direction than expected: the signal does not
 *move* to an uninstrumented event, it **stops existing**. No Kerberos event of any kind was written
 for a request that the KDC declined on policy grounds.
+
+> **Qualified 28 December 2026.** That holds for this Windows logon. A tool that asks for RC4 and nothing else is refused
+> in the open: on 4 December the same policy wrote [a `4771` with `0xE`](#phase-6---pass-the-ticket-no-coverage-same-as-before---and-a-clean-three-step-trace-behind-the-silence).
+> This section has no reading from the wire, so whether Windows sent a request at all is not known.
 
 **`4776` is the only remaining trace, and no rule in this repository reads it.** `grep -rn 4776
 detections/` returns nothing; the event number appears once in the whole repo, in `v2`'s audit
@@ -1054,12 +1073,12 @@ from `security-vm`, Wazuh from `wazuh-vm`.
 
 | log | before 3a | 24 h after | change |
 | --- | --------- | ---------- | ------ |
-| `kerberos.log` | 711 | **31** | −96% |
-| `smb_files.log` | 662 | **34** | −95% |
-| `ldap_search.log` | 575 | **51** | −91% |
-| `ldap.log` | 292 | **29** | −90% |
+| `kerberos.log` | 711 | **31** | -96% |
+| `smb_files.log` | 662 | **34** | -95% |
+| `ldap_search.log` | 575 | **51** | -91% |
+| `ldap.log` | 292 | **29** | -90% |
 | `smb_mapping.log` | 278 | below 16 | fell out of the top 20 |
-| `dce_rpc.log` | 28,981 | 21,327 | −26% |
+| `dce_rpc.log` | 28,981 | 21,327 | -26% |
 
 Those are exactly the logs predicted to go blind under LDAP signing - the prediction recorded
 before 3a and then called refuted on a **15-minute** window, which was too short to see this.
@@ -1209,6 +1228,9 @@ A corroborating detail: the test ran at `16:43` by the DC's clock and Zeek logge
 > exactly what the index returned. And the repair this matrix implies elsewhere - resynchronising the
 > DC - **would have broken a correct clock on a domain controller by an hour.** It was planned on
 > 15 December and cancelled for that reason.
+>
+> (Corrected 28 December 2026: the sensor [is set to UTC](infrastructure/logging-config.md), not to the zone of the
+> workstations. Zeek writes its times in UTC in any case, so nothing here changes.)
 >
 > The 10 November observation above is *consistent* with the time zone difference but does not prove
 > it: the DC's zone setting on that date was not read, and cannot be recovered after the fact.
@@ -1668,7 +1690,8 @@ hosts, found two years of lab-time later, by an action taken for an unrelated re
 Owed, and not done now: forward `Microsoft-Windows-Windows Defender/Operational` from all three
 hosts, and give the matrix a Defender column. Both are additions rather than rule changes, but
 adding a detection source mid-measurement changes what the after column can see, so they wait
-for step 8.
+for step 8. (28 December 2026: the channel has come from all three hosts [since 10 November](#what-the-backfill-delivered-10-november-2026),
+and three rules read it now. A column of its own it never got.)
 
 ## The other three layers, measured 6 Nov 2026
 
@@ -2137,7 +2160,8 @@ quantified to price a different rule.
 are accounted for: one success (`fcastle`), two non-existent principals, three with `0x18`. All
 fourteen `0x18` and all four `0x12` events from `.133` are allocated between the spray and
 `bruteuser`, so the seventh login produced no `4771` this search can find. Not explained here
-rather than explained badly.
+rather than explained badly. (Explained since: it is `Guest`, which is disabled and writes nothing.
+[HUNT-01](hunts/HUNT-01-spray-without-the-4771-count.md) found it on the wire.)
 
 The `0x12` row is tstark post-lockout (`KDC_ERR_CLIENT_REVOKED`), and the `0x25` row is clock skew
 from SPIDERMAN, not the attack - it is the same skew that produces the false positive in `#6`.
@@ -2177,7 +2201,8 @@ successful `4768`s. Worth stating as inference, and worth confirming before the 
 No change is made now. A fix would most likely exclude `0x25` from the failure side, which is a
 one-line change to a rule in the middle of a before/after measurement, so it waits for step 8
 with the others. Recorded here so the after-run column is read knowing this rule has a benign
-firing mode that has nothing to do with hardening.
+firing mode that has nothing to do with hardening. (That change was withdrawn on 9 November, and `#6`
+[stays as it is](#still-owed-to-this-matrix).)
 
 ### #9 - Scheduled Task Persistence, phase 10: ✓ fires, 1 of 1
 
@@ -2407,7 +2432,7 @@ is empty, Wazuh's says a lockout fired. The useful sentence is in the gap betwee
 
 The original fix - `Account_Locked_Out_Name` in place of `Target_User_Name`, and
 `Caller_Computer_Name` dropped - is still correct and still held for step 8, but it is now the
-fallback rather than the plan.
+fallback rather than the plan. (Deployed 26 December 2026.)
 
 ### #13 - RC4 Anomaly, phase 4a: ✗ silent, nothing to anomaly on yet
 
@@ -2848,7 +2873,7 @@ cross-checked against the matrix's own timestamps; the matches are the proof it 
 | 2 spray | → `fcastle` recovered 11:32:01 | spray 11:32:00.913-01.425 | playbook PHASE 2, password `Password1` |
 | 2c lockout | `tstark` | `4740` lockout 11:32:05-06 | `kerbrute bruteuser tstark` |
 | 4a roast | `fcastle` | `4769` SQLService `0x12` **11:48:12.513**, and `fcastle` `4768` `0x17` **11:48:12.502** - the 11 ms gap this matrix already flags | playbook PHASE 4 |
-| 5 C2 | - | JA4 beacon on SPIDERMAN `.138` | implant `MicrosoftEdgeUpdate.exe` (built `STEADY_HEIGHT.exe`) |
+| 5 C2 | - | JA4 beacon on SPIDERMAN `.138` | implant ~~`MicrosoftEdgeUpdate.exe` (built `STEADY_HEIGHT.exe`)~~ `C:\Temp\GlobalProtect_Update.exe` ([corrected 28 December 2026](#phase-5---sliver-c2-implant-2--fires--14-fingerprint-holds-threshold-slipped-by-the-session)) |
 | 6 PtT | `SQLService` | `4768` `0x17` **12:21:45.874** from `.138` | v3 Rubeus `asktgt ... /ptt` |
 | 7 WinRM | SQLService ticket | Zeek `.138`→`.137`:5985 | v3 `Invoke-Command -Authentication Kerberos` |
 | 8 LSASS | - | `#10` EID 10 | SharpKatz, v3 materials - **not in transcript; user-run** |
@@ -2959,7 +2984,7 @@ section asserted that none existed in the index. The claim was
 `_indextime` evidence; this is a second, independent corroboration that was sitting in the
 repository the whole time.
 
-**And AMSI is a seventh layer with no cell**, named in the lab's own playbook as the only thing
+**And AMSI is a ~~seventh~~ sixth layer with no cell**, named in the lab's own playbook as the only thing
 that stopped DCSync. The matrix counts Splunk, Wazuh, Suricata, Zeek, and now Defender. It does not
 count AMSI, and the phase it blocked is marked N/E - so the one control with a confirmed block in
 this estate's history appears nowhere in its coverage measurement.
@@ -3192,9 +3217,10 @@ The DC log is authoritative: five bad-password failures (`0x18`) tripped the loc
 requests returned `KDC_ERR_CLIENT_REVOKED` (`0x12`). So the threshold is **5**. kerbrute under-counted
 its own traffic - safe-mode aborts *its* accounting on the first revoked response, but packets already
 sent were processed and logged. (This corrects an in-run guess of a "~2-3" threshold read off kerbrute;
-the defender's log says 5.) The spray lists also differ between columns: the before-run sprayed `tstark`
-too, so its badPwdCount was already non-zero before `bruteuser`; this run did not spray it, so the five
-`0x18` are a clean read of the threshold.
+the defender's log says 5.) ~~The spray lists also differ between columns: the before-run sprayed `tstark`
+too, so its badPwdCount was already non-zero before `bruteuser`; this run did not spray it, so~~ The five
+`0x18` are a clean read of the threshold. (Corrected 28 December 2026: the before run did not spray `tstark` either.
+[Its seven names](hunts/HUNT-01-spray-without-the-4771-count.md) do not include it.)
 
 `4740` fired once at `00:52:27` (real `_time` - parity with phase 2's clock). Scoring `#12`:
 
@@ -3254,7 +3280,8 @@ Kerberos and LDAP answer, SMB does not. Supplying the DC name directly with
 own trace before a ticket exists.
 
 **What the completed roast produced, measured three ways so the impacket version drift does not matter.**
-The before run used impacket `0.14.0.dev0` and this one `0.13.1`; rather than infer the etype across
+The ~~before run~~ v3 run used impacket `0.14.0.dev0` and this one `0.13.1` (corrected 28 December 2026: what the before run
+used [was never written down](#the-gap-this-exposes-which-is-the-more-useful-half)); rather than infer the etype across
 that drift, it was read off the wire, the hash, and the DC event, which agree:
 
 | source | reading |
@@ -3280,6 +3307,10 @@ silent, and both silences are correct: the roast was AES and no RC4 was requeste
 for either to return. (The before column's `#13` had an RC4 `0x17` to catch, from the Pass-the-Ticket
 step. That step is phase 6 and has not run in this pass, so the `#13` comparison completes only when
 phase 6 does.)
+
+> **Corrected 28 December 2026: this query settles `#3` only.** `Service_Name!="krbtgt*"` leaves out every `4768`, so it
+> could not have shown an RC4 TGT. The verdict on `#13` stands on two other readings: both TGTs of `fcastle` were `0x12`
+> (below), and the capture holds no `23`.
 
 `#4` is etype-agnostic and is the rule that has to catch an AES roast:
 
@@ -3335,6 +3366,12 @@ holds the protocol (the running server), so a build is present and un-runnable a
 **It also settles the phase-5 provenance left open in the before column.** The before-run built no
 Sliver implants - it reused these October ones - and by 30 October the server already spoke yamux, which
 is worth carrying into any reading of the before column's C2 evidence.
+
+> **Corrected 28 December 2026: the file tried here is not the one that carried the 6 November sessions.** Those ran from
+> `C:\Temp\GlobalProtect_Update.exe` on both hosts, [for 13.8 and 9.2 hours](#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session),
+> so that file did reach this server. `MicrosoftEdgeUpdate.exe` is the one [delivered at
+> 16:24](#the-1624-session-delivered-an-implant-and-nothing-was-collected), which Defender removed. What is measured above is that one October
+> build no longer connects, and not that none does. When the file that did connect was built is not on record.
 
 **The working build is fresh, and Defender passed it.** A new `generate` (implant `ALIVE_DONKEY`,
 `d8fd2cf7`, 34.5 MB, built 03:49, `mtls://.133:443`, symbol obfuscation on) delivered to
@@ -3474,7 +3511,8 @@ that host at all - lateral movement on the stolen ticket, confirmed by the remot
 **The before column's Sigma rule, translated to SPL by hand because it has no Splunk saved search, matches
 again.** Before: 6 of 7 connections matched the rule's logic; here, all 3 of 3 do - the connection count
 differs because this run issued one short remote command rather than the before column's longer session,
-and the rule's logic (`id.resp_p=5985`, cross-subnet, non-DC) does not care about count. The verdict is
+and the rule's logic (~~`id.resp_p=5985`, cross-subnet, non-DC~~ port 5985, `conn_state` of `SF`, `S1` or `OTH`,
+and a source other than `192.168.182.1`; corrected 28 December 2026) does not care about count. The verdict is
 unchanged: **the logic matches and nothing on this estate alerts**, because the rule still only exists in
 `v3_ndr.yml` and never shipped as a Splunk search.
 
@@ -3529,7 +3567,7 @@ SeIncreaseWorkingSetPrivilege   Disabled
 SeTimeZonePrivilege             Disabled
 ```
 
-`peterparker` is a standard domain user on SPIDERMAN running at **Medium integrity** with no
+`peterparker` is a standard ~~domain~~ local user (corrected 28 December 2026) on SPIDERMAN running at **Medium integrity** with no
 `SeDebugPrivilege` and no `SeImpersonatePrivilege`. The implant has only standard user rights.
 SharpKatz's "Run in High integrity context" check is unreliable as a privilege indicator in
 this environment.
@@ -3650,7 +3688,7 @@ rights - and SharpKatz still produced no credentials and no EventCode=10. PPL ca
 to self-abort before attempting LSASS access. The control works and is completely invisible
 to the EventCode=10 rule. Mark: `⊘ blocked`.
 
-SPIDERMAN: the prediction did not hold. peterparker is a standard domain user at Medium
+SPIDERMAN: the prediction did not hold. peterparker is a standard ~~domain~~ local user at Medium
 integrity with no SeDebugPrivilege - the attack chain failed at the foothold privilege level,
 not at a PPL block. The EventCode=10 rule was never tested against SPIDERMAN's actual
 (no-PPL) LSASS access path in this run.
@@ -3659,13 +3697,15 @@ Defender silence across all runs on both hosts: SharpKatz ran multiple times wit
 
 | Cell | Before | After (step 7) | Mark |
 | ---- | ------ | -------------- | ---- |
-| `#10` LSASS Access (SPIDERMAN, no PPL) | EventCode=10 fires from SharpKatz | foothold (peterparker) is Medium integrity, no SeDebugPrivilege; getsystem/migrate denied; SharpKatz never called OpenProcess; EventCode=10 did NOT fire | M |
-| `#10` LSASS Access (THEPUNISHER, RunAsPPL=1) | N/E (phase not run before hardening) | frankcastle has SeDebugPrivilege + High integrity; PPL causes SharpKatz to self-abort before OpenProcess; no EventCode=10 from SharpKatz; control erases telemetry | M - ⊘ blocked |
+| `#10` LSASS Access (SPIDERMAN, no PPL) | ~~EventCode=10 fires from SharpKatz~~ N/E (not attacked in this phase on 6 November) | foothold (peterparker) is Medium integrity, no SeDebugPrivilege; getsystem/migrate denied; SharpKatz never called OpenProcess; EventCode=10 did NOT fire | M |
+| `#10` LSASS Access (THEPUNISHER, RunAsPPL=1) | ~~N/E (phase not run before hardening)~~ ✓ fires, 6 Nov 17:06:07, `notepad.exe` at `0x1f3fff` | frankcastle has SeDebugPrivilege + High integrity; PPL causes SharpKatz to self-abort before OpenProcess; no EventCode=10 from SharpKatz; control erases telemetry | M - ⊘ blocked |
 | Defender - SharpKatz detection (both hosts) | not tested | silent on all runs; no 1116/1117; SharpKatz not flagged | M |
+
+(Corrected 28 December 2026: the two hosts had each other's "Before". The rule [fired on THEPUNISHER](#10---lsass-access-phase-8--fires).)
 
 **SPIDERMAN - escalation and credential dump, 4 Dec 2026 (continued after privilege gap).**
 
-The initial run exposed a privilege gap: peterparker is a standard domain user at Medium integrity with no `SeDebugPrivilege`. Phase 8 on SPIDERMAN required a privilege escalation before any credential access was possible.
+The initial run exposed a privilege gap: peterparker is a standard ~~domain~~ local user at Medium integrity with no `SeDebugPrivilege`. Phase 8 on SPIDERMAN required a privilege escalation before any credential access was possible.
 
 **Escalation technique: SplunkUniversalForwarder scripted input.**
 
@@ -3741,7 +3781,7 @@ Local Administrator NTLM: `fbdcd5041c96ddbd82224270b57f11fc`. Local peterparker 
 | Cell | Result | Mark |
 | ---- | ------ | ---- |
 | `#10` LSASS Access (SPIDERMAN, no PPL) | SYSTEM obtained via SplunkForwarder; comsvcs.dll MiniDump blocked by AMSI; EventCode=10 rule not tested against a live LSASS read on this host; pivoted to SAM dump | M |
-| `#7` SAM Hive Dump (SPIDERMAN) | Executed via WMI VSS + file copy (not reg save); SAM and SYSTEM hives dumped; local hashes extracted; Splunk `#7` rule telemetry not measured in this run | M |
+| `#7` SAM Hive Dump (SPIDERMAN) | ~~Executed via WMI VSS + file copy (not reg save);~~ SAM by `reg save` at 17:23:57, SYSTEM by copy from a shadow copy at 17:32:24 (corrected 28 December 2026, from the telemetry below); SAM and SYSTEM hives dumped; local hashes extracted; Splunk `#7` rule telemetry not measured in this run | M |
 | SplunkForwarder scripted input privesc | SYSTEM obtained; splunkd.log WARN/ERROR entries generated; no Splunk alert rule covers them; Defender did not detect the implant on disk | M |
 
 **Splunk / Sysmon telemetry measured 4 Dec 2026 (SPIDERMAN, Sysmon EventCode=1, last 24 h).**
@@ -3758,7 +3798,7 @@ Local Administrator NTLM: `fbdcd5041c96ddbd82224270b57f11fc`. Local peterparker 
 | VSS file copy (`copy \\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy1\Windows\System32\config\SYSTEM`) | YES | 17:32:24; `cmd.exe /c copy ...` SYSTEM |
 | C2 network connections (Sysmon EventCode=3) | NO | EventCode=3 returned no results; Sysmon network logging not configured or filtered out for this process |
 
-Detection opportunities visible in this data: `splunkd.exe` spawning `cmd.exe` / `powershell.exe -ExecutionPolicy Bypass` is not normal Splunk behaviour and would fire on a "unexpected splunkd child process" rule; `reg.exe save HKLM\SAM` from SYSTEM is a high-fidelity credential-access indicator; `vssadmin create shadow` from a non-backup SYSTEM process is a standard VSS-abuse signal. None of these are covered by the existing 15 Splunk saved searches.
+Detection opportunities visible in this data: `splunkd.exe` spawning `cmd.exe` / `powershell.exe -ExecutionPolicy Bypass` is not normal Splunk behaviour and would fire on a "unexpected splunkd child process" rule; `reg.exe save HKLM\SAM` from SYSTEM is a high-fidelity credential-access indicator; `vssadmin create shadow` from a non-backup SYSTEM process is a standard VSS-abuse signal. None of these are covered by the existing 15 Splunk saved searches. (Corrected 28 December 2026: the second one is. `#7` reads exactly that command. Whether it returned the SPIDERMAN row of 17:23:57 was not looked at; it was measured [on THEPUNISHER](#phase-9b---sam-hive-dump-thepunisher-frankcastle---measured-4-dec-2026).)
 
 ## Phase 9b - SAM Hive Dump (THEPUNISHER, frankcastle) - measured 4 Dec 2026
 
@@ -3789,7 +3829,7 @@ frankcastle:1001:aad3b435b51404eeaad3b435b51404ee:64f12cddaa88057e06a81b54e73b94
 
 1. Local `Administrator` NTLM on THEPUNISHER (`fbdcd5041c96ddbd82224270b57f11fc`) is identical to local `Administrator` NTLM on SPIDERMAN. LAPS is not deployed. Pass-the-hash lateral movement between the two workstations is possible using either machine's dumped Administrator hash.
 
-2. `frankcastle` NTLM (`64f12cddaa88057e06a81b54e73b949b`) matches `peterparker` NTLM on SPIDERMAN. Same password in use across both domain user accounts.
+2. `frankcastle` NTLM (`64f12cddaa88057e06a81b54e73b949b`) matches `peterparker` NTLM on SPIDERMAN. Same password in use across both ~~domain~~ local user accounts (corrected 28 December 2026: each exists only on its own machine).
 
 **THEPUNISHER Phase 9b verdict.**
 
@@ -4140,7 +4180,8 @@ who takes "ten records" for "ten attempts" is wrong by an order of magnitude.
 
 **Alerting.** No Splunk rule reads connection-state anomalies on internal SMB traffic, so the blocked
 attempt is logged twice over and alerted on neither. `conn_state` appears in the repository only at
-`detections/sigma/v3_ndr.yml:95`, a Sigma rule never converted to a saved search.
+`detections/sigma/v3_ndr.yml:95`, a Sigma rule never converted to a saved search. (Since 28 December 2026 it has a Splunk
+version, [which does not filter on the state](#the-other-rules-over-60-days).)
 
 **Phase 11 verdict.**
 
@@ -4176,13 +4217,13 @@ One internal destination receives 1,698 MB - unambiguous C2 signal in attributio
 
 Rule fires on 25 of 25 buckets for THEPUNISHER. Firing is driven by the persistent Sliver MTLS beacon (60-83 MB/10 min of cumulative C2 traffic), not by the specific file downloads. The 5 MB `secret_data.txt` is below the 10 MB/10 min threshold and is undetectable at the current threshold level. The 10.3 MB `ntoskrnl.exe` from SPIDERMAN does not appear as a standalone bucket - the persistent MTLS connection accumulates bytes across the entire session and Zeek writes the final conn.log entry only at connection teardown.
 
-**Comparison with v3 (CASE-06).** In v3, exfil was 15 MB and 55 MB via HTTP PUT on port 8080 - visible as distinct large flows within a 10-minute window. In v4, Sliver MTLS downloads ride a persistent port 443 connection alongside continuous C2 traffic. The rule fires on both but for different reasons: v3 fires on the transfer; v4 fires on the channel.
+**Comparison with v3 (CASE-06).** In v3, exfil was 15 MB and 55 MB via HTTP PUT on port 8080 - visible as distinct large flows within a 10-minute window. In v4, Sliver MTLS downloads ride a persistent port 443 connection alongside continuous C2 traffic. The rule fires on both but for different reasons: v3 fires on the transfer; v4 fires on the channel. (Corrected 28 December 2026: the two transfers are from the before run of 6 November, on ports 8080 and 8081, and not from v3. The comparison is between the before run and step 7.)
 
 **Phase 12 verdict.**
 
 | Cell | Result | Mark |
 | ---- | ------ | ---- |
-| `#15` Large Outbound Transfer | Fires continuously; 25 of 25 buckets for THEPUNISHER exceed 10 MB threshold; firing driven by persistent Sliver MTLS beacon, not by specific file download; attribution query isolates 192.168.182.133:443 at 1,698 MB total - the C2 IP is the dominant destination by three orders of magnitude; individual file downloads not distinguishable from channel noise in conn.log | M |
+| `#15` Large Outbound Transfer | Fires continuously; 25 of 25 buckets for THEPUNISHER exceed 10 MB threshold; firing driven by persistent Sliver MTLS beacon, not by specific file download; attribution query isolates 192.168.182.133:443 at 1,698 MB total - the C2 IP is the dominant destination by ~~three orders of magnitude~~ a factor of 47 (corrected 28 December 2026); individual file downloads not distinguishable from channel noise in conn.log | M |
 
 ## Wazuh, Suricata, Zeek - step-7 phases (8-12) - measured 4 Dec 2026
 
@@ -4211,7 +4252,7 @@ index=main sourcetype=wazuh earliest=-6h
 | 92052 | Windows command prompt started by an abnormal process | THEPUNISHER | 10 | 9b |
 | 92031 | Discovery activity executed | THEPUNISHER | 20 | 9b |
 
-**Noise excluded from analysis:** `60602` (20,952 app errors THEPUNISHER - Sliver/SharpKatz crash artifacts), `67027` (process created, 9k+ across all hosts, too broad), `60106`/`60137` (logon/logoff).
+**Noise excluded from analysis:** `60602` (20,952 app errors THEPUNISHER - ~~Sliver/SharpKatz crash artifacts~~ most likely [its corrupt resource database](#thepunishers-resource-database-was-corrupt-during-the-whole-project), corrected 28 December 2026), `67027` (process created, 9k+ across all hosts, too broad), `60106`/`60137` (logon/logoff).
 
 **Phase 8 (SPIDERMAN SplunkForwarder escalation + credential dump):**
 
@@ -4237,7 +4278,7 @@ Sliver `download` runs inside the persistent MTLS channel. Files are written to 
 
 **Suricata (all phases 8-12, same run):**
 
-1,195,314 events in 6 h. All `tls` and `flow` event types to 192.168.182.133:443. `alert.signature` column is empty for every row - no signatures fired. Sliver MTLS is fully encrypted on port 443; Suricata records the connection metadata but has no rule that matches the traffic pattern. No `fileinfo` events (unlike v3 HTTP PUT which produced `fileinfo` + `http` event types). Suricata is silent across all five phases.
+1,195,314 events in 6 h. All `tls` and `flow` event types to 192.168.182.133:443. `alert.signature` column is empty for every row - no signatures fired. Sliver MTLS is fully encrypted on port 443; Suricata records the connection metadata but has no rule that matches the traffic pattern. No `fileinfo` events (unlike ~~v3~~ the before run's HTTP PUT which produced `fileinfo` + `http` event types). Suricata is silent across all five phases.
 
 **Zeek NDR (all phases 8-12):**
 
@@ -4258,8 +4299,11 @@ Zeek conn.log and ssl.log capture all MTLS traffic. Rule `#15` fires on volume (
 > [not evidence of an implant](#92213-at-level-15-is-powershell-starting-not-the-implant) until its file names are read, so the escalation chain above rests on
 > the other four rules. And a custom rule for `4698` does exist: `100210` looks for a download cradle, which
 > step 7's task did not have, and it fired on 6 November and [in step 9](#wazuh-in-step-9-two-rules).
+>
+> **A fourth, 28 December 2026.** A built-in rule for `4698` exists as well: `60228`, at level 4, for every one of them. One row
+> does not reach a list of the thirty most frequent, and whether it was written for step 7's task was not looked up.
 
-**Notable asymmetry.** Wazuh catches the SPIDERMAN escalation that Splunk misses entirely (no shipped rule covers `splunkd` spawning `cmd.exe`). Splunk `#9` catches the persistence that Wazuh misses (no built-in Wazuh rule for 4698). Both layers are silent on Phase 12 - the detection gap there is the persistent MTLS channel, not a gap in any single layer.
+**Notable asymmetry.** Wazuh catches the SPIDERMAN escalation that Splunk misses entirely (no shipped rule covers `splunkd` spawning `cmd.exe`). Splunk `#9` catches the persistence that Wazuh misses (~~no built-in Wazuh rule for 4698~~ its built-in rule has level 4, see the note above). Both layers are silent on Phase 12 - the detection gap there is the persistent MTLS channel, not a gap in any single layer.
 
 ## Step 8 benign window with internet - rule #15 measured, 4 Dec 2026
 
@@ -5193,8 +5237,8 @@ against one unchanging signature set, not a set that updated mid-run.
 --os windows --arch amd64 --format exe`, saved as `GlobalProtect_Update.exe`, SHA-256
 `041aa8bb18efc3362bd5d4706947dec332ee26f3bff851373bd0106698c4044d`, 34,759,168 bytes. Served from
 Kali's existing Apache (`chmod 644`, confirmed `curl` 200) and pulled with `Invoke-WebRequest` /
-`Start-Process` as the unprivileged account on each workstation - no elevation attempted, matching
-step 7's privilege-gap measurement intent. Defender did not react to delivery or execution on
+`Start-Process` as the ~~unprivileged~~ everyday account on each workstation - no elevation attempted, matching
+step 7's privilege-gap measurement intent (corrected 28 December 2026: `frankcastle` is a local administrator). Defender did not react to delivery or execution on
 either host.
 
 - SPIDERMAN: session `f8895793`, `MARVEL\pparker`, Medium integrity, no `SeDebugPrivilege`, no
@@ -6047,6 +6091,15 @@ two of the nine have fired on something harmless outside that window. `#10` did 
 the clock error that this lab makes when it goes back to a snapshot, and [stays as it is on
 purpose](#still-owed-to-this-matrix).
 
+> **Read 28 December 2026, from the alert history of 4 to 6 December.** `#10` raised three more alerts outside any
+> attack. Two were `Sysmon64.exe` reading `lsass`, on 4 and 5 December, the same false positive the 26 December
+> exclusion now covers. The third, on 6 December, carried a high count: a software installation on SPIDERMAN
+> (`MsiExec.exe` and a `setup.exe` from a mounted drive) read `lsass` at `0x1fffff`. An installer is a benign reader
+> the ten-path exclusion does not name, so `#10` fires on one, which is a false-positive source to measure on a real
+> estate. The same three days show no stale replay of the
+> [CASE-09](investigations/CASE-09-a-stale-alert-suppressed-a-live-one.md) kind: every scheduled run took its own
+> slot, none a slot from a day before.
+
 | Search | What belongs to this lab | Measure again elsewhere |
 | ------ | ------------------------ | ----------------------- |
 | `#2` C2 Beacon | six OneDrive paths allowed, from two users | every program that calls out from `AppData`, `ProgramData`, `Temp` or `Users\Public`: browser updaters, Teams, installers |
@@ -6080,6 +6133,17 @@ purpose](#still-owed-to-this-matrix).
 
 ## Still owed to this matrix
 
+**The small questions still open on 28 December 2026, in one place.** None of them changes a verdict. The larger things
+are in [the risk register](risk-register.md#left-open-on-28-december).
+
+- What the single `4625` at 01:55 on 10 November was ([bundle 4a](#why-the-cell-is-marked-partial-and-the-prediction-for-the-re-run)).
+- Who asked for the second ticket found on SPIDERMAN on 4 December, `administrator` for `cifs/HYDRA-DC`, issued at
+  03:23:46 ([phase 6](#phase-6---pass-the-ticket-no-coverage-same-as-before---and-a-clean-three-step-trace-behind-the-silence)).
+- Who ran the `reg save` to `C:\Temp\sam.hive` that Defender flagged at 14:49:50 on the same day, and two checks: Defender's
+  quarantine record, and `update3.exe` by hash ([phase 10](#phase-10---scheduled-task-persistence-thepunisher-frankcastle---measured-4-dec-2026)).
+- Whether `#7` returned the `reg save` on SPIDERMAN at 17:23:57 on 4 December ([phase 8](#phase-8---lsass-access-sharpkatz-via-execute-assembly---measured-4-dec-2026)).
+- `useACK` on the forwarders, and a rule that knows which channels each host should send. Both are described below.
+
 **New, from the 22 December measurements - three loose ends, none blocking.** The first is which guest
 makes the five-minute IPv6 check that [set the stalls off](#what-sets-it-off); with the NAT's IPv6 off
 that is a matter of record rather than repair. The second is a gap: **no rule in the estate reads `4616`
@@ -6092,7 +6156,8 @@ enough, since five of the DC's resumes left none in the index. A rule on the tri
 Splunk loses records when the DC resumes from a suspend.
 [The two losses measured](#which-days-this-reaches-and-which-it-does-not) are outside step 7. Indexer
 acknowledgment, `useACK` on the forwarder, is the setting made for records lost in transit; whether it
-is off here was not read, and turning it on changes the estate, so it waits until after step 9.
+is off here was not read, and turning it on changes the estate, so it waits until after step 9. (Step 9 is over. It was not
+tried by 28 December.)
 
 **New, from bundles 4a and 4b - a rule on the NTLM path, in both directions.** Lever 4 prevents RC4
 Kerberos and leaves `4776` as the only trace of the authentication that happens instead; Protected
@@ -6188,7 +6253,8 @@ needed, and it is now a measurement rather than the better of two guesses.
 Why the channel is missing from it is not explained and is left open. The consequence reaches
 past this section: [`config/README.md`](../config/README.md) is where this lab goes to learn
 which channels are forwarded, and it is incomplete in a way that reads as authoritative.
-Correcting it there is owed and is not done here.
+~~Correcting it there is owed and is not done here.~~ Done 28 December 2026: the channels of all three hosts are
+[on the topology page](infrastructure/topology.md#what-each-machine-sends), and that file says what its table is.
 
 **The grouping also turns up a gap this section was not looking for.** Nothing in the 60-day
 window was indexed from this channel on any host before 22 October, and between 22 October and
@@ -6271,7 +6337,8 @@ not run - 5, 6, 7, 8, 9, 10 - and that is owed by the session that measured thos
 [measured on 26 December 2026](#the-before-columns-other-three-layers-phases-5-to-10), except Suricata,
 which cannot be.
 
-**Shipped detection content still without a cell:**
+**Shipped detection content still without a cell,** as of 6 November (since 28 December 2026 every search has
+[an end state](#the-end-state-of-every-search)):
 
 | Layer | Shipped | Cells here |
 | ----- | ------- | ---------- |

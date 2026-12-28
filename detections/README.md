@@ -266,7 +266,7 @@ AppData allowlist - the model is no longer the blocker, the false-positive calib
 with that allowlist.)
 The full write-up is in [v4/README.md](../v4/README.md).
 
-The other eleven detections filter on `source=` rather than `sourcetype=`, which is why they
+The other eleven detections (sixteen since 28 December 2026) filter on `source=` rather than `sourcetype=`, which is why they
 work on this configuration. That was not a deliberate choice at the time; it is the reason
 the pack mostly survives a forwarder setup the add-ons were not expecting.
 
@@ -541,11 +541,12 @@ LSASS at `0x1fffff`). The shipped version alerts once on the same sample.
 
 #### Why the exclusions anchor the full path
 
-The nine excluded readers are listed as full paths, not as `\svchost.exe`. A filename-suffix
+The ~~nine~~ ten excluded readers are listed as full paths, not as `\svchost.exe`. A filename-suffix
 exclusion also suppresses `C:\Temp\svchost.exe`, which is how a masquerading implant would
 hide from the rule that is supposed to catch it. The Sigma rule and the Splunk search both
 matched on suffix until this was checked, and the Sigma list also carried `wininit.exe` and
-`csrss.exe` that the other two did not. All three now use the same nine anchored paths, and
+`csrss.exe` that the other two did not. All three now use the same ~~nine~~ ten anchored paths
+(the tenth, `C:\Windows\Sysmon64.exe`, since 26 December 2026), and
 the Wazuh pattern is tested against both the real paths and a fake `svchost.exe` in a
 user-writable directory, which still alerts.
 

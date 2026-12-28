@@ -197,6 +197,11 @@ survived.
 >
 > So "fired" above describes 6 November and is not a property of the rule. The search matches
 > reliably; delivery does not.
+>
+> **Corrected 28 December 2026: the first of the two defects did not exist.** The rule's key has been `src` since throttling was
+> added on 3 November; `Client_Address` belongs to `#5`. What muted this alert is in
+> [CASE-09](CASE-09-a-stale-alert-suppressed-a-live-one.md#43-the-stale-alert-armed-the-throttle-and-the-live-attack-paid-for-it).
+> That a muted run extends the mute was assumed here and never shown.
 
 **Wazuh `60205` fired at level 10**, twice, in the same minute - *multiple Windows audit failure
 events*, a built-in frequency rule.
@@ -293,6 +298,9 @@ and this cell is one of the two the comparison most depends on.
 | A Zeek rule on `KDC_ERR_C_PRINCIPAL_UNKNOWN` | The only layer that records attempts against non-existent principals has no rule that acts on them - the same gap [CASE-02](CASE-02-kerberos-enumeration.md) is entirely about |
 | ~~`60205`'s false-positive rate over a clean day~~ | ~~The rule currently carrying this phase is priced on fifteen hours; the number needs a fresh idle run, which is an action rather than a query~~ Measured 26 Dec 2026, see 4.5 |
 | Re-word `#5`'s description | It says four countable accounts. Three is the measured figure; the fourth was a neighbouring attack |
+
+> **28 December 2026.** The runs are over and two of these are left. The Zeek rule [is not
+> written](../risk-register.md#left-open-on-28-december), and `#5`'s description still says four. It goes in with the next deployment.
 
 ## 7. What a reader should take from this
 

@@ -133,7 +133,8 @@ re-litigating each alert.
 The headline from the incident report is not a detection gap. Six attacker actions raised correct
 alerts within minutes; none produced a response, because the pack ships alert tracking and no
 notification action - so the estate detected the intrusion in thirty-seven minutes and let it run
-for another six hours. The second finding, as first written, was that the chain alerted at its ends and
+for another six hours. (That is Splunk. Wazuh raised a level 10 alert eight minutes earlier, and nobody read that one
+either.) The second finding, as first written, was that the chain alerted at its ends and
 not its middle: a stolen ticket, a lateral session and an internal data pull fired nothing. A second
 reading of the same logs on 26 December changed that. The lateral session had raised an alert in Wazuh at
 a level nobody reads, the data pull was an implant being delivered and Defender removed it, and of the
@@ -141,14 +142,16 @@ three only the stolen ticket had no alert in any layer. The same reading found a
 [three live C2 sessions of 9 to 14 hours](v4/coverage-matrix.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session) were seen by neither.
 Since 28 December one of those two rules needs only a single connection.
 
-Seven of the twelve fire. The useful number is that **four of those seven are defective in ways a
+~~Seven~~ Eight of the twelve fire. The useful number is that **four of those ~~seven~~ eight are defective in ways a
 tick in the column would have hidden** - one cannot say which account was locked, one fires on
 benign clock skew, one has a gap in its allowlist, one is on an uncalibrated threshold ~~a single
 Windows download clears~~. (28 December: what cleared it was not a download but
 [Defender sending the implant itself to Microsoft](v4/coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).)
-None of the five silent cells is silent because the rule is wrong, which
+~~None of the five silent cells is silent because the rule is wrong, which
 is the opposite of the v3 result: these fail by being imprecise rather than broken, and that is
-harder to see from a verdict alone.
+harder to see from a verdict alone.~~ One of the four silent cells is silent because the rule is wrong: `#13`
+[read the wrong Kerberos message](v4/investigations/CASE-03-rc4-wrong-message-type.md). The rest is imprecise rather than
+broken, and that is harder to see from a verdict alone. (Counts corrected 28 December 2026.)
 
 ~~Three of the four~~ Two of the three false positives share a cause worth naming on its own. Each is
 triggered by a condition the 24-hour benign window did not contain - a Sysmon restart, a fourth

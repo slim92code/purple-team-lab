@@ -154,6 +154,10 @@ Grouping everything that host had ever sent, by source, showed why:
 | `WinEventLog:Microsoft-Windows-PowerShell/Operational` | **00:17:53 - stopped** |
 | `WinEventLog:System` | **00:14:32 - stopped** |
 
+(28 December 2026: this is one host, read while looking for a fault, and not a list of what is collected. The Defender log,
+for one, was arriving by then and is not in it. The channels of all three hosts are
+[on the topology page](../v4/infrastructure/topology.md#what-each-machine-sends).)
+
 **Every Windows event log channel had stopped about 68 minutes earlier while Perfmon kept
 flowing.** The forwarder was alive; only its Windows Event Log inputs had wedged. It had
 nothing to do with the Sysmon change, which came after. `Restart-Service SplunkForwarder`
@@ -174,7 +178,7 @@ domain endpoint. An attack on THEPUNISHER in that window would have left nothing
 The lesson is that liveness has to be measured per channel, not per host, and the detection
 for it is in the Splunk app as `Purple - Telemetry Gap (Windows logs stale, host still
 reporting)`. It is the only rule in this repo that watches the pipeline rather than the
-attacker.
+attacker. (Three do since 2 November 2026.)
 
 **This fixes the sensor, not the EDR.** The events above reached Splunk, which is what the
 Sigma rule and the Splunk search need. They will still not reach Wazuh on SPIDERMAN or

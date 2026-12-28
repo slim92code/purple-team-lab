@@ -186,6 +186,9 @@ the next scheduling cycle. **Two independent methods, no disagreement.** That wa
 > suppression. It is a fourth variety of this case's own theme: after a rule that fires and
 > notifies nobody, and content that exists and is not deployed, a rule whose search matches and
 > whose alert never leaves the scheduler.
+>
+> (Corrected 28 December 2026: the key is not at fault, and never was. A replay of the 6 November alert had already used up the
+> 24 hours, which is [CASE-09](CASE-09-a-stale-alert-suppressed-a-live-one.md).)
 
 ### 4.7 `Purple - Spray Success` fired twice, which settles a hedge in CASE-01
 

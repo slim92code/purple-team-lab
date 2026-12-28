@@ -261,7 +261,8 @@ rather than from one tool's view of it.
 
 - `#14` fires on SPIDERMAN, ~~is right to stay silent on THEPUNISHER,~~ and loses half the evidence
   by staying silent on THEPUNISHER.
-- `#2` fires on SPIDERMAN (on the legacy churn), leaks one false positive through an allowlist gap,
+- `#2` fires on SPIDERMAN (on ~~the legacy churn~~ the implant's failed reconnects, corrected 28 December 2026),
+  leaks one false positive through an allowlist gap,
   and cannot say where the beacon connected; THEPUNISHER's single connect is below its `beacons > 5`
   threshold.
 - ~~Together they cover the estate.~~ Separately, each reads as a single-host incident.

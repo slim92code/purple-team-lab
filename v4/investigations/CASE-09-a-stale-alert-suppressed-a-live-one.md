@@ -214,6 +214,11 @@ So the key remains an owed fix - a global throttle will hide a second attacker w
 suppressed - but the cause of this case is the collision between catch-up execution and
 throttling, and attributing it to the key would have been a tidy wrong answer.
 
+> **Withdrawn 28 December 2026: there was no such defect.** In the file the rule has had `alert.suppress.fields = src` since
+> throttling was added on 3 November. `Client_Address` is the key of `Purple - Password Spray`, the stanza above it. The
+> alerts agree: on 6 November this rule alerted for `.138` at 09:40 and for `.133` at 11:40, which one global entry would not
+> have allowed. What the instance had loaded on 9 November was not read. The cause of this case does not change.
+
 ### 4.5 How widespread this is
 
 Three rules delivered alerts at 14:50-14:51. Two of them are stale replays of the 6 November
@@ -253,7 +258,7 @@ expect monitoring to be degraded.**
 | **Find the cause** | `realtime_schedule = 1` should have prevented this, and two reproduction attempts failed - a restart and a fifteen-minute stop both skipped the missed slot correctly. Until it is explained, no configuration change can be claimed as the fix |
 | **Check for it before each measurement** | The mitigation that does not require understanding the cause: run the `lag_min` query above before trusting any bundle's column. One query, and it catches a stale replay whatever produces it |
 | Mark or suppress historical results | Whatever the cause, a scheduled alert needs something that distinguishes "matched now" from "matched in a replayed window". The event timestamps are in the results; nothing reads them |
-| `#6`'s throttle key | `Client_Address` is renamed to `src` before the `table`. Not the cause here, still wrong |
+| ~~`#6`'s throttle key~~ | ~~`Client_Address` is renamed to `src` before the `table`. Not the cause here, still wrong~~ It was right, see 4.4 (28 December 2026) |
 | Re-read `#6`'s before-run verdict | It is recorded as firing, and the search does fire. The alert path is not reproducible |
 
 Held with everything else until after the hardening run, with one exception worth raising now:
@@ -261,6 +266,10 @@ Held with everything else until after the hardening run, with one exception wort
 bundle, and each restart produces another round of catch-up executions against windows that
 contain the before-run. Every hardening column is at risk of both a stale alert burst and a
 throttled real detection.
+
+> **28 December 2026.** The cause was not found. The check was run once more [on 25 December](../README.md#build-sequence), after the
+> lab had been off for two days, which is the condition this case suspects. Two rules had fired, both on their own slot. The
+> check lists only runs that fired, so a stale run without a result would not show. Nothing marks a replayed result yet.
 
 ## 7. What a reader should take from this
 

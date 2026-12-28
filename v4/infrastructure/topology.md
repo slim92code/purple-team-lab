@@ -27,7 +27,7 @@ than v2: the network sensor and the Wazuh manager arrived in v3.
 The Windows builds were last read on 23 December. The Splunk and Wazuh versions are the ones recorded
 for v3 and were not read again in v4.
 
-HYDRA-DC is set to UTC+2, and the workstations and the sensor to UTC+1. On 15 December the three Windows
+HYDRA-DC is set to UTC+2, the workstations to UTC+1 and security-vm to UTC. On 15 December the three Windows
 clocks agreed in UTC, so a local time taken from the DC reads
 [an hour ahead](../coverage-matrix.md#the-instrument-that-works-is-on-the-sensor-not-the-host).
 
@@ -43,10 +43,14 @@ clocks agreed in UTC, so a local time taken from the DC reads
 Zeek captures on a second interface, `ens37`, which has no address of its own
 ([details](logging-config.md)).
 
-**This is not a complete list of channels, and the repository has none.** It names the ones the
-detections read. Others arrive as well: performance counters, and the AppLocker channel from
-THEPUNISHER. A full list has to be read from Splunk, and
-[the matrix](../coverage-matrix.md#still-owed-to-this-matrix) records it as owed.
+**The channels, as they arrived in Splunk on 28 December 2026,** read twice, a quarter of an hour each time. The three
+Windows hosts send the same eight event logs: `Security`, `System`, `Application`, and the `Operational` logs of Sysmon,
+PowerShell, Windows Defender, Task Scheduler and WMI-Activity. All three send the text files in `C:\Windows\Temp` as well.
+The firewall log came from both workstations, and the DC's [was quiet](../coverage-matrix.md#what-this-day-does-not-show). THEPUNISHER alone
+sends performance counters. It has an AppLocker log too, which was quiet.
+
+This is what arrives. A list of what should arrive, one that could notice a channel that never started,
+[is still owed](../coverage-matrix.md#still-owed-to-this-matrix).
 
 Three rules watch the flows themselves: `Purple - Telemetry Gap` for the Windows hosts,
 `Purple - Sensor Feed Stale` for security-vm, and `Purple - Wazuh Sensor Health` for the manager.
@@ -59,7 +63,7 @@ Three rules watch the flows themselves: `Purple - Telemetry Gap` for the Windows
 | SPIDERMAN to THEPUNISHER, SMB 445 | closed by the mirrored rule and the same default, not measured | the same pair, on THEPUNISHER |
 | between the workstations, WinRM 5985 | open both ways, on purpose | left as the monitored lane; ~~its rule exists only as Sigma and [is not deployed](../coverage-matrix.md#phase-7---winrm-lateral-movement-logic-matches-still-not-deployed---parity), so nothing in Splunk alerts on it.~~ a Splunk rule [watches it](../coverage-matrix.md#the-other-rules-over-60-days) since 28 December. Wazuh's own `92110` does too, [at level 4](../coverage-matrix.md#winrm-was-alerted-on-in-both-runs-at-level-4) |
 | to HYDRA-DC, SMB, LDAP and Kerberos | open, measured 10 November after the default Block | ordinary domain traffic |
-| Kali to the Windows hosts, SMB and WMI | closed at v3, not tested again in v4 | per-host rules from v3, and since 10 November the default inbound Block |
+| Kali to the Windows hosts, SMB and WMI | closed at v3. In v4 only SMB to HYDRA-DC was tried again, and it was closed [on 4 December](../coverage-matrix.md#phase-4a---kerberoast-3--silent-by-design--4--fires--13--silent---parity-on-detection-delta-on-execution) | per-host rules from v3, and since 10 November the default inbound Block |
 | the Windows hosts outbound | open | no outbound rule was enabled on any of them on 6 November; the C2 traffic leaves this way |
 
 The SMB block is the path whose mechanism was corrected most often. No domain policy is involved, and

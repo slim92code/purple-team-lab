@@ -27,8 +27,9 @@
 
 With a gap in the middle of a timeline.
 
-Five steps of this chain are measured. Three produced alerts and two did not, and the two that
-did not are adjacent, consecutive, and sit between the three that did:
+Five steps of this chain are measured. ~~Three produced alerts and two did not, and the two that
+did not are adjacent, consecutive, and sit between the three that did:~~ Two produced alerts and three did not, and
+those three sit between the two (count corrected 28 December 2026; the note above says what became of them):
 
 | Time | Step | Alert |
 | ---- | ---- | ----- |
@@ -257,6 +258,8 @@ catches the attempt, and whether the attempt still works.
 > (Corrected 28 December 2026: the first of the three [was not
 > tested](../coverage-matrix.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour), because its
 > value was written where the KDC does not look for it. The rest stands.)
+> (Measured since, on 4 December: the RC4 request [was refused](../coverage-matrix.md#phase-6---pass-the-ticket-no-coverage-same-as-before---and-a-clean-three-step-trace-behind-the-silence),
+> as predicted, and the same step then succeeded with AES through a second tool.)
 
 
 ## 7. What a reader should take from this

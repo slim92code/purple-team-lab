@@ -25,6 +25,9 @@ This report answers **how far it went**. Whether each individual alert was real 
 > [sent it to Microsoft for analysis](coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft), 49 seconds after it was written, and logged that as event
 > `2050`. Wazuh had seen the file arrive too, at the level 6 of point 3. No rule read `2050` then.
 >
+> And a sixth: "thirty-seven minutes" is Splunk. Wazuh's `60205`, at level 10, came in the minute of the spray, 11:32, which
+> is 29 minutes after the first action. It is in the timeline below and was left out of the summary. Nobody read that one either.
+>
 > The "6 of 9" in the table below counts the first reading and was not recounted.
 
 ---
