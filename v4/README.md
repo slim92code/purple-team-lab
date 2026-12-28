@@ -1,6 +1,6 @@
 # Lab v4 - Hardened Baseline and Alert Triage Case Files
 
-> ## Status: predictions written 24 Oct 2026; five hardening bundles applied; the before run, the after run (step 7) and step 9 (the hardened re-run with steady internet) all measured
+> ## Status: closed 28 Dec 2026. Predictions written 24 Oct; five hardening bundles applied; the before run, the after run (step 7) and step 9 (the hardened re-run with steady internet) all measured
 >
 > The plan below was written before the work started and its predictions are left unchanged, so
 > they stay auditable. **Nothing in the plan is a result.** What has been measured since is in
@@ -11,8 +11,8 @@
 > | --- | --- |
 > | Written 24 Oct | scope, hardening baseline, firewall GPO design, logging change, residual-gap risk register |
 > | Measured since | sensor persistence (30 Oct), CIM sourcetype fix rolled out and verified (31 Oct), pre-hardening baseline verified across all five feeds and snapshotted on all seven VMs, both logging gaps closed and verified - `wazuh-vm` heartbeat with an 18th search, and the Zeek bookkeeping-file ingest (2 Nov), the benign baseline over a full 24h window (3 Nov), the guests' internet fault described (6 Nov, its cause found and repaired on 22 Dec), the before-run chain executed and measured into [`coverage-matrix.md`](coverage-matrix.md) - twelve Splunk cells, three N/E, two phases that have no Splunk rule, the Wazuh/Suricata/Zeek layers for five phases, and the week's alert history (6 Nov) - and step 5 complete: nine [case files](investigations/) (CASE-09 added 9 Nov), two [hunts](hunts/) and the [incident report](incident-report.md) (7 Nov) - then all five hardening bundles applied and measured per-bundle (9-10 Nov) and three new detection rules written (10 Nov), then the after-run chain executed and measured into [the matrix](coverage-matrix.md#after-run-step-7-measured-4-dec-2026---the-fresh-full-re-run) (step 7, 4 Dec), then the step 8 benign window with internet and the `#15` threshold measured (4 Dec), then what could have distorted those numbers: the firewall log's lag, lost records, and Defender's definitions (15 to 23 Dec), then step 9, the hardened re-run with steady internet - phases 8 to 12 - measured into [the matrix](coverage-matrix.md#step-9---hardened-kill-chain-re-run-with-steady-internet-phases-8-12---measured-25-26-dec-2026) at parity with step 7 (25-26 Dec), then the held rules deployed and [a read-only pass over the index and the hosts](coverage-matrix.md#read-only-pass-over-the-index-and-the-hosts-26-december-2026) that filled the missing layer cells and corrected several verdicts (26 Dec), then [one change window](coverage-matrix.md#change-window-28-december-2026): the held rules and three new ones deployed, the honeypot, Suricata's signatures, the three settings that had not held, and the cleanup of the estate (28 Dec) |
-> | Next | nothing that the [closing definition](#current-structure---changes-to-the-24-october-tree) asks for; every item of it is met as of 28 Dec. What the measurements suggest for later is under *Not yet done* |
-> | Not yet done | a rule for Pass-the-Ticket and one for the enumeration only Zeek sees; a notification action, without which every alert stays inside Splunk; PowerShell transcription; what [the risk register leaves open](risk-register.md#left-open-on-28-december), such as updates on the DC; and the rest of what is [still owed to the matrix](coverage-matrix.md#still-owed-to-this-matrix) |
+> | Closed | 28 Dec 2026. Every item of the [closing definition](#current-structure---changes-to-the-24-october-tree) is met. What the measurements suggest for later is under *Not done* |
+> | Not done | a rule for Pass-the-Ticket and one for the enumeration only Zeek sees; a notification action, without which every alert stays inside Splunk; PowerShell transcription; what [the risk register leaves open](risk-register.md#left-open-on-28-december), such as updates on the DC; and the rest of what is [still owed to the matrix](coverage-matrix.md#still-owed-to-this-matrix) |
 > | Completed labs | [v2](../v2/) and [v3](../v3/) |
 >
 > It is published first on purpose. v4's deliverable is a before/after detection-coverage
@@ -1644,6 +1644,6 @@ three end states above, and the matrix is filled through the hardening run, v4 i
 > | every search in one of three end states | [24 of 24](coverage-matrix.md#the-end-state-of-every-search): nine measured, fourteen with values that belong to this lab and a note on what to measure again, the honeypot as the exception named above, and none deleted |
 > | the matrix filled through the hardening run | [three runs, side by side](coverage-matrix.md#consolidated-verdicts---before-step-7-step-9-side-by-side). Phases that were not run read `N/E`, and the reasons are written beside the table |
 >
-> Met, then, on every line. What it does not promise is that nothing is left to do: phase 3 never ran in v4, the
+> Met, then, on every line, and **v4 is closed**. What that does not promise is that nothing is left to do: phase 3 never ran in v4, the
 > firewall policy was never built as one policy, and [the matrix](coverage-matrix.md#what-this-day-does-not-show) lists what the last
 > day did not show. Those are recorded as gaps and not counted as done.

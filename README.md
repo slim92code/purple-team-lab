@@ -9,9 +9,9 @@ than quietly fixed.
 
 Detection-as-code lives at the repo root. Each lab iteration has its own folder.
 
-Status: [v2](v2/) complete, [v3](v3/) complete, [v4](v4/) in progress - its
+Status: [v2](v2/), [v3](v3/) and [v4](v4/) complete. v4 was closed on 28 December 2026: its
 [predictions are on record](v4/README.md), all five hardening bundles are applied and measured
-per-bundle, and the kill chain has been run and measured three times: before hardening (6 November),
+per-bundle, and the kill chain was run and measured three times: before hardening (6 November),
 after it (4 December), and, for phases 8 to 12, again with steady internet (25 and 26 December). The rule
 changes held back for that comparison are deployed.
 
@@ -38,7 +38,7 @@ measured.
 | ------- | --------------- | ------ |
 | [v2](v2/) | Sysmon + Splunk SIEM | Complete. [Playbooks and screenshots](v2/README.md) |
 | [v3](v3/) | + Zeek/Suricata NDR, Wazuh EDR | Complete. [Summary](v3/README.md), [technical report, 32 pp. (EN)](v3/Purple_Team_Report_v3_EN.pdf) |
-| [v4](v4/) | v3 stack on a hardened, CIS-aligned baseline | In progress. [Plan and measurements](v4/README.md) - baseline and before-run measured, all five hardening bundles applied and measured, all three runs measured, every held rule deployed (28 Dec 2026) |
+| [v4](v4/) | v3 stack on a hardened, CIS-aligned baseline | Complete. [Plan and measurements](v4/README.md), [before/after matrix](v4/coverage-matrix.md), [case files](v4/investigations/), [incident report](v4/incident-report.md) |
 
 ### v2 - baseline
 
@@ -91,18 +91,18 @@ Seven [alert-triage case files](v3/investigations/) cover the chain phase by pha
 alert, the questions asked, the queries run, the verdict, and the tuning that follows. Three
 of them are about detections that did not work.
 
-### v4 - in progress
+### v4 - the same chain on a hardened baseline
 
 [`v4/README.md`](v4/README.md) scopes a rebuild of the v3 stack on a
 hardened baseline (advanced audit policy, credential protection, network-protocol hardening,
-account and Kerberos policy, execution controls), after which the same kill chain is re-run
+account and Kerberos policy, execution controls), after which the same kill chain was re-run
 to produce a before/after detection-coverage matrix. The deliverable is a set of alert-triage
 case files rather than an attack narrative.
 
-The plan is committed before the work. The deliverable is a before/after comparison, so the
-predictions and the residual-gap list have to be on record first.
+The plan was committed before the work. The deliverable is a before/after comparison, so the
+predictions and the residual-gap list had to be on record first.
 
-What is done so far is both halves of the comparison. Before hardening: the NDR sensor made
+What was done is both halves of the comparison. Before hardening: the NDR sensor made
 reboot-durable, a CIM sourcetype defect found and fixed on the ingest path, the pre-hardening
 baseline verified across all five sources and snapshotted, a 24-hour benign window measured per
 rule, and the kill chain run against the un-hardened estate with each detection cell measured.
