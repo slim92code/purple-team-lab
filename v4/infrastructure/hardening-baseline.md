@@ -25,7 +25,7 @@ auditing was one subcategory.
 
 | Control | Before | Set to | Shown to work | Last read |
 | ------- | ------ | ------ | ------------- | --------- |
-| `Directory Service Access` | off on all three hosts | applied, and the matrix has no reading after it | **off again on 25 Dec** (see below) | 9 Nov and 25 Dec |
+| `Directory Service Access` | off on all three hosts | applied, and the matrix has no reading after it; by group policy on the DC [since 28 Dec](#change-window-28-december-2026) | ~~**off again on 25 Dec** (see below)~~ **yes**, on the DC: it writes the `4662` that `#8` reads, and it held through a restart | 9 Nov, 25 Dec and 28 Dec |
 | the other planned subcategories, and the command line in process events | on | unchanged | **yes**: the detections read these events in both runs | 4 Dec, by the events |
 | auditing entries on AdminSDHolder, group policies and OUs | not recorded | not recorded | not measured | never |
 | `Filtering Platform Connection`, `Filtering Platform Packet Drop`, `Handle Manipulation` | off | [left off on purpose](../README.md#build-sequence): no rule reads them, and a domain controller writes tens of thousands an hour | not applicable | 9 Nov |
@@ -53,9 +53,9 @@ Four settings are said to stop RC4, and
 | Control | Before | Set to | Shown to work | Last read |
 | ------- | ------ | ------ | ------------- | --------- |
 | `SupportedEncryptionTypes` in the DC's own Kerberos policy | not recorded | `0x18`, AES only | **yes**: a logon that had been given RC4 tickets was given none, and went through over NTLM instead | 4 Dec |
-| `DefaultDomainSupportedEncTypes` on the DC | absent, and the built-in default allows RC4 | `0x18` | **no**: RC4 tickets were still issued | 10 Nov |
-| `msDS-SupportedEncryptionTypes` of `Administrator` and the three computers | `28`, RC4 allowed | `24`, AES only | **no**: on a test account the same attribute decided nothing | 10 Nov |
-| the same attribute of `krbtgt` | unset | tried at `24`; whether it was kept is not recorded | **no**: RC4 tickets were still issued | 10 Nov |
+| `DefaultDomainSupportedEncTypes` on the DC | absent, and the built-in default allows RC4 | `0x18` | ~~**no**: RC4 tickets were still issued~~ not measured: it is [where the KDC does not look](#why-the-three-did-not-hold-read-26-december-2026) (corrected 28 Dec) | 10 Nov and 25 Dec |
+| `msDS-SupportedEncryptionTypes` of `Administrator` and the three computers | `28`, RC4 allowed | `24`, AES only; back at `28` on both workstations by 25 Dec (see below) | **no**: on a test account the same attribute decided nothing | 10 Nov and 25 Dec |
+| the same attribute of `krbtgt` | unset | tried at `24`, ~~whether it was kept is not recorded~~ and still there on 25 Dec | **no**: RC4 tickets were still issued | 10 Nov and 25 Dec |
 | `ms-DS-MachineAccountQuota` | `10` | `0` | not measured | 10 Nov |
 | password and lockout policy `Strong-Users` | in force since 4 June: 14 characters, lockout after 5 failures in 30 minutes | unchanged | **yes**: the lockout was logged in both runs | 4 Dec, by the event |
 
@@ -84,13 +84,13 @@ and
 
 | Control | Before | Set to | Shown to work | Last read |
 | ------- | ------ | ------ | ------------- | --------- |
-| LLMNR | on: by default on the DC, by policy on the workstations | off | **yes** on 10 Nov; **on again on the workstations by 25 Dec** (see below) | 10 Nov and 25 Dec |
+| LLMNR | on: by default on the DC, by policy on the workstations | off | **yes** on 10 Nov; ~~**on again on the workstations by 25 Dec** (see below)~~ back off by group policy and through a restart, by its setting | 10 Nov, 25 Dec and 28 Dec |
 | NetBIOS name service | taken from DHCP | off | **yes**, in the same way | 10 Nov |
 | mDNS | on | off | **yes**, but for one event that could not be attributed | 10 Nov |
 | WPAD | its service cannot be disabled, even by an administrator | `wpad` pointed at a dead address in `hosts` | **yes**: the name resolves to that address on all three | 10 Nov |
 | SMBv1 | removed on all three | unchanged | not measured | 10 Nov |
-| SMB signing required | on the DC; missing on the workstations | not recorded for the workstations | not measured | 10 Nov, before the change |
-| LDAP signing on the DC | `1`, not required | `2`, required | **back to `1` by 25 Dec** (see below), set by Default Domain Controllers Policy | 10 Nov and 25 Dec |
+| SMB signing required | on the DC; missing on the workstations | ~~not recorded for the workstations~~ required there too, by the reading of 25 Dec | not measured | 10 Nov, before the change, and 25 Dec |
+| LDAP signing on the DC | `1`, not required | `2`, required | ~~**back to `1` by 25 Dec** (see below), set by Default Domain Controllers Policy~~ `2` again, from that same policy, and through a restart. A refused unsigned logon was not tested | 10 Nov, 25 Dec and 28 Dec |
 | LDAP channel binding on the DC | absent | `2` | not measured, as above | 10 Nov |
 | default action for inbound traffic | `Allow` on the DC, not set on the workstations | Block on every profile of all three | **yes**, where no rule allows the traffic: SMB over IPv6 to SPIDERMAN is refused | 15 Dec, on two of the three |
 | `File and Printer Sharing` inbound rules on the workstations | 17 on each, enabled | disabled | **yes**: with them off, SMB to SPIDERMAN is closed in IPv4 and IPv6, and WinRM stays open | 15 Dec, on SPIDERMAN |
@@ -103,7 +103,7 @@ and
   each host instead.
 - **IPsec domain isolation, LAPS and gMSA.** Dropped from the plan, because no detection would show the
   difference ([the reasoning](../README.md#which-hardening-controls-stay-and-the-rule-that-decides-it)).
-- **The honeypot account** and the rule that watches it.
+- ~~**The honeypot account** and the rule that watches it.~~ [Built 28 December](../coverage-matrix.md#the-honeypot-exists-and-so-does-its-rule).
 - **PowerShell transcription.**
 
 The README calls the bundles group policies. On 15 December the domain had five group policies, and none
@@ -113,7 +113,8 @@ are linked was read on 25 December, and the audit part of them [on 26 December](
 ## Changed since, and not hardening
 
 - [Windows Update has been frozen](../coverage-matrix.md#windows-update-frozen-11-nov-2026---declared-with-its-cost)
-  since 11 November. The policy was off from 4 to 23 December, and no cumulative update was installed.
+  since 11 November. The policy was off from 4 to 23 December, and no cumulative update was installed. The DC
+  [was years behind before that](../risk-register.md#left-open-on-28-december).
 - [IPv6 has been off](topology.md#which-paths-are-open) on the three hosts since 4 December.
 
 ## Step 9 pre-flight reading, 25 December 2026
@@ -137,6 +138,10 @@ three are the same shape as the rest of this page: set once, not held. (Correcte
 `Purple - DCSync from non-DC`, reads the first one. It is scheduled, and it has no input while that
 subcategory is off.)
 
+> **Added 28 December 2026: a fourth had gone back too.** The script printed it as a note and not as a `CHECK`, so it was
+> not counted: `msDS-SupportedEncryptionTypes` reads `28` on both workstations, which allows RC4, and `24` on the
+> DC. What put it back was not looked at. It decides nothing here, because the DC's own policy is what refuses RC4.
+
 ## Why the three did not hold, read 26 December 2026
 
 Each was set directly on the host in November, and in each case a policy set it back.
@@ -157,6 +162,8 @@ Domain Controllers Policy`, `LDAPServerIntegrity` in the same policy, and LLMNR 
 workstations, where it outranks the local one. After that the DCSync rule still needs its input shown to
 arrive before it is believed.
 
+> **Done 28 December 2026**, all three in domain policies. See [the last section](#change-window-28-december-2026).
+
 **The six questions this section used to ask, answered:**
 
 1. SMB signing is required on both workstations (`True`).
@@ -174,6 +181,14 @@ the script confirms which path, and which exact value name, the KDC actually rea
 lever did not stop RC4" is not re-judged here. RC4 is refused today by the DC's own machine Kerberos policy
 (`SupportedEncryptionTypes = 24`, measured). The phase 6 Pass-the-Ticket attempt settles whether RC4 is
 still issued, and the script's path is corrected then.
+
+> **Settled 28 December 2026, from the documentation and not from the lab.** The script looked in the right place, and
+> the value is in the wrong one. [Microsoft documents it](https://support.microsoft.com/en-us/help/5021131) under
+> `Services\KDC`, for domain controllers with the updates of 8 November 2022 or later, and [this one is
+> older](../coverage-matrix.md#the-lever-that-works-is-the-policy-not-the-service). So November's test [said
+> nothing about this setting](../coverage-matrix.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour).
+> Phase 6 was not run again, because step 9 covered phases 8 to 12. That RC4 is refused had already been measured in step 7,
+> where a ticket asked for with RC4 was answered with `0xE`.
 
 ## Step 9 run, 25-26 December 2026 - the controls held
 
@@ -204,4 +219,38 @@ touched none of the five phases, exactly as predicted before the run started.
 it removed `\WindowsDefenderScan` and `OneDriveUpdater.exe` a few hours after the 4 December run (above).
 Signature definitions did not move during the run (see the pre-flight paragraph above), and Defender did
 not block any step live, but a delayed removal - which is what actually happened last time - was not
-looked for after the fact here.
+looked for after the fact here. (28 December 2026: it had not happened this time. Two days later the cleanup found
+`\Updater` still registered on THEPUNISHER, and removed it.)
+
+## Change window, 28 December 2026
+
+What was set, after a backup of all five policies, and what a restart of all three hosts left of it:
+
+| Setting | Set in | Read after the restart |
+| ------- | ------ | ---------------------- |
+| `Directory Service Access`, success and failure | `Default Domain Controllers Policy` | `Success and Failure` on the DC |
+| `LDAPServerIntegrity = 2`, signing required | `Default Domain Controllers Policy` | `2` on the DC |
+| LLMNR off, `EnableMulticast = 0` | a new policy, `MARVEL-LLMNR-Off`, at the domain root | `0` on both workstations |
+
+The restarts were at 15:52 for the DC and at 15:57 and 15:58 for the workstations. In November the same three
+did not last, because they had been set on the hosts and [a policy set each of them
+back](#why-the-three-did-not-hold-read-26-december-2026). So the lesson of this page has its other half now:
+**a setting holds when it is put where the last word is, and a restart is the cheapest way to find out where
+that is.**
+
+- **`Directory Service Access` is on for the DC only.** The workstations hold no directory, and `#8` needs
+  nothing from them.
+- **Whether something in the domain still signs in to LDAP without signing is not settled.** Before the change
+  the DC's log had event `2886`, which says that signing is not required, and no `2887`, which counts the
+  clients that did not sign. Only the six latest events of that kind were read, back to 6 December, and in a lab
+  that is off most of the time that is weak evidence. Nothing broke after the change.
+
+Not in the plan, and hardening all the same: the everyday user of each workstation had full control of
+`C:\Program Files\SplunkUniversalForwarder`, `peterparker` on SPIDERMAN and `frankcastle` on THEPUNISHER. On
+SPIDERMAN that was [the way to SYSTEM in step
+7](../coverage-matrix.md#after-run-step-7-measured-4-dec-2026---the-fresh-full-re-run). Both permissions were
+removed. The attack was not repeated against the new state.
+
+One thing learned on the way: `Restart-Service Sysmon64` is refused on the DC even to an administrator. For an
+attacker that is one more obstacle, and for this lab it means that a test which needs Sysmon to start again
+needs a restart of the host.

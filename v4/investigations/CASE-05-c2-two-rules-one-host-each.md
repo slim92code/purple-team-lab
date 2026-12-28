@@ -286,6 +286,13 @@ this case first gave: neither rule sees a session that holds, on either host.
 Nothing here is urgent and all of it is cheap, which is exactly why it is being held: the
 before/after comparison is worth more than four small improvements applied at the wrong moment.
 
+> **Closed 28 December 2026, but for one row.** `#2` runs without `beacons > 5` and with the OneDrive entries. Over 60 days it returns
+> [the implants on both hosts and `nettest.exe`](../coverage-matrix.md#the-other-rules-over-60-days), THEPUNISHER's single connect among them. The missing `dest` is
+> still missing.
+>
+> And the implant behind the 9.2 hour session had left one more trace. Defender [uploaded it to Microsoft](../coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft)
+> 49 seconds after it was written, and logged it as event `2050`. That event is a rule now.
+
 ## 7. What a reader should take from this
 
 **Two correct rules can produce an incorrect coverage picture.** Neither `#14` nor `#2` is wrong.

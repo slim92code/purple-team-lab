@@ -247,6 +247,10 @@ sixteenth is the one that fires most.**
 As with every other owed item in this column, the rule changes wait for step 8 - but **the
 scope correction and the inventory query do not**, because neither alters what any detection does.
 
+> **Decided 28 December 2026: disabled.** The rule read `disabled=1` at 15:47:58. What is left outside the app is
+> unscheduled or disabled, so every detection that runs is in this repository, [24 of 24](../coverage-matrix.md#change-window-28-december-2026). Its better idea, a list of which account belongs on which host, was not
+> adopted, and it is the starting point for a Pass-the-Ticket rule. Nothing sends a notification yet, so that row stays open.
+
 ## 7. What a reader should take from this
 
 **Three different ways of counting coverage all gave the wrong answer here**, and each failed

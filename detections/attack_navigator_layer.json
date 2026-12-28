@@ -245,7 +245,7 @@
       "tactic": "credential-access",
       "score": 50,
       "color": "",
-      "comment": "GAP - DCSync attempt via SharpKatz FAILED. AMSI blocked Mimikatz; SharpKatz hit RPC error 1825 (Kerberos auth failure at DRS bind transport layer). Attempt telemetry captured by Sysmon EC1 but no successful replication. Blue-team win. See lab_issues.md.",
+      "comment": "GAP - DCSync attempt via SharpKatz FAILED. AMSI blocked Mimikatz; SharpKatz hit RPC error 1825 (Kerberos auth failure at DRS bind transport layer). Attempt telemetry captured by Sysmon EC1 but no successful replication. Blue-team win. See lab_issues.md. [v4: the shipped DCSync rule could not match until 28 Dec 2026. Repaired and tested with a harmless query that day; the technique itself was not run in v4.]",
       "enabled": true,
       "metadata": [
         {
@@ -285,7 +285,7 @@
       "tactic": "lateral-movement",
       "score": 100,
       "color": "",
-      "comment": "Detected (v3) - WinRM pivot, SPIDERMAN to THEPUNISHER on TCP 5985 with the stolen ticket. Caught on the network layer: Zeek conn.log shows a workstation-to-workstation 5985 pair, which has no legitimate reason in an estate with no jump host. The Suricata REQUEST_AUTH_UNRECOGNIZED anomaly corroborates the timing but is not a WinRM signature and also fires on legitimate WinRM.",
+      "comment": "Detected (v3) - WinRM pivot, SPIDERMAN to THEPUNISHER on TCP 5985 with the stolen ticket. Caught on the network layer: Zeek conn.log shows a workstation-to-workstation 5985 pair, which has no legitimate reason in an estate with no jump host. The Suricata REQUEST_AUTH_UNRECOGNIZED anomaly corroborates the timing but is not a WinRM signature and also fires on legitimate WinRM. [v4: deployed as a Splunk search on 28 Dec 2026. In the runs only Wazuh 92110 alerted on it, at level 4.]",
       "enabled": true,
       "metadata": [
         {
@@ -403,7 +403,7 @@
       "tactic": "exfiltration",
       "score": 100,
       "color": "",
-      "comment": "Detected - exfiltration over the established Sliver C2 channel. Detection Card #8. [Shipped as Purple - Large Outbound Transfer, but UNSCHEDULED with an uncalibrated 10 MB/10 min placeholder threshold - not an enabled detection until a baseline is measured; see v4.]",
+      "comment": "Detected - exfiltration over the established Sliver C2 channel. Detection Card #8. [Shipped as Purple - Large Outbound Transfer, 10 MB per 10 minutes. Threshold measured 4 Dec 2026 and scheduled 28 Dec 2026; see v4.]",
       "enabled": true,
       "metadata": [
         {
@@ -453,7 +453,7 @@
     },
     {
       "name": "Detections",
-      "value": "13 Sigma rules (10 host, 3 Zeek), 21 Splunk saved searches (17 scheduled, in the repo and on the running instance, see detections/README.md), 7 Wazuh rules"
+      "value": "13 Sigma rules (10 host, 3 Zeek), 24 Splunk saved searches (all scheduled, in the repo and on the running instance, see detections/README.md), 7 Wazuh rules"
     },
     {
       "name": "Blue-team wins",

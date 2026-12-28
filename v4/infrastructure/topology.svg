@@ -11,7 +11,7 @@
 
   <rect width="1000" height="644" fill="#0d0f14"/>
   <text x="28" y="40" fill="#e8ecf4" font-size="20" font-weight="700">MARVEL.LOCAL - Lab v4 topology</text>
-  <text x="28" y="63" fill="#8b95ad" font-size="12.5">VMware NAT, 192.168.182.0/24. Seven machines. Drawn on 24 December 2026 from the last readings.</text>
+  <text x="28" y="63" fill="#8b95ad" font-size="12.5">VMware NAT, 192.168.182.0/24. Seven machines. Drawn on 24 December 2026, the WinRM line updated on 28 December.</text>
 
   <!-- the Windows domain -->
   <rect x="250" y="88" width="300" height="378" rx="10" fill="#10131b" stroke="#3d4460" stroke-width="1.2"/>
@@ -92,7 +92,7 @@
     <text x="46" y="538" fill="#f87171" font-weight="700">CLOSED</text>
     <text x="118" y="538">Kali to the Windows hosts, SMB and WMI. Closed at v3, not tested again in v4</text>
     <text x="46" y="561" fill="#fbbf24" font-weight="700">OPEN</text>
-    <text x="118" y="561">workstation to workstation, WinRM 5985. On purpose, and no deployed rule alerts on it</text>
+    <text x="118" y="561">workstation to workstation, WinRM 5985. On purpose, and watched by a Splunk rule since 28 December</text>
     <text x="46" y="584" fill="#fbbf24" font-weight="700">OPEN</text>
     <text x="118" y="584">the Windows hosts outbound. C2 leaves this way</text>
     <text x="46" y="607" fill="#8b95ad" font-weight="700">NOTE</text>

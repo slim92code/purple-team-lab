@@ -5,14 +5,14 @@
 > The plan below was written before the work started and its predictions are left unchanged, so
 > they stay auditable. **Nothing in the plan is a result.** What has been measured since is in
 > dated sections, each carrying the date it was measured - those are results. The distinction
-> between the two is the point of this page. Last updated 26 Dec 2026.
+> between the two is the point of this page. Last updated 28 Dec 2026.
 >
 > | | |
 > | --- | --- |
 > | Written 24 Oct | scope, hardening baseline, firewall GPO design, logging change, residual-gap risk register |
-> | Measured since | sensor persistence (30 Oct), CIM sourcetype fix rolled out and verified (31 Oct), pre-hardening baseline verified across all five feeds and snapshotted on all seven VMs, both logging gaps closed and verified - `wazuh-vm` heartbeat with an 18th search, and the Zeek bookkeeping-file ingest (2 Nov), the benign baseline over a full 24h window (3 Nov), the guests' internet fault described (6 Nov, its cause found and repaired on 22 Dec), the before-run chain executed and measured into [`coverage-matrix.md`](coverage-matrix.md) - twelve Splunk cells, three N/E, two phases that have no Splunk rule, the Wazuh/Suricata/Zeek layers for five phases, and the week's alert history (6 Nov) - and step 5 complete: nine [case files](investigations/) (CASE-09 added 9 Nov), two [hunts](hunts/) and the [incident report](incident-report.md) (7 Nov) - then all five hardening bundles applied and measured per-bundle (9-10 Nov) and three new detection rules written (10 Nov), then the after-run chain executed and measured into [the matrix](coverage-matrix.md#after-run-step-7-measured-4-dec-2026---the-fresh-full-re-run) (step 7, 4 Dec), then the step 8 benign window with internet and the `#15` threshold measured (4 Dec), then what could have distorted those numbers: the firewall log's lag, lost records, and Defender's definitions (15 to 23 Dec), then step 9, the hardened re-run with steady internet - phases 8 to 12 - measured into [the matrix](coverage-matrix.md#step-9---hardened-kill-chain-re-run-with-steady-internet-phases-8-12---measured-25-26-dec-2026) at parity with step 7 (25-26 Dec), then the held rules deployed and [a read-only pass over the index and the hosts](coverage-matrix.md#read-only-pass-over-the-index-and-the-hosts-26-december-2026) that filled the missing layer cells and corrected several verdicts (26 Dec) |
-> | Next | one change window in the lab: the rule changes [owed to the next deployment](coverage-matrix.md#owed-to-the-next-deployment), the [three settings that did not hold](infrastructure/hardening-baseline.md#why-the-three-did-not-hold-read-26-december-2026), and the honeypot account with its rule; and the decision on cleaning up the estate |
-> | Not yet done | the honeypot account and its rule; an end state for four of the 21 searches, still unscheduled; and the rest of what is [still owed to the matrix](coverage-matrix.md#still-owed-to-this-matrix) |
+> | Measured since | sensor persistence (30 Oct), CIM sourcetype fix rolled out and verified (31 Oct), pre-hardening baseline verified across all five feeds and snapshotted on all seven VMs, both logging gaps closed and verified - `wazuh-vm` heartbeat with an 18th search, and the Zeek bookkeeping-file ingest (2 Nov), the benign baseline over a full 24h window (3 Nov), the guests' internet fault described (6 Nov, its cause found and repaired on 22 Dec), the before-run chain executed and measured into [`coverage-matrix.md`](coverage-matrix.md) - twelve Splunk cells, three N/E, two phases that have no Splunk rule, the Wazuh/Suricata/Zeek layers for five phases, and the week's alert history (6 Nov) - and step 5 complete: nine [case files](investigations/) (CASE-09 added 9 Nov), two [hunts](hunts/) and the [incident report](incident-report.md) (7 Nov) - then all five hardening bundles applied and measured per-bundle (9-10 Nov) and three new detection rules written (10 Nov), then the after-run chain executed and measured into [the matrix](coverage-matrix.md#after-run-step-7-measured-4-dec-2026---the-fresh-full-re-run) (step 7, 4 Dec), then the step 8 benign window with internet and the `#15` threshold measured (4 Dec), then what could have distorted those numbers: the firewall log's lag, lost records, and Defender's definitions (15 to 23 Dec), then step 9, the hardened re-run with steady internet - phases 8 to 12 - measured into [the matrix](coverage-matrix.md#step-9---hardened-kill-chain-re-run-with-steady-internet-phases-8-12---measured-25-26-dec-2026) at parity with step 7 (25-26 Dec), then the held rules deployed and [a read-only pass over the index and the hosts](coverage-matrix.md#read-only-pass-over-the-index-and-the-hosts-26-december-2026) that filled the missing layer cells and corrected several verdicts (26 Dec), then [one change window](coverage-matrix.md#change-window-28-december-2026): the held rules and three new ones deployed, the honeypot, Suricata's signatures, the three settings that had not held, and the cleanup of the estate (28 Dec) |
+> | Next | nothing that the [closing definition](#current-structure---changes-to-the-24-october-tree) asks for; every item of it is met as of 28 Dec. What the measurements suggest for later is under *Not yet done* |
+> | Not yet done | a rule for Pass-the-Ticket and one for the enumeration only Zeek sees; a notification action, without which every alert stays inside Splunk; PowerShell transcription; what [the risk register leaves open](risk-register.md#left-open-on-28-december), such as updates on the DC; and the rest of what is [still owed to the matrix](coverage-matrix.md#still-owed-to-this-matrix) |
 > | Completed labs | [v2](../v2/) and [v3](../v3/) |
 >
 > It is published first on purpose. v4's deliverable is a before/after detection-coverage
@@ -247,6 +247,9 @@ files. What was not done is the part that needs data.
 10 MB per ten minutes. That number is a guess. Windows Update, OneDrive and ordinary browser
 traffic will all cross it, so enabling it as written would bury a real exfil event in its own
 false positives.
+
+> **Scheduled 28 December 2026**, at the same 10 MB. In 60 days nothing but the attack runs, one test copy and
+> [Defender's uploads of the lab's own implants](coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft) crossed it.
 
 v4 measures the baseline first: `orig_bytes` per internal host per ten-minute window across a
 full week of normal operation, the 95th and 99th percentiles of that distribution, and the
@@ -820,6 +823,8 @@ it - the recurring benign outlier (12.63 MB) and the lowest true positive (14.3 
 apart, so no threshold choice could have separated them anyway, and the firewall GPO's cell does
 not need to be revisited on that account. See
 [the step 8 section](coverage-matrix.md#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026).
+(28 December 2026: the outlier is not benign. It is [Defender uploading the implants](coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft), and the threshold stays
+for the same reason.)
 
 ### Before-run detection measurement, 6 Nov 2026 - two cells closed, and a false-positive source the benign window could not see
 
@@ -1005,6 +1010,10 @@ after-run will run it too. Dropping them from one column alone would make the co
 asymmetric, so they are dropped from both. `Purple - SAM Hive Dump` and the LOLBin branch carry
 no verdict in v4 - unmeasured, with the reason named, which is not the same as untested.
 
+> **28 December 2026.** 9b was run after all, [in step 7](coverage-matrix.md#phase-9b---sam-hive-dump-thepunisher-frankcastle---measured-4-dec-2026) and
+> [in step 9](coverage-matrix.md#phase-9b---sam-hive-dump-thepunisher-frankcastle-step-9), and `Purple - SAM Hive Dump` fired both times. What stays true is that it has no before-run
+> to be compared with. Phase 3 was not run.
+
 ### Revised, 7 Nov 2026 - what the before column changed about three of the five bundles
 
 The predictions in [the controls table](#which-hardening-controls-stay-and-the-rule-that-decides-it)
@@ -1063,6 +1072,10 @@ So the honest prediction is **the rule stops returning the exfiltration rows and
 the benign one.** The cell reads `fires → fires`, with different contents, and a reader comparing
 only the verdicts would conclude the bundle did nothing. The cell has to record *what* fired, not
 just whether something did - which is a change to how this one is written down, not to the bundle.
+
+> **28 December 2026.** "The benign one" was [Defender uploading the implant to Microsoft](coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).
+> The advice in the paragraph above holds, and this is the best example of it: the cell did record what fired, and
+> the name it recorded was still wrong.
 
 **Bundles 1 and 5 stand as written.** Audit policy improves event completeness and moves no
 verdict, and no ASR rule targets scheduled-task creation, so the persistence cell is unchanged
@@ -1281,6 +1294,11 @@ third error was mine rather than the register's.**
    refuses RC4, and when it does the authentication falls back to NTLM and succeeds while the
    Kerberos evidence stops existing entirely.
 
+   > **Corrected 28 December 2026.** The first of these levers [was not tested after
+   > all](coverage-matrix.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour): its
+   > value was written where the KDC does not look for it, and the `0x27` above belongs to an update this DC does
+   > not have. That the DC's own policy refuses RC4 stands, and step 7 measured it again.
+
 **So the schedulability claim in the bullet above does not survive as stated.** It is true only
 from lever 4 onward, and for a different reason than "there is no exception to allowlist": after
 lever 4 the rule is silent because the condition is **prevented**, not because it is anomalous, and
@@ -1375,6 +1393,11 @@ on a missing idea** - each is blocked on a measurement or a setting. A sixth is 
 > [the step 8 section of `coverage-matrix.md`](coverage-matrix.md#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026).
 >
 > Results and allowlists: [`benign-baseline.md`](benign-baseline.md).
+>
+> **All of them are scheduled, 28 Dec 2026.** The app ships and the instance runs
+> [24 searches, 24 scheduled](coverage-matrix.md#change-window-28-december-2026). The target below, "19 searches shipped, 19 scheduled", is met with five more
+> than it counted on, and each one has [its end state](coverage-matrix.md#the-end-state-of-every-search). The
+> "recurring benign outlier" above was [Defender uploading this lab's implants](coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).
 
 | Unscheduled rule | Blocked on | Unblocked by |
 | ---------------- | ---------- | ------------ |
@@ -1419,6 +1442,11 @@ other rule in the pack:
 
 It belongs to step 6, since it cannot exist before the account does. The two are created
 together and neither ships without the other.
+
+> **Built 28 December 2026, account and rule together**, in the change window and not in step 6. The account is
+> `svc_sqlreport`, the rule has no threshold and no exclusions, and
+> [a test request for its ticket raised the alert](coverage-matrix.md#the-honeypot-exists-and-so-does-its-rule). It was not in place during any of the runs,
+> so no cell of the matrix can claim it.
 
 #### What this measurement cannot claim
 
@@ -1604,3 +1632,18 @@ three end states above, and the matrix is filled through the hardening run, v4 i
 >
 > The end-state claim above still holds: every shipped search now has a measured cell, a case
 > file, or a stated reason it has neither.
+
+> **Read against the definition, 28 December 2026.** "Once these exist, all 19 searches have reached one of the three
+> end states above, and the matrix is filled through the hardening run, v4 is closed."
+>
+> | Asked for | State |
+> | --------- | ----- |
+> | three case files | nine, [`investigations/`](investigations/) |
+> | two to three hunt files | two, [`hunts/`](hunts/) |
+> | one IR report, one benign baseline | [`incident-report.md`](incident-report.md), [`benign-baseline.md`](benign-baseline.md) |
+> | every search in one of three end states | [24 of 24](coverage-matrix.md#the-end-state-of-every-search): nine measured, fourteen with values that belong to this lab and a note on what to measure again, the honeypot as the exception named above, and none deleted |
+> | the matrix filled through the hardening run | [three runs, side by side](coverage-matrix.md#consolidated-verdicts---before-step-7-step-9-side-by-side). Phases that were not run read `N/E`, and the reasons are written beside the table |
+>
+> Met, then, on every line. What it does not promise is that nothing is left to do: phase 3 never ran in v4, the
+> firewall policy was never built as one policy, and [the matrix](coverage-matrix.md#what-this-day-does-not-show) lists what the last
+> day did not show. Those are recorded as gaps and not counted as done.

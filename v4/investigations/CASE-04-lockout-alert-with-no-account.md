@@ -178,6 +178,9 @@ Four separate statements, which is why this cell needed a case file rather than 
 | Drop `Caller_Computer_Name` | It cannot hold a value; replace it with the `#6` correlation or with nothing |
 | De-duplicate, or state the factor | Two rows per lockout, consistently |
 
+> **Closed in Splunk.** The field was corrected on 26 December 2026 and the rule [has been scheduled](../coverage-matrix.md#the-other-rules-over-60-days) since 28 December, with a throttle
+> per account, which takes care of the double rows.
+
 ## 7. What a reader should take from this
 
 **Run the rule and read its output, not its logic.** Every defect in this case is invisible when

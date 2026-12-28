@@ -20,7 +20,11 @@
 # The Zeek deployment in this lab is otherwise stock -- default scripts, default logs, no
 # local.zeek customisation -- which is why no sensor config ships in this repo. Suricata
 # is likewise stock: the Suricata evidence cited in v3 is its built-in protocol logging
-# and app-layer anomaly events, not signatures written here.
+# and app-layer anomaly events, not signatures written here. (It had no signature loaded at
+# all until 28 Dec 2026, see v4/coverage-matrix.md.)
+#
+# The WinRM rule below runs in Splunk since 28 Dec 2026, as "Purple - WinRM Lateral Movement
+# (workstation to workstation, Zeek)".
 
 title: Kerberoasting - Service Ticket for a User SPN (network, etype-agnostic)
 id: 3b8f0c21-6a4e-4d9b-9f2a-1c7e5d0a4411

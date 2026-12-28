@@ -38,6 +38,7 @@ attack-facing searches ship with `enableSched = 0` and never run on a schedule a
 Account Lockout, `#13` RC4 Anomaly, `#15` Large Outbound Transfer - corrected 3 Dec 2026), so for
 those an absent alert carries no information. Where the search as run differs from `savedsearches.conf` in any
 way, the difference is stated in the cell.
+(All three have been scheduled since [28 December 2026](#change-window-28-december-2026), after the last run.)
 
 That rule is strict on purpose, because a near-miss version of a search answers a different
 question. This column has now produced five instances of it (corrected 5 Dec 2026; previously said
@@ -116,7 +117,7 @@ so phases 1 to 7 read `N/E` in its column by scope, not by failure. Marks are as
 | 2 spray | `#5` Password Spray | ✗ silent (one account below threshold) | ✗ silent (below threshold) | N/E |
 | 2 spray | `#6` Spray Success | ✓ fires (+ 1 FP) | ✓ fires | N/E |
 | 2c lockout | `#12` Verify Account Lockout | ✓ fires (output unusable) | ✓ fires (output unusable) | N/E |
-| 3 LOLBin | - | N/E (never executed) | N/E | N/E |
+| 3 LOLBin | `#1` LOLBin Execution | N/E (never executed) | N/E | N/E |
 | 4a roast | `#3` Kerberoast RC4 | ✗ silent (by design) | ✗ silent (by design) | N/E |
 | 4a roast | `#4` Kerberoast User-SPN | ✓ fires | ✓ fires | N/E |
 | 4a roast | `#13` RC4 Anomaly | ✗ silent (read the wrong message type) | ✗ silent (RC4 refused, none issued) | N/E |
@@ -127,6 +128,7 @@ so phases 1 to 7 read `N/E` in its column by scope, not by failure. Marks are as
 | 7 WinRM | Wazuh `92110`, built in | [✓ fires, level 4](#winrm-was-alerted-on-in-both-runs-at-level-4) | ✓ fires, level 4 | N/E |
 | 8 LSASS | `#10` LSASS Access | ✓ fires (THEPUNISHER, pre-PPL) | THEPUNISHER ⊘ blocked (RunAsPPL) · SPIDERMAN ✗ silent (no priv) | THEPUNISHER ⊘ blocked · SPIDERMAN ✗ silent |
 | 9b SAM dump | `#7` SAM Hive Dump | N/E (not run 6 Nov) | ✓ fires | ✓ fires |
+| 9c DCSync | `#8` DCSync from non-DC | N/E (not run, and [the rule could not have matched](#8-could-not-have-matched-even-with-its-input)) | N/E | N/E |
 | 10 persistence | `#9` Scheduled Task | ✓ fires (1 of 1) | ✓ fires (1 of 1) | ✓ fires (1 of 1) |
 | 11 SMB exfil | host firewall SMB block | no such control in the un-hardened estate (see note) | blocks the attempt | blocks, same packet signature |
 | 11 SMB exfil | `#15` Large Outbound | (measured with phase 12, see note) | ✗ silent (correct - blocked before data leaves) | ✗ silent (correct) |
@@ -155,6 +157,14 @@ listed here, because no Splunk search covers that phase.) Where a non-Splunk lay
 is the only one that sees an attack - phase 1's Zeek `KDC_ERR_C_PRINCIPAL_UNKNOWN`, phase 11's Zeek
 `S0` flows - that is in the phase's own section.
 
+**The table is the three runs, and stops there.** On 28 December, after the last of them, the held rules were deployed:
+the WinRM row has a Splunk search now, `#2` no longer needs a reconnecting implant, and `#8` has its input and a search
+that can read it. No attack has been run since, so no cell above changes. See [the change window](#change-window-28-december-2026).
+
+**Why the `N/E` cells are empty.** Phase 3 was never run in v4. 9b was left out of the first run and run in the other
+two. 9c had failed in v2, and repairing it in the middle would have changed the estate between the columns. The
+reasoning is with [the first column](#before-run---un-hardened-baseline-6-nov-2026). Step 9 was scoped to phases 8 to 12.
+
 ## Before-run - un-hardened baseline, 6 Nov 2026
 
 Chain executed 6 November, roughly 11:03 to 17:06 CET. Fifteen attack-facing searches; the
@@ -176,7 +186,7 @@ three pipeline-health searches are not detection cells and are not listed.
 | 12 | Verify Account Lockout (post FGPP) | 2 | **✓ fires, output unusable** | M |
 | 13 | RC4 Anomaly (post AES enforcement) | 4a | **✗ silent - nothing to anomaly on yet** | M |
 | 14 | Sliver C2 Beacon by JA4 Fingerprint | 5a | **✓ fires on one of two hosts** | M |
-| 15 | Large Outbound Transfer | 11, 12 | **✓ fires on both exfils - and one false positive** | M |
+| 15 | Large Outbound Transfer | 11, 12 | **✓ fires on both exfils - and ~~one false positive~~** on a third row, [Defender uploading the implant](#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft) (28 Dec 2026) | M |
 
 Two phases ran and have **no Splunk row at all**, because no Splunk search covers them. Both are
 measured below:
@@ -205,7 +215,7 @@ defective in ways a tick in this column would hide**:
 | `#6` Spray Success | benign clock skew, ninety minutes before the chain |
 | `#12` Verify Account Lockout | cannot say which account was locked - both output columns empty |
 | `#2` C2 Beacon | `OneDrive\Update\OneDriveSetup.exe`, an allowlist gap |
-| `#15` Large Outbound | 12.5 MB of ordinary Microsoft HTTPS, on a placeholder threshold |
+| `#15` Large Outbound | 12.5 MB ~~of ordinary Microsoft HTTPS~~ to one Microsoft address, on a placeholder threshold. (28 Dec 2026: [it was Defender uploading the implant](#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft)) |
 
 Of the five silent, three are silent for reasons that are correct or by design (`#3`, `#11`,
 `#13`), one is silent by a single account (`#5`), and **none are silent because the rule is
@@ -588,7 +598,9 @@ identifying the cause.
 
 - In a `4768`, `Ticket_Encryption_Type` is the etype of the **TGT**, and the TGT is encrypted with
   the **`krbtgt`** key. `krbtgt` held `0`, meaning "use the domain default"; the default was
-  absent, so the built-in `0x27` applied, and `0x27` permits RC4.
+  absent, so the built-in `0x27` applied, and `0x27` permits RC4. (Corrected 28 December 2026: `0x27`
+  comes with an update [this DC does not have](#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour).
+  That RC4 was allowed by default is measured. By which default is not.)
 - In a `4769`, the field is the etype of the **service ticket**, governed by the **target
   account**. `SQLService` held `16`, so every one of the 1,649 service tickets in the 30-day
   baseline was `0x12`.
@@ -731,6 +743,15 @@ at any point.
 So the `0x18` registry value did not harden Kerberos. It changed a preference that Windows clients
 already expressed on their own.
 
+> **Corrected 28 December 2026: this test did not reach the setting it names.** On 25 December the value was found under
+> `HKLM\SYSTEM\CurrentControlSet\Control\Lsa\Kerberos\Parameters`. [Microsoft documents
+> it](https://support.microsoft.com/en-us/help/5021131) under `HKLM\SYSTEM\CurrentControlSet\Services\KDC`, where this DC
+> has none, and for domain controllers with the updates of 8 November 2022 or later, which [this one does not
+> have](#the-lever-that-works-is-the-policy-not-the-service). So the KDC most likely never read it.
+> What was measured stands: with the value as it was set, RC4 was issued. What does not stand is the conclusion that
+> the setting is a default and not an enforcement, because the setting was not tested. The attribute on an account, the one on
+> `krbtgt` and the DC's own policy are not affected, and the last of them is the one that refuses RC4.
+
 **The error in the first reading, named plainly.** The 56-ticket control established that tickets
 were being issued. It did not establish that RC4 was being refused, because **none of those 56
 requests had asked for RC4.** The absence of `0x17` was a property of the clients, not of the KDC,
@@ -765,6 +786,9 @@ has to show itself.
 | 2 | `msDS-SupportedEncryptionTypes` per account | AD attribute on `rc4test` (set to `4`) | **AES issued** to an RC4-only account - not a lever in either direction |
 | 3 | `msDS-SupportedEncryptionTypes = 24` on `krbtgt` | AD attribute | **RC4 issued** - `4768` and `4769` at `0x17`, `0x0`, 03:16:58 |
 | 4 | `SupportedEncryptionTypes = 0x18` | DC's own Kerberos policy (`...\Policies\System\Kerberos\Parameters`) | **RC4 refused** |
+
+(Corrected 28 December 2026: the first row is not a test of that setting, [as noted
+above](#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour). The other three stand.)
 
 **The three Active Directory attributes are preferences. The DC's own Kerberos policy is the
 enforcement.** An attribute says which etype the KDC prefers while a key of that type still
@@ -1119,7 +1143,8 @@ header only. `Restart-Service mpssvc` returns `Cannot open mpssvc service`: prot
 `Dnscache` and `WinHttpAutoProxySvc` in 3a.
 
 That is the **fifth and sixth** appearance of one pattern tonight, after `#13` loaded but not
-reloaded, `DefaultDomainSupportedEncTypes` as a preference, `Add-MpPreference` silently storing
+reloaded, `DefaultDomainSupportedEncTypes` ~~as a preference~~ written where the KDC does not look
+(corrected 28 December 2026), `Add-MpPreference` silently storing
 nothing, and `Set-Service` on protected services. Stated once more because the count is now the
 finding: **the interface that reports success is not the interface that holds the state.**
 
@@ -2533,7 +2558,7 @@ with that asymmetry named, since reading the alert alone loses half the evidence
 | ------- | ------ | ------ | ----- | ------- |
 | 6 Nov 17:20 | `192.168.182.137` | 14.3 | 80, 138, 443, **8080** | IPv4 exfil |
 | 6 Nov 17:30 | `fd15:...:336d:c973` | 66.8 | 136, 443, **8080**, 8081 | IPv6 exfil |
-| 6 Nov 16:40 | `192.168.182.137` | 12.5 | 80, 137, 138, 443 | **false positive** |
+| 6 Nov 16:40 | `192.168.182.137` | 12.5 | 80, 137, 138, 443 | ~~**false positive**~~ see the correction of 28 December below |
 
 Both exfiltration phases fire, including the IPv6 one - the rule's IPv6 branch works against a
 real transfer, which is the first time it has been exercised.
@@ -2562,6 +2587,10 @@ data and absent from the rule's 12.48 MB sum.
 So this is the placeholder threshold doing exactly what its own description predicts: 10 MB per
 10 minutes was never calibrated and a single Windows service download clears it.
 
+> **Corrected 28 December 2026.** Neither ordinary nor a download. These bytes went out, and they are
+> [Defender sending the implant it had just met to Microsoft](#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft): event `2050` names
+> `C:\Temp\GlobalProtect_Update.exe` at 16:48:28, eleven seconds after the second flow began.
+
 **This row is also where the verbatim-search rule earned itself.** An independent measurement of
 the same window, taken from the same Splunk instance, read this traffic as *below* threshold and
 recorded it as background. It used a per-flow filter - `orig_bytes > 1000000`, then a table of
@@ -2585,7 +2614,8 @@ is three rules whose false-positive profile the benign window was structurally u
 Three independent cases, one cause: **a false positive the baseline cannot see is a false positive
 whose trigger the baseline's conditions excluded.** For `#15` the excluded condition is the thing
 step 8 exists to fix, which means its threshold cannot be calibrated until that is done - the
-rule and the fix are waiting on the same event.
+rule and the fix are waiting on the same event. (28 December 2026: two cases, not three. The `#15` row was not a
+false positive, as corrected above. `#10` and `#2` stand.)
 
 ---
 
@@ -2689,6 +2719,13 @@ from one.
 > read back at once and not after a reboot, and only a reboot shows whether it holds, so
 > [the pre-flight of step 9](README.md#build-sequence) reads it again. The freeze now runs to the end of
 > step 9.
+
+> **Added 28 December 2026: the number was watched for a change, and nobody asked what it says.** `20348.169` is older
+> than [January 2022's `20348.469`](https://support.microsoft.com/kb/5009555), so the DC has no cumulative update from
+> 2022 or later, and whatever it installed on 10 November was not one. The workstations are at [October
+> 2025](https://support.microsoft.com/en-us/help/5066791), the month in which support for Windows 10 ended. The freeze itself
+> was last read on 25 December, and nothing since has lifted it. Both are [in the risk
+> register](risk-register.md#left-open-on-28-december).
 
 ### The cost, declared rather than discovered later
 
@@ -2848,7 +2885,7 @@ output would have said so.**
 | **6** | Pass-the-Ticket | **no playbook entry** - `v3/README.md` prose only: `Rubeus asktgt /user:SQLService` on SPIDERMAN with the cracked credential |
 | **7** | WinRM lateral movement | **no playbook entry** - `v3` prose only: SPIDERMAN → THEPUNISHER, port 5985 |
 | **8** | LSASS access | `v2` **PHASE 6**, the dump half |
-| **9b** | SAM hive via `reg save` | `v2` **PHASE 6**, step 6.2 - **N/E in v4** |
+| **9b** | SAM hive via `reg save` | `v2` **PHASE 6**, step 6.2 - ~~**N/E in v4**~~ N/E in the before-run, run in step 7 and step 9 (28 Dec 2026) |
 | **9c** | DCSync | `v2` **PHASE 6**, step 6.4 - **N/E in v4; it also failed in v2** |
 | **10** | scheduled-task persistence | `v2` **PHASE 7** |
 | **11, 12** | exfiltration, two transfers | `v2` **PHASE 8** |
@@ -4343,12 +4380,18 @@ the process behind it is not nameable from this telemetry, and will not become n
 network-layer capture (Zeek `conn.log`, already how the byte count itself was attributed) or a wider
 Sysmon include rule, which is a configuration change, not a query.
 
+> **Named, 28 December 2026, by a query.** It was Defender, uploading a file it had no verdict on. Event `2050` in the
+> Defender channel reads 16:02:55 on SPIDERMAN and names `svc_update.exe`, the implant of the escalation chain. So this
+> is not a benign source, and "not attacker traffic" above holds only for who sent it. The same event sits beside
+> [all four of these uploads](#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft). The reading of the threshold below
+> stands: volume still cannot tell this upload from a small exfiltration.
+
 ### What this measures
 
 | Quantity | Value | Source |
 | -------- | ----- | ------ |
 | Benign floor, everything except one source | at most 1.76 MB per 10 min | Measurement 2 |
-| Benign outlier, recurring | 12.5 to 12.63 MB per 10 min, one Azure address, 3 connections | Measurement 3, 6 Nov cell |
+| ~~Benign outlier, recurring~~ [Defender uploading implants](#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft) (28 Dec 2026) | 12.5 to 12.63 MB per 10 min, one Azure address, 3 connections | Measurement 3, 6 Nov cell |
 | Lowest measured true positive | **14.3 MB** - the 6 Nov IPv4 exfil from `.137`, ports 80, 138, 443, 8080 | `#15` cell above |
 | C2 beacon | 73.83 to 79.80 MB per 10 min | Measurement 1 |
 
@@ -4413,7 +4456,7 @@ changes no behaviour.
 
 | Cell | Before-run | Step 8 | Mark |
 | ---- | ---------- | ------ | ---- |
-| `#15` Large Outbound Transfer | fires on both exfils, one false positive on a placeholder threshold | threshold measured and kept at 10 MB; one recurring benign source, 12.6 MB, 1.7 MB below the lowest true positive; attribution required | M |
+| `#15` Large Outbound Transfer | fires on both exfils, one false positive on a placeholder threshold | threshold measured and kept at 10 MB; one recurring ~~benign~~ source, 12.6 MB, 1.7 MB below the lowest true positive ([Defender uploading implants](#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft), 28 Dec 2026); attribution required | M |
 
 ## The firewall log wrote the right events at the wrong time - measured 15 Dec 2026
 
@@ -5123,8 +5166,9 @@ change the estate the run measures.
 
 ## Step 9 - hardened kill-chain re-run with steady internet (phases 8-12) - measured 25-26 Dec 2026
 
-Step 9 is the third kill-chain run, phases 8-12 only, against the fully hardened and patched
-estate, with steady internet and IPv6 off (`ms_tcpip6` disabled on all three Windows hosts, carried
+Step 9 is the third kill-chain run, phases 8-12 only, against the ~~fully hardened and patched~~ hardened
+estate (corrected 28 December 2026: [the DC is years behind on
+updates](#the-lever-that-works-is-the-policy-not-the-service)), with steady internet and IPv6 off (`ms_tcpip6` disabled on all three Windows hosts, carried
 over from [the 22 December NAT fix](#the-dcs-dns-replies-arrive-late-and-the-nats-ipv6-is-the-reason---measured-22-dec-2026)).
 It sits beside the before-run and step 7 as a third state rather than replacing either: the three
 runs differ in internet condition and address family as well as in hardening, so this is recorded
@@ -5135,8 +5179,10 @@ boot: HYDRA-DC 26 pass / 2 CHECK, THEPUNISHER 22 pass / 1 CHECK, SPIDERMAN 21 pa
 detail is in [`infrastructure/hardening-baseline.md`](infrastructure/hardening-baseline.md#step-9-pre-flight-reading-25-december-2026).
 Three controls had drifted since November - `Directory Service Access` auditing off on all three,
 `LDAPServerIntegrity` back to `1` on the DC, LLMNR back on on both workstations - and none of the
-three touch phases 8-12. `DefaultDomainSupportedEncTypes` stays unresolved for the same reason it
-was unresolved in November: the script reads the wrong registry path. None of this blocked the run.
+three touch phases 8-12. ~~`DefaultDomainSupportedEncTypes` stays unresolved for the same reason it
+was unresolved in November: the script reads the wrong registry path.~~ (Corrected 28 December 2026: the
+script reads the right path, and [the value is in the wrong
+one](#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour).) None of this blocked the run.
 
 **Defender signatures did not move during the run.** `Get-MpComputerStatus` on all three hosts
 before the first foothold and again after phase 12 both read `1.467.168.0`
@@ -5374,8 +5420,8 @@ index=* sourcetype=zeek source="*conn.log" dest_ip=192.168.182.138 dest_port=445
 | 00:30:08.898 | 50933 | - | 1 | 52 | 0 | S0 |
 
 One source port across all three rows - one connection attempt, not three. The gaps between SYNs
-(within the first row and across the three) are 1, 2, 4, 8 seconds, and the packet split is `3 + 1
-+ 1 = 5` - the exact shape [already established in the 15 December
+(within the first row and across the three) are 1, 2, 4, 8 seconds, and the packet split is
+`3 + 1 + 1 = 5` - the exact shape [already established in the 15 December
 measurement](#two-instruments-measured-15-december-agreeing-packet-for-packet): one attempt,
 five retransmitted SYNs, Zeek's attempt-timeout splitting the sequence into three flow rows.
 `resp_pkts = 0` on every row, same as before: nothing came back at all, not merely no SYN-ACK.
@@ -5488,6 +5534,10 @@ the substitution is treated as valid for the question step 9 is asking.
 | ---- | ------ | ------ | ---- |
 | `#15` Large Outbound Transfer | fires continuously, 25 of 25 buckets, THEPUNISHER | fires, one bucket at 14.35 MB, SPIDERMAN; first attempt (THEPUNISHER, all-zero test file) was a false negative from test methodology, caught and corrected before drawing a conclusion | M - ✓ fires |
 
+> **Added 28 December 2026.** The search above is narrowed to SPIDERMAN and the C2 address. The shipped `#15`, run over the
+> same night, returns one row more: THEPUNISHER at 00:00, 12.5 MB to `20.209.11.97`. That is
+> [Defender uploading this run's implant](#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft), and not the exfiltration.
+
 ### Limits of this run
 
 - **Wazuh and Suricata were not independently re-checked.** Step 7 had a full four-layer breakdown
@@ -5559,7 +5609,8 @@ index=main (sourcetype=wazuh OR (sourcetype=suricata event_type=alert))
 | 10 persistence | **✓ `100210` (level 12)** | not measurable | n/a, no host visibility |
 
 `61061` (level 10, application errors on THEPUNISHER) and `60104` (audit failures on HYDRA-DC) also appear
-in most of these windows. They run all day and are not credited to a phase.
+in most of these windows. They run all day and are not credited to a phase. (28 December 2026: the `61061` most likely comes from
+[a corrupt Windows database on THEPUNISHER](#thepunishers-resource-database-was-corrupt-during-the-whole-project).)
 
 ### Suricata has never had a signature loaded
 
@@ -5573,6 +5624,9 @@ index=main sourcetype=suricata event_type IN (alert,anomaly) earliest=-60d lates
 ```
 
 502 `anomaly` events of seven kinds in 60 days, and not one `alert`.
+
+> **Fixed 28 December 2026.** The path was corrected, 52,795 rules load, and the first alert came the same day. The noise is
+> [measured](#suricata-has-signatures-now-and-what-they-cost). Everything below still holds for the runs, which were over.
 
 So wherever this file says that Suricata was "silent", or that no signature fired, the sentence describes
 the configuration and not the attack. Those cells read **not measurable**, and loading the rules now does
@@ -5706,6 +5760,9 @@ index=* source="WinEventLog:Security" (EventCode=4740 OR EventCode=4662
 issued, and in step 7 a deliberate RC4 request was refused with `4771` `0xE`. Scheduling `#12` and `#13`
 takes more than `enableSched = 1`: neither stanza has a `cron_schedule`, a trigger or a throttle yet.
 
+> **Done 28 December 2026.** Both are scheduled, with a trigger and a throttle. `#8` has its input back and turned out to have
+> [a second fault behind the first](#8-could-not-have-matched-even-with-its-input).
+
 ### The NTLM source is the DC's own screen being unlocked
 
 All 27 `administrator` successes that held `NTLM Authentication Path` back are the same thing: a `4776` on
@@ -5718,6 +5775,9 @@ on 6 and 10 November, and policy denials on 10 November and 4 December. One deta
 Matching the two events inside a fixed five-second bucket missed one of the 65, where the `4776` at
 20:48:34.974 and its logon at 20:48:35.059 fell on either side of the line.
 
+> **Done 28 December 2026.** The rule reads `Source_Workstation`, sets the unlocks aside with two overlapping windows, and is
+> scheduled. The four rows [come back](#the-other-rules-over-60-days) and no unlock does.
+
 ### Wazuh in step 9, two rules
 
 `100210` fired on THEPUNISHER at 00:16:42 on 26 December, on the step 9 task: **✓ fires**, where in step 7 it
@@ -5725,17 +5785,298 @@ did not match. `100200` did not fire on phase 8 in step 7 or step 9. Its 13 rows
 Windows itself: eleven from `Sysmon64.exe`, one each from `csrss.exe` and `wininit.exe`. All three are on the
 suppression list of the rule file loaded that evening. These reads come when a host boots or Sysmon
 restarts, and neither had happened between the load and this reading, so the list is not yet shown to work.
+(28 December 2026: after a restart of the DC it is [shown for `Sysmon64.exe` and `wazuh-agent.exe`](#the-wazuh-suppression-list-works-for-two-of-the-four-readers-it-names),
+and not for the other two.)
 
 ### Owed to the next deployment
 
-| Change | Why |
-| ------ | --- |
-| `#2`: drop `beacons > 5`, add the two OneDrive programs above | one held session is enough to matter, and the cost is measured |
-| `NTLM Authentication Path`: read `Source_Workstation`, group by host, set console unlocks aside, then schedule | four rows in 60 days, all real. The new search has to be run verbatim first |
-| `#12` and `#13`: schedule, trigger and throttle | no benign row in the 21 lab days |
-| `5007` and `1116/1117`: descriptions still say the deployment is owed | it was done on 26 December |
-| WinRM from one workstation to the other, as a rule that alerts | 13 of 15 rows in 60 days are the attack |
-| Suricata: point `default-rule-path` at the rule file, test, restart, then measure the noise | nothing it says about signatures counts until then |
+**All six were done on 28 December 2026**, in [the change window](#change-window-28-december-2026).
+
+| Change | Why | Result, 28 December |
+| ------ | --- | ------------------- |
+| `#2`: drop `beacons > 5`, add the two OneDrive programs above | one held session is enough to matter, and the cost is measured | deployed. 5 rows in 60 days: four are implants, one is `nettest.exe` |
+| `NTLM Authentication Path`: read `Source_Workstation`, group by host, set console unlocks aside, then schedule | four rows in 60 days, all real. The new search has to be run verbatim first | run verbatim, then deployed and scheduled. The same four events, in two rows |
+| `#12` and `#13`: schedule, trigger and throttle | no benign row in the 21 lab days | scheduled every ten minutes |
+| `5007` and `1116/1117`: descriptions still say the deployment is owed | it was done on 26 December | corrected |
+| WinRM from one workstation to the other, as a rule that alerts | 13 of 15 rows in 60 days are the attack | deployed as a Splunk search on Zeek, 19 connections in 60 days: 17 the attack, 2 a test |
+| Suricata: point `default-rule-path` at the rule file, test, restart, then measure the noise | nothing it says about signatures counts until then | 52,795 rules loaded, 46 alerts in 88 quiet minutes, none from a workstation or the DC |
+
+## Change window, 28 December 2026
+
+One day in the lab, with the three runs finished, to apply everything the comparison had kept on hold. Kali
+stayed off, so nothing here is an attack: a rule is shown either by running it over the 60 days that contain the
+attacks, or by a harmless test made on purpose. Times are CET. "60 days" means 29 October to 28 December, with
+the lab on for 22 of them.
+
+### What was deployed
+
+Version 1.1.1 of the app went in through Splunk Web, with the previous one backed up outside `etc/apps/`, and
+Splunk was restarted at 15:35:57.
+
+```
+| rest /servicesNS/-/-/saved/searches splunk_server=local count=0
+| search eai:acl.app=purple_lab title="Purple*"
+| eval scheduled=if(is_scheduled=1 AND disabled=0,"yes","NO")
+| table title scheduled cron_schedule
+```
+
+At 15:36:41 it returned **24 searches, all 24 scheduled**. There were 21 and 17 before. What each row of the old
+list came to is in [the table it was owed in](#owed-to-the-next-deployment), and three rules are new: WinRM
+between the workstations, the honeypot, and Defender's upload of an unknown file.
+
+### The 12.6 MB upload was Defender sending the lab's implants to Microsoft
+
+`#15` was run over 60 days before it was scheduled, exactly as it ships now:
+
+| Windows | What they are |
+| ------- | ------------- |
+| 44 | attack runs: 6 November 17:20 and 17:30, 41 on 4 December between 14:40 and 21:20, and 26 December 00:10 |
+| 1 | a 100 MB test copy on 3 November |
+| 4 | the upload this file has called benign since November |
+
+Those four, beside the only four events of their kind that Defender wrote in the same 60 days:
+
+```
+source="WinEventLog:Microsoft-Windows-Windows Defender/Operational" EventCode=2050 earliest=-60d latest=now
+| rex field=_raw "(?m)Filename:\s+(?<file>.+?)\s*$"
+| rex field=_raw "(?i)Sha256:\s+(?<sha256>\w+)"
+| table _time host file sha256
+```
+
+| `#15` window | Host, and where the bytes went | MB | Event 2050, same host | File Defender sent |
+| ------------ | ------------------------------ | -- | --------------------- | ------------------ |
+| 6 Nov 16:40 | THEPUNISHER, `20.209.97.107` | 12.8 (12.5 when first read) | 16:48:28 | `C:\Temp\GlobalProtect_Update.exe`, `1e677561...` |
+| 4 Dec 16:00 | SPIDERMAN, `20.209.97.107` | 12.6 | 16:02:55 | `...\SplunkUniversalForwarder\bin\svc_update.exe`, `77f7668c...` |
+| 26 Dec 00:00 | THEPUNISHER, `20.209.11.97` | 12.5 | 00:05:33 | `C:\Temp\GlobalProtect_Update.exe`, `041aa8bb...` |
+| 28 Dec 14:50 | SPIDERMAN, `20.209.97.107` | 12.6 | 14:54:14 | `C:\Temp\GlobalProtect_Update2.exe`, `d8fd2cf7...` |
+
+Four for four, and 97 to 100% of each window went to that one address. `ssl.log` names the other end as Azure
+storage, `*.blob.core.windows.net`. When Defender has no verdict on a file it can [send a copy to
+Microsoft](https://learn.microsoft.com/en-us/defender-endpoint/cloud-protection-microsoft-antivirus-sample-submission),
+and each time the file it did not know was an implant of this lab. The last one came during the cleanup, which had
+just opened that leftover file to check its hash before deleting it.
+
+**So the "recurring benign source" was the attack all along, seen from the side.** This corrects the before-run
+`#15` cell, the step 8 section and [CASE-06](investigations/CASE-06-exfil-uncalibrated-threshold.md). The bytes
+were measured correctly every time. What was wrong was the word "benign", which came from the address belonging
+to Microsoft. The step 8 section even says that the process could not be named from Sysmon. It could be named
+from the Defender channel, which was in the same index and was not asked.
+
+It also means that 6 November was not as quiet as this file says. The implant that [held a session for 9.2
+hours](#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session) with no rule seeing it had been uploaded by
+Defender at 16:48:28, 49 seconds after it was written to disk. That event is now a rule of its own. Its limits:
+it needs cloud protection, sample submission and a working internet path, a file Defender already knows is not
+uploaded, and a place that builds its own software will see its own builds here.
+
+`#15` is scheduled, still at 10 MB. Its output now names the destination that took most of the bytes and its
+share, because that was the first question every time, and the throttle is per host and destination, so one row
+cannot hide a different transfer from the same host for a day.
+
+### `#8` could not have matched, even with its input
+
+[Its input was missing](#8-12-and-13-over-60-days), and that was thought to be the whole fault. With the audit
+subcategory back on, a harmless directory synchronisation query was run on the DC as `Administrator`, which asks
+for the same replication right. It was run twice, and the DC wrote `4662` with the right's GUID both times, at
+15:05:40 and 15:07:21. The shipped search, run about a minute after the first, returned **nothing**.
+
+It compared the GUIDs with the `Properties` field, and Splunk puts only the first line there, `Control Access`.
+The GUIDs are on the lines below it. The search now looks for them in the text of the event, and returns both.
+So the rule had two faults, one behind the other, and repairing only the first would have left it as silent as
+before, with the input present and nothing left to blame.
+
+It raised its first alert on record at 15:40:03. The run's own DCSync phase stays `N/E`: this shows that the rule
+works, not that it would catch a particular tool.
+
+### The honeypot exists, and so does its rule
+
+`svc_sqlreport` is an enabled account with an SPN and nothing else: no group but the default `Domain Users`, no
+rights of its own, a random password that nobody kept, AES only. Nothing uses it, so a request for its ticket is
+the alert. A ticket was requested from SPIDERMAN at 15:23:25 with `klist get`:
+
+| Field | Value |
+| ----- | ----- |
+| Event | `4769` on HYDRA-DC |
+| Requester | `Administrator@MARVEL.LOCAL` |
+| Client | `::ffff:192.168.182.138` |
+| Encryption | `0x12`, AES-256 |
+
+The rule returned it. `Purple - Kerberoasting User-SPN Ticket` alerted on the same request at 15:30:01, before
+the deployment, which is right as well: it is a user SPN that is not on its allowlist.
+
+### The other rules, over 60 days
+
+| Rule | Result | Reading |
+| ---- | ------ | ------- |
+| `#2`, without `beacons > 5` and with two more OneDrive entries | 5 rows | the implants and the lab's own `nettest.exe`. THEPUNISHER's single connect is among them now |
+| `NTLM Authentication Path`, reading `Source_Workstation`, with console unlocks set aside | 2 rows, 4 events | all `fcastle`: denied on 10 November 03:50:27 and 4 December 02:13:03, succeeded on 6 November 11:48:12 and 10 November 03:48:51 |
+| WinRM from one workstation to the other | 19 connections on 3 days | 7 on 6 November, 10 on 4 December, and 2 on 10 November from a firewall test |
+| `#12` and `#13` | [read on 26 December](#8-12-and-13-over-60-days) | attack runs only, so both are scheduled every ten minutes |
+
+The WinRM rule does not look at how a connection ended. The Sigma form does, and its list of `SF`, `S1` and `OTH`
+leaves out every connection that was reset: `RSTO` occurs in both attack runs, one of the seven of 6 November among
+them, and both connections of 10 November are `RSTR`.
+
+### What alerted after the deployment
+
+```
+index=_audit action=alert_fired earliest="12/28/2026:15:36:00" latest=now
+| stats count min(_time) as first max(_time) as last by ss_name
+```
+
+| Rule | Alerted | Why |
+| ---- | ------- | --- |
+| `Defender Uploaded an Unknown File (2050)` | 15:40:02 | the file touched during the cleanup |
+| `Honeypot SPN Ticket Request` | 15:40:02 | the test |
+| `DCSync from non-DC` | 15:40:03 | the test |
+| `Large Outbound Transfer` | 15:45:01 | the same upload, by volume |
+
+Read last at 16:15:38, with all three Windows hosts restarted in between: these four and nothing else. All four
+were expected. The throttle survived the upgrade too: at 15:40:04 the Kerberoasting rule matched its row again
+and suppressed it.
+
+Between the deployment of 26 December and this one, four alerts were seen. `1116/1117` raised its first that
+evening at 21:30:03: Defender had found `C:\Windows\Temp\svc.exe` on SPIDERMAN, a file left from step 7, at
+21:29:39, as `Trojan:Win32/Gracing.I`, and logged that it had acted on it at 21:30:12. `Wazuh Sensor Health`
+followed on 28 December at 14:15:06, while the lab was being started, `1116/1117` again at 15:00:03, during the
+cleanup, and `Kerberoasting User-SPN` at 15:30:01, on the test above.
+
+**`Kerberoasting Detection - TGS Source Anomaly` is disabled.** That is the rule outside the app which
+[CASE-07](investigations/CASE-07-the-loudest-rule-is-not-in-the-repo.md) found firing 28 times in a week to
+nobody. It read `disabled=1` at 15:47:58.
+
+### Suricata has signatures now, and what they cost
+
+`default-rule-path` points at `/var/lib/suricata/rules`. The start-up log reads 52,795 rules loaded and none
+failed. The first alert on record from this sensor came at 13:40:50 UTC, `GPL ATTACK_RESPONSE id check returned
+root`, from a test packet sent for that purpose. `HOME_NET` had been the whole `/24`, Kali included, so a signature
+written for traffic from outside could not match the attacker. It now ends at `.159` and leaves out `.132` and
+`.133`: Kali counts as external, and every other machine of the lab as internal.
+
+```
+index=main sourcetype=suricata event_type=alert earliest="12/28/2026:14:47:47" latest=now
+| stats count min(_time) as first max(_time) as last values(src_ip) values(dest_ip) by alert.signature alert.severity
+```
+
+| Signature | Count in 88 minutes | What it is |
+| --------- | ------------------- | ---------- |
+| `ET WEB_SPECIFIC_APPS Splunk ... CVE-2018-11409` | 23 | the analyst's own browser, using Splunk Web from `.1` |
+| `STREAM CLOSEWAIT FIN out of window` | 19 | between the same two machines |
+| `STREAM ... suspected RST injection` | 3 | all at 15:35:57, when Splunk was restarted |
+| `STREAM reassembly overlap` | 1 | the same browser |
+
+No packet behind these 46 came from a workstation or from the DC. **No saved search reads these alerts**, so they
+are evidence and not yet an alarm. No attack has been run against the signatures either: every Suricata cell of the
+three runs stays *not measurable*.
+
+### The Wazuh suppression list works for two of the four readers it names
+
+`100200` should fire on a program that reads LSASS and stay quiet for the Windows and monitoring processes on
+[its list](#wazuh-in-step-9-two-rules). The DC was restarted to make them read it:
+
+| Reader | Read LSASS, `0x1fffff` | Shown to be suppressed |
+| ------ | ---------------------- | ---------------------- |
+| `Sysmon64.exe` | 15:54:34 | **yes** |
+| `wazuh-agent.exe` | 15:53:51 | **yes** |
+| `csrss.exe`, `wininit.exe` | 15:53:27 | not shown: 22 seconds before the first Wazuh alert of that boot |
+
+Between 15:53:49 and 15:57:17 the index took in 890 Wazuh alerts from the DC, and none of them is `100200`. The
+first two readings are inside that window and the third is not, so its silence says nothing. For `Sysmon64.exe` the
+silence means something, because the same reading used to alert: it is [11 of the 13 `100200`
+rows](#wazuh-in-step-9-two-rules) from before it was put on the list.
+
+**In Splunk the same four readers are shown to be quiet, all of them.** `#10` leaves them out by full path, and
+`0x1fffff` is on its list of masks. The four readings above were in the index, returned by the same mask list with
+nothing left out:
+
+```
+index=main host=HYDRA-DC EventCode=10 TargetImage="*lsass.exe"
+    GrantedAccess IN ("0x1438","0x143a","0x1f0fff","0x1f1fff","0x1f2fff","0x1f3fff","0x1fffff")
+    earliest="12/28/2026:15:48:00" latest=now
+| table _time host SourceImage GrantedAccess
+```
+
+The rule itself runs every ten minutes over the last 24 hours and raised nothing up to 16:15:38. The [false positive
+that 6 November found](README.md#before-run-detection-measurement-6-nov-2026---two-cells-closed-and-a-false-positive-source-the-benign-window-could-not-see)
+had come back on 25 December. After this restart it did not.
+
+### THEPUNISHER's resource database was corrupt during the whole project
+
+`C:\Windows\System32\SRU\SRUDB.dat` is where Windows records network and energy use per program. On THEPUNISHER
+its content was damaged: the two errors that were read in full both name page 1135. Windows logged the failure
+9,494 times between 15:08:02 and 16:06:13 on 28 December, and **497,500 times in 60 days, on every one of the 22
+lab days**. It was already so on the first of them, 29 October, and when it began is not known. These errors are
+also the likely source of the `61061` that runs through [the before
+column](#the-before-columns-other-three-layers-phases-5-to-10).
+
+Nothing in this repository was concluded from that database, so no cell changes. What follows from it is that it
+could not have been used as evidence on that host. The damaged files were moved to `C:\sru-backup-28dec` and
+Windows made new ones at 16:11:52. No error came after 16:09:23, and the reading stopped at 16:15:19, so that is
+six minutes and not a proof.
+
+### The state the estate was left in
+
+- **What the runs had left behind is gone** from both workstations: the implants, the saved registry hives, the
+  scheduled task, the script the forwarder was made to run, and the shadow copy of 4 December.
+- **The way to SYSTEM that [step 7 found on
+  SPIDERMAN](#after-run-step-7-measured-4-dec-2026---the-fresh-full-re-run) is closed** on both workstations.
+  The everyday user of each host had full control of the Splunk forwarder's folder, and that permission was
+  removed.
+- **The three settings that had not held are set in group policy**, and [they held through a
+  restart](infrastructure/hardening-baseline.md#change-window-28-december-2026).
+- After the restarts every machine was sending, 19 seconds behind at most, and all eight Windows channels
+  arrived from all three hosts. The fault of [22
+  December](#thepunisher-sent-no-windows-logs-for-eight-hours-and-seven-alerts-went-unanswered---22-dec-2026)
+  did not come back.
+
+### The end state of every search
+
+The plan [asks for one of three](README.md#benign-baseline---the-measurement-that-comes-first): scheduled with a
+measured threshold, scheduled with values that belong to this lab, or deleted. A rule whose benign source was never
+exercised [may not call itself measured](benign-baseline.md#conventions-this-measurement-reports-under) on the strength of a zero. No search was deleted, and none is in
+the fourth state which that page adds, for a rule left unscheduled.
+
+| End state | Searches |
+| --------- | -------- |
+| Scheduled, threshold measured (9) | `#1` LOLBin, `#3` Kerberoasting RC4, `#5` Password Spray, `#6` Spray Success, `#7` SAM Hive Dump, `#9` Scheduled Task, `#10` LSASS and `#14` JA4 [in the benign window](benign-baseline.md#results); `#13` RC4 Anomaly [over 60 days](#8-12-and-13-over-60-days) |
+| Scheduled, values belong to this lab (14) | the fourteen in the table below, each with what has to be measured again somewhere else |
+| Scheduled, and silence is the expected result (1) | the honeypot, [the exception the plan names](README.md#the-honeypot-needs-a-rule-or-it-is-just-an-account) |
+
+"Measured" is a statement about false positives and not about coverage: `#1` was never given an attack in v4. And
+two of the nine have fired on something harmless outside that window. `#10` did when Sysmon on the DC started, and
+[is quiet there now](#the-wazuh-suppression-list-works-for-two-of-the-four-readers-it-names). `#6` did on
+the clock error that this lab makes when it goes back to a snapshot, and [stays as it is on
+purpose](#still-owed-to-this-matrix).
+
+| Search | What belongs to this lab | Measure again elsewhere |
+| ------ | ------------------------ | ----------------------- |
+| `#2` C2 Beacon | six OneDrive paths allowed, from two users | every program that calls out from `AppData`, `ProgramData`, `Temp` or `Users\Public`: browser updaters, Teams, installers |
+| `#4` Kerberoasting User-SPN | one account allowed, for one service, from two addresses | which accounts ask for which service as a matter of routine, and from where |
+| `#8` DCSync | no benign rate at all: its input exists [since 28 December](#8-could-not-have-matched-even-with-its-input) | who replicates by right: read-only domain controllers, directory synchronisation, backup |
+| `#11` Kerbrute | 50 requests and 20 names in a minute, never tested by anything harmless, because [this DC writes no `0x6`](#11---kerbrute-user-enumeration-phase-1--silent-structural) | whether the DC writes `0x6` at all, and then how many unknown names a broken client asks for |
+| `#12` Account Lockout | no user ever locked themselves out: [three `4740` in 60 days](#8-12-and-13-over-60-days), all from attack runs | how many lockouts an ordinary week has |
+| `#15` Large Outbound | 10 MB in ten minutes, above [the floor that two users make](#what-this-measures) | the volume per host, and the destinations that take most of it: backup, cloud storage, Defender |
+| `NTLM Authentication Path` | a list of four accounts, and one DC that is unlocked at its own screen | which accounts still use NTLM, and from which machine |
+| WinRM between workstations | the addresses of two workstations | the range of the workstations, and who administers from one |
+| `2050` Defender upload | four files in 60 days, [all of them implants](#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft) | how often the estate's own or rare software is sent, and from which path |
+| `5007` Defender setting weakened | three rows, all from this lab's own change of 10 November | which tool or policy changes these settings as a matter of routine |
+| `1116/1117` Defender detection | 27 rows to 26 December, all from attacks and tests | how many detections an ordinary week has, and how many are only unwanted software |
+| Telemetry Gap, Sensor Feed Stale, Wazuh Sensor Health | 20 minutes without a feed, 5 without a heartbeat, and a list of three Windows hosts. They watch the collection and not an attacker, so [the benign window left them out](benign-baseline-queries.md); each was tested by stopping what it watches or on a real outage | how long each feed is quiet when nothing is wrong, and one's own list of hosts |
+
+### What this day does not show
+
+- **No attack ran after the deployment.** Four rules have alerted on the instance since then. The changed `#2`,
+  `#12`, `#13`, NTLM and WinRM searches returned the right rows when run by hand, and have not yet alerted by
+  themselves.
+- **Two phases still have no rule that alerts on them**: Pass-the-Ticket, and the account enumeration that only
+  Zeek sees.
+- **Alerts still go to nobody.** They are recorded in Splunk, and no notification action is set.
+- **The repaired resource database** has to be read again after the next start.
+- **The DC's firewall log was not seen arriving** in the one quarter of an hour that was read by source type, 14:13
+  to 14:28, when both workstations sent theirs. Its lines used to be late DNS replies being dropped, and [their
+  cause was repaired on 22 December](#the-repair-and-what-it-changes), so silence is what the repair predicts. That
+  the input still works was not tested.
+- **The Splunk licence ends on 29 March 2027.** Without a new one the instance can only go on as [Splunk
+  Free](https://help.splunk.com/en/splunk-enterprise/administer/admin-manual/10.2/configure-splunk-licenses/about-splunk-free), which has no alerting, so none of the 24 rules would raise an alert.
 
 ## Still owed to this matrix
 
@@ -5900,7 +6241,7 @@ was then run verbatim over a window containing its events:
 | `NTLM Authentication Path` | 30 days to 26 Dec | held unscheduled (`enableSched = 0`) by measurement, not preference: 28 `4776` rows, 27 of them `administrator` NTLM successes over nine days whose source was not split out, so scheduled as written it would alert on each. It goes live once that source is excluded by host, not by dropping `administrator` from the watch list - both workstations share a local Administrator hash and a `4776` for a local account is written on the workstation itself, which is the pass-the-hash case the rule exists to see | M - held |
 
 > **Found the same evening:** the source is [the DC's own screen being unlocked](#the-ntlm-source-is-the-dcs-own-screen-being-unlocked), 27 of 27, and the rule
-> reads the wrong field for it. The fix is named there and waits for the next deployment.
+> reads the wrong field for it. The fix is named there and ~~waits for the next deployment~~ was deployed on 28 December.
 
 The `5007` volume flagged above is handled by the rule's own logic, not deferred: over the 30 days
 to 26 December the shipped `WEAKENED`-direction search returns nothing, and over 10 November it
@@ -5944,7 +6285,9 @@ which cannot be.
 is caught by Wazuh `92203` ~~and `92213`, the latter at level 15 - the loudest single event the
 chain produced~~ ([corrected 26 December](#92213-at-level-15-is-powershell-starting-not-the-implant)). Neither has a row, because the table was built from the Splunk app's rule list
 and no Splunk search covers either. A reader checking coverage by this table would conclude the
-lab has nothing for lateral movement or for implant drop, and it has both.
+lab has nothing for lateral movement or for implant drop, and it has both. (Since 28 December 2026 a Splunk search
+[covers WinRM as well](#the-other-rules-over-60-days), and another reads
+[Defender's upload of a file it does not know](#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).)
 
 That is the structural lesson of this column, arrived at twice from opposite directions: **build
 the next one from the shipped detection content, not from one tool's view of it.**
@@ -5973,6 +6316,10 @@ search. The description was updated in `savedsearches.conf` the same day (4 Dec 
 record the measurement; the threshold itself stays at 10 MB because no threshold would have done
 the job, only destination attribution does. It is listed here, crossed out like `#13`, because it
 was a held fix and is now closed - not because a number changed.
+
+**Changed after all, 28 December 2026.** The threshold still stays. The output now names the destination and its share, the throttle
+is per host and destination, and the rule is scheduled. The benign outlier in the row above
+[was not benign](#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).
 
 **One measurement, not a fix: `60205`'s false-positive rate over a clean full day.** It is the
 only thing detecting phase 2a, it is a generic built-in, and the number behind it is currently
@@ -6012,4 +6359,5 @@ plan's step 4. `#6` stays as shipped.
 `#2` and `#15` are owed something beyond their own fix, and it is the same thing. Both have a
 `dest`-shaped hole - `#2` because the CIM model returns `-` where the destination belongs, `#15`
 because its output names ports and not the bytes behind them. In both cases the rule fires and
-the analyst's first question is the one the output cannot answer. Neither is a tuning problem.
+the analyst's first question is the one the output cannot answer. Neither is a tuning problem. (28 December
+2026: closed for `#15`, whose output now names the destination and its share. `#2` still returns `-`.)

@@ -197,6 +197,7 @@ recommendation has to pass.
 > which is what both hosts had for most of the day. The change that does is smaller: drop `beacons > 5` from
 > `#2`. Over 21 lab days that costs [two more OneDrive entries in the allowlist](../coverage-matrix.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session), and
 > the only other row that is not an implant is a test program of the lab's own. The ratio can still be added later as a severity, not as a gate.
+> **Deployed 28 December 2026**, and over 60 days it returns [what was predicted](../coverage-matrix.md#the-other-rules-over-60-days).
 
 **Add a behavioural condition to `#2`, after the hardening run, and stop extending the allowlist.**
 

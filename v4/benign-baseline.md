@@ -133,6 +133,9 @@ was added here, because execution found a case none of them covered:
 | Unscheduled, source not producible here | the rule is sound but this environment does not generate its false-positive class at all, measured rather than assumed |
 | Deleted | the rule is wrong, not merely uncalibrated |
 
+(28 December 2026: all 24 searches are scheduled, so none ended in the third or the fourth of these. [Where each one
+stands](coverage-matrix.md#the-end-state-of-every-search).)
+
 ## What this measurement cannot claim
 
 A false-positive rate measured here is **not** one measured in production, for a specific reason
@@ -448,11 +451,14 @@ counts as clean where the control is non-zero.
 | 8 | DCSync from non-DC | 0 | 778 × `4662` † | scheduled - **but see the correction below: none of those 778 is this rule's input** |
 | 9 | Scheduled Task Persistence | 0 | 1 × `4698` (benign) | scheduled, threshold measured |
 | 10 | LSASS Access | **0** | **78,495** Sysmon EID 10 reads of `lsass.exe` | scheduled, threshold measured |
-| 11 | Kerbrute User Enumeration | 0 | 26 × `4768` | scheduled, threshold measured |
-| 12 | Verify Account Lockout | 0 | lockout policy already in force (see README) | schedulable now |
-| 13 | RC4 Anomaly | 0 | 71 × `4769`, zero RC4 | ~~schedulable after AES-only~~ - **corrected 10 Nov 2026: schedulable only after the DC's own machine Kerberos policy forbids RC4. The three Active Directory levers are preferences and the KDC issues RC4 on demand under all of them, so `0x17` stays a live finding rather than an anomaly. Also, this row's control covers `4769` only - the rule was reading the wrong message type, see [CASE-03](investigations/CASE-03-rc4-wrong-message-type.md)** |
+| 11 | Kerbrute User Enumeration | 0 | 26 × `4768`, not its input either (see below) | scheduled, ~~threshold measured~~ values lab-specific (28 Dec 2026) |
+| 12 | Verify Account Lockout | 0 | lockout policy already in force (see README) | ~~schedulable now~~ scheduled 28 Dec 2026, values lab-specific: nobody locked themselves out in the window or since |
+| 13 | RC4 Anomaly | 0 | 71 × `4769`, zero RC4 | ~~schedulable after AES-only~~ - **corrected 10 Nov 2026: schedulable only after the DC's own machine Kerberos policy forbids RC4. The three Active Directory levers are preferences and the KDC issues RC4 on demand under all of them, so `0x17` stays a live finding rather than an anomaly. Also, this row's control covers `4769` only - the rule was reading the wrong message type, see [CASE-03](investigations/CASE-03-rc4-wrong-message-type.md)** Scheduled 28 Dec 2026 |
 | 14 | Sliver C2 Beacon by JA4 | 0 | Zeek continuous across the window | scheduled, threshold measured |
-| 15 | Large Outbound Transfer | **4 rows** | see below | **unscheduled** |
+| 15 | Large Outbound Transfer | **4 rows** | see below | ~~**unscheduled**~~ scheduled 28 Dec 2026 |
+
+> **This table is the window of 2 and 3 November.** The end state of all 24 searches, as of 28 December 2026, is
+> [in the matrix](coverage-matrix.md#the-end-state-of-every-search).
 
 > **† Corrected, 9 Nov 2026 - the 778 are not rule 8's input.** This row reads as though the rule
 > was measured against a populated event stream. It was not. `Purple - DCSync from non-DC` needs
@@ -470,6 +476,13 @@ counts as clean where the control is non-zero.
 > Worth naming the shape rather than just the fix: a measured number that looks like coverage and
 > is not. The same page already records three false positives the window could not see; this is
 > the inverse - benign volume the window **did** see and that was never relevant.
+>
+> (28 December 2026: the input exists now, and the search [had a second fault](coverage-matrix.md#8-could-not-have-matched-even-with-its-input) that is repaired as well.)
+
+> **Corrected, 28 December 2026 - the 26 in row 11 are not that rule's input either.** It needs `4768` with result
+> `0x6`, and [this domain controller writes none](coverage-matrix.md#11---kerbrute-user-enumeration-phase-1--silent-structural),
+> for an attacker or for a broken client. So the window could not exercise it, and by the rule at the top of this
+> page a zero of that kind does not make a threshold measured.
 
 **The strongest number is rule 10:** zero alerts across 78,495 benign reads of LSASS in a day.
 The exclusions were tuned on 935 sampled reads in v3; they held at eighty times that volume.

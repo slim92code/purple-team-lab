@@ -2,12 +2,18 @@
 
 | | |
 | --- | --- |
-| Alert | `Purple - Large Outbound Transfer` returns three rows. **Two are the attack, one is Windows Update.** |
+| Alert | `Purple - Large Outbound Transfer` returns three rows. **Two are the attack, ~~one is Windows Update~~ one is Defender uploading the implant.** |
 | Fired | 6 Nov 2026 - 16:40, 17:20 and 17:30 buckets CET |
 | Severity | High |
 | MITRE | [T1041 - Exfiltration Over C2 Channel](https://attack.mitre.org/techniques/T1041/) |
-| Verdict | True positive on both transfers. One false positive from a threshold that was never calibrated, and cannot be yet. |
+| Verdict | True positive on both transfers. ~~One false positive from a threshold that was never calibrated, and cannot be yet.~~ The third row is not noise either - see the note below. |
 | Cell | [`#15` in the coverage matrix](../coverage-matrix.md) |
+
+> **Corrected 28 December 2026 - the third row is neither Windows Update nor a download.** It is Defender uploading this lab's own
+> implant to Microsoft, because it had no verdict on the file. So all three rows come from the attack: two are the
+> attacker taking data out, and one is the defence reacting to the tool that did it. The title and the text are left as
+> written, with notes. The evidence is in
+> [the matrix](../coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).
 
 ## 1. What the alert showed
 
@@ -98,6 +104,15 @@ minutes was never calibrated against this estate's normal egress, so expect fals
 Windows Update, OneDrive and browser traffic."* The rule is not malfunctioning. It is reporting
 that a Windows service downloaded something, which is what a volume threshold set at 10 MB does.
 
+> **Corrected 28 December 2026 - not a download, and not benign.** The bytes went out, not in: this rule counts what a host sends. They are Defender
+> uploading `C:\Temp\GlobalProtect_Update.exe`, this lab's own implant, because it had no verdict on it. Event `2050`
+> names the file at 16:48:28, eleven seconds after the second flow began. The same pairing holds for
+> [all four of these uploads in 60 days](../coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).
+>
+> So the third row was the one that mattered most. Of the Splunk rules as they shipped then, no other reacted to the arrival of
+> this implant, which went on to hold a session for 9.2 hours. This case dismissed the row because the address belonged to
+> Microsoft, which says who received the bytes and not what they were.
+
 **A hypothesis of mine that was wrong, recorded because the way it was wrong is instructive.** The
 port list on that row includes NetBIOS 137 and 138, and I proposed that broadcast traffic was
 inflating the total - a plausible mechanism, since broadcast inflates `dc(resp_h)` as well. The
@@ -157,11 +172,13 @@ Visibility without a rule, in the layer best placed to say what was taken. Same 
 
 ## 5. Verdict
 
-**Two true positives and one false positive, from a rule behaving exactly as documented.**
+**Two true positives and ~~one false positive~~ one row that was the defence reacting to the attack (28 December 2026), from
+a rule behaving exactly as documented.**
 
 - Both exfiltrations fire, over both address families, and the IPv6 branch is now measured rather
   than assumed.
-- The third row is a Windows service download, correctly identified, on a placeholder threshold.
+- ~~The third row is a Windows service download, correctly identified, on a placeholder threshold.~~ The third row is Defender
+  uploading the implant (corrected 28 December 2026, see 4.2).
 - The exclusions work.
 - Nothing here is a rule defect. The open item is a number that cannot be derived until the
   estate can reach the internet.
@@ -189,6 +206,10 @@ section named did not materialize, because there was never a number to raise pas
 transfer. The other two "Owed" rows - weighting or dropping the port list, and the Suricata
 signature decision - are untouched by step 8 and remain open.
 
+**Closed, 28 December 2026.** `#15` is scheduled at the same 10 MB. The port list lost its weight: the output now names
+the destination that took most of the bytes, and its share. Suricata [has its signatures](../coverage-matrix.md#suricata-has-signatures-now-and-what-they-cost); whether one of them matches this transfer
+has not been tested.
+
 ## 7. What a reader should take from this
 
 **A volume rule's output cannot be triaged from its own output.** Three rows, one host, fifty
@@ -199,3 +220,7 @@ one of them.
 The transferable habit: **when a threshold rule fires, attribute the volume before judging the
 row.** Not because the rule is untrustworthy, but because "12.5 MB from this host with these
 ports" and "12.5 MB to one Microsoft address" are the same row and different incidents.
+
+**Added 28 December 2026: and do not stop at the address.** This case followed its own advice, attributed the volume to one Microsoft
+address, and closed the row as harmless. The question left out was *why would this host send 12.5 MB there now?* The answer was one
+search away, in a log channel that was already in the index.

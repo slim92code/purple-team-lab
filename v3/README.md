@@ -534,6 +534,15 @@ Most of these are the starting point v4 rebuilds. Two were closed in place after
 instead of being carried forward: the Sysmon config blind spot on 25 Oct and the Wazuh
 ingestion gap on 29 Oct, and are marked where they appear below.
 
+> **Added 28 December 2026, now that v4 has been run: three things below went another way.**
+>
+> - The firewall was set on each host. [The group policy was never built](../v4/README.md#firewall-baseline-gpo), and there is
+>   no domain-isolation gate.
+> - `SQLService` was not moved to a gMSA. It [stays as it is on
+>   purpose](../v4/risk-register.md#the-five-deliberate-gaps-with-their-measured-outcome), and whether its `Description` was cleared is not recorded in v4.
+> - v4 did not raise the password length. A policy with a minimum of 14 characters [had applied to `Domain Users` since 4
+>   June](../v4/README.md#deliberate-residual-gaps), and the 7 is what the domain's default policy says.
+
 **The hardening baseline is partial and inconsistent.** That is the starting point v4
 rebuilds: CIS-aligned SMB signing, LSA Protection, WDigest/LLMNR off, and a GPO firewall
 baseline with a domain-isolation gate, with WinRM east-west left open as the monitored

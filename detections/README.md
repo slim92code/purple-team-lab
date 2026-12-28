@@ -15,7 +15,7 @@ detections/
     ├── purple_lab/                  # deployable Splunk app -> copy to etc/apps/
     │   ├── default/
     │   │   ├── app.conf
-    │   │   ├── savedsearches.conf   # 21 searches, macro-free (2 CIM, 14 Windows, 2 Zeek, 3 pipeline health); instance runs 21/17 since 26 Dec, see below
+    │   │   ├── savedsearches.conf   # 24 searches, all scheduled, macro-free (2 CIM, 16 Windows, 3 Zeek, 3 pipeline health); the instance runs the same since 28 Dec 2026
     │   │   ├── props.conf           # Sysmon timestamp fix (lab_issues.md #10), keyed on source::
     │   │   └── transforms.conf      # windows_hosts lookup used by the Telemetry Gap search
     │   ├── lookups/windows_hosts.csv
@@ -27,22 +27,30 @@ detections/
 
 ## Install (works out-of-the-box)
 
-Scheduled searches and alerting are Enterprise features. On Splunk Free the app installs and
-every search runs on demand, but `enableSched = 1` has no effect and nothing fires on its
-own. That is the difference between the two lab versions: v2 ran on Free and is documented
-as queries, v3 runs on Enterprise and its alerts fire on schedule. Check which you have
+Alerting is an Enterprise feature. On Splunk Free the app installs and every search runs on demand, but
+[alerting is not available](https://help.splunk.com/en/splunk-enterprise/administer/admin-manual/10.2/configure-splunk-licenses/about-splunk-free),
+so nothing alerts on its own. That is the difference between the two lab versions: v2 ran on Free and is
+documented as queries, v3 runs on Enterprise and its alerts fire on schedule. Check which you have
 with `| rest /services/licenser/groups | table title, is_active`.
 
-**Search count - the one source of truth (updated 26 Dec 2026; other files link here).** This app
-ships **21 searches, 17 of them scheduled**, in the repo, and after the 26 December deployment the
-running Splunk **instance** carries the same: `| rest` reads back **21 searches, 17 scheduled**. The
-three rules added 10 Nov - `NTLM Authentication Path`, `Defender Protection Setting Weakened (5007)`,
-`Defender Threat Detected or Remediated (1116/1117)` - were held unscheduled until the before, step 7
-and step 9 runs were complete, then deployed on 26 December; `5007` and `1116/1117` are scheduled, and
-`NTLM Authentication Path` is left `enableSched = 0` until its 27 background `administrator` NTLM
-successes are attributed by source (they were, the same evening: [the DC's own screen being
-unlocked](../v4/coverage-matrix.md#the-ntlm-source-is-the-dcs-own-screen-being-unlocked); the fix waits for the next deployment). So **four of the 21 are unscheduled** (`Verify Account Lockout`,
-`RC4 Anomaly`, `Large Outbound Transfer`, `NTLM Authentication Path`). It now covers every alert that
+The lab's own licence is Splunk Developer Personal, valid to **29 March 2027**. Without a new one after that
+date the instance can only go on as Splunk Free, and no rule here raises an alert.
+
+**Search count - the one source of truth (updated 28 Dec 2026; other files link here).** This app
+ships **24 searches, all 24 scheduled**, and the running Splunk **instance** carries the same: after the deployment of
+28 December, version 1.1.1, `| rest` reads back **24 searches, 24 scheduled**. Every one of them has
+[an end state in the v4 matrix](../v4/coverage-matrix.md#the-end-state-of-every-search).
+
+What changed that day: the four that were still unscheduled (`Verify Account Lockout`, `RC4 Anomaly`,
+`Large Outbound Transfer`, `NTLM Authentication Path`) were scheduled, each after a measurement over 60 days; `C2 Beacon` lost its minimum of six connections; `DCSync from non-DC` was
+[repaired](../v4/coverage-matrix.md#8-could-not-have-matched-even-with-its-input), because it could never have matched; and three were added, for
+[WinRM between workstations](../v4/coverage-matrix.md#the-other-rules-over-60-days), for [a decoy account](../v4/coverage-matrix.md#the-honeypot-exists-and-so-does-its-rule), and for
+[Defender uploading a file it does not know](../v4/coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).
+
+Before that, from 26 to 28 December, the count was 21 and 17: the three rules of 10 November had just been deployed, and
+`NTLM Authentication Path` was held back until [the source of its background rows](../v4/coverage-matrix.md#the-ntlm-source-is-the-dcs-own-screen-being-unlocked) was known.
+
+It now covers every alert that
 ran in the v3 lab: the JA4 C2 beacon and the large-outbound-transfer check were written ad hoc during
 the run and had no Splunk search here until they were added afterwards. Screenshot 11 in
 [`v3/README.md`](../v3/README.md) maps the lab's six against what ships.
@@ -200,7 +208,8 @@ description says why: the threshold is an uncalibrated placeholder, and shipping
 enabled alert is how a queue fills with noise. Two copies of
 `V3 - Suspicious Large Outbound Transfer` were running that check at **50 KB**, enabled, every
 five minutes. The decision not to ship it had been made, written down, and quietly overtaken
-by two copies that could not be seen from one account.
+by two copies that could not be seen from one account. (The threshold was measured on 4 December
+2026 and the rule is scheduled since 28 December.)
 
 All thirteen now carry `disabled = 1`. They are left on disk rather than deleted because the
 case files cite those names as what the analyst saw during the run, and that provenance is
@@ -252,8 +261,9 @@ TA. Verified live: a OneDrive EID 3 from `C:\Users\...\AppData` mapped into
 `Network_Traffic.All_Traffic`, and the C2 beacon search ran against the populated model
 without error. The one shipped search that filtered the old Sysmon `source`,
 `Purple - LSASS Access`, was widened to match both forms; the fields extract identically from
-the XML format, so nothing else changed. The C2 beacon stays unscheduled pending a per-env
-AppData allowlist - the model is no longer the blocker, the false-positive calibration is.
+the XML format, so nothing else changed. ~~The C2 beacon stays unscheduled pending a per-env
+AppData allowlist - the model is no longer the blocker, the false-positive calibration is.~~ (Scheduled since 3 Nov 2026,
+with that allowlist.)
 The full write-up is in [v4/README.md](../v4/README.md).
 
 The other eleven detections filter on `source=` rather than `sourcetype=`, which is why they
@@ -340,7 +350,9 @@ Pass-the-Ticket step of the v3 run obtained a `4768` TGT for it at `0x17`.
 > **DC's own machine Kerberos policy** refuses an explicit downgrade. So rule 2 covered a live
 > condition for the whole project up to that date, and the condition closed by one registry value
 > on one host, not by the account properties any of this pack's notes point at. Measurement in
-> [the v4 matrix](../v4/coverage-matrix.md). The roast came
+> [the v4 matrix](../v4/coverage-matrix.md). (Corrected 28 December 2026: the first of the three
+> [was not tested](../v4/coverage-matrix.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour),
+> because its value was written where the KDC does not look for it. The rest stands.) The roast came
 back AES because `GetUserSPNs` requested no specific etype and the KDC issued the strongest
 one both sides shared. Rule 2 therefore still covers the explicit downgrade, which this
 domain ~~would honour~~ **honoured until 10 Nov 2026** (lever 4 now makes the KDC refuse RC4 - see
@@ -358,7 +370,9 @@ worth knowing which half your environment exposes before trusting either alone.
 
 Rule 12 carries an approved-source list that has to be filled in per environment. Zeek
 `conn.log` cannot tell a jump host from a workstation, so without that list the rule matches
-every WinRM session rather than only east-west ones.
+every WinRM session rather than only east-west ones. Since 28 December 2026 it has a Splunk counterpart,
+`Purple - WinRM Lateral Movement (workstation to workstation, Zeek)`, which names the two workstations instead of
+excluding a list, and does not filter on the connection state.
 
 Rule 13 needs the **FoxIO JA4 package** (`zkg install zeek/foxio/ja4`). `ja4` is not a base
 Zeek field, so without the package `ssl.log` has no such column and the rule cannot fire. Its
@@ -372,8 +386,8 @@ shipped `enableSched = 0` and were held until the before, step 7 and step 9 runs
 reason `#13`'s fix was: enabling a new detection between the before and after columns changes what the
 after column can see. They were deployed on 26 December (see the search-count note above); `5007` and
 `1116/1117` are scheduled, and `NTLM Authentication Path` stays `enableSched = 0` until its background
-`administrator` NTLM successes are attributed by source, which happened the same evening (see the
-search-count note above).
+`administrator` NTLM successes are attributed by source, which happened the same evening. Since 28 December
+it is scheduled too.
 
 | Rule | Reads | Why it exists |
 | ---- | ----- | ------------- |
@@ -384,6 +398,19 @@ search-count note above).
 All three were verified against their known events on the day they were written, and the third
 returned a row nobody looked for: a detection with **no** remediation, which is the case it keeps
 `1116` and `1117` grouped in order to expose.
+
+### Three rules added 28 Dec 2026, after the last run
+
+Held back for the same reason, or found on the last day. Each was run over 60 days before it was scheduled.
+
+| Rule | Reads | Why it exists |
+| ---- | ----- | ------------- |
+| `Purple - WinRM Lateral Movement (workstation to workstation, Zeek)` | Zeek `conn.log`, port 5985 | Rule 12 above had matched the data in two runs and nothing ran it. In 60 days: 19 connections, 17 of them the attack and 2 a firewall test |
+| `Purple - Honeypot SPN Ticket Request` | `4769` for the decoy, and any logon as the decoy | An account that nothing uses, with an SPN. One request is the alert. No threshold and no exclusions, so silence is the normal result and proves nothing. Tested with `klist get` |
+| `Purple - Defender Uploaded an Unknown File (2050)` | Defender `2050` | Defender had no verdict on a file and sent it to Microsoft. In 60 days it happened four times, and all four files were implants of this lab. One of them ran for nine hours on 6 November with no scheduled rule seeing it |
+
+**The decoy's name is public here.** Choose another one in your own estate, and change it in both places in the search. Of the three
+only the first has a Sigma form. `2050` and the decoy are one-line matches on fields that this instance parses itself.
 
 ## The pipeline-health search, and the one bug found by reading
 
@@ -466,7 +493,8 @@ The Zeek deployment here is otherwise stock, which is why no sensor config ships
 repo; Suricata is stock too, and the Suricata evidence cited in v3 is its built-in protocol
 logging and anomaly events rather than signatures written for this lab. It could not have been anything
 else: the sensor [has never had a signature loaded](../v4/coverage-matrix.md#suricata-has-never-had-a-signature-loaded) (measured 26 December
-2026).
+2026). It has them [since 28 December](../v4/coverage-matrix.md#suricata-has-signatures-now-and-what-they-cost), from the stock rule file, and
+none of them written for this lab.
 
 Rule 11 had the same defect as the Wazuh rule documented in [v3](../v3/README.md): a filter
 that could not match. Its machine-account exclusion was written `client|endswith: '$'`, but

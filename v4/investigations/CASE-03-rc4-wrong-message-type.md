@@ -227,6 +227,9 @@ question is answered too.
 > interactive logon falls back to NTLM and succeeds while the Kerberos evidence disappears
 > entirely; a tool asking specifically for a Kerberos TGT has nothing to fall back to, which is why
 > the prediction is still reasonable. See [the matrix](../coverage-matrix.md).
+> (Corrected 28 December 2026: the first of the three [was not
+> tested](../coverage-matrix.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour), because its
+> value was written where the KDC does not look for it. The rest stands.)
 
 
 ## 7. What a reader should take from this

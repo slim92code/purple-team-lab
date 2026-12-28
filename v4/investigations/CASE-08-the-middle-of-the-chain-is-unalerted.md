@@ -233,6 +233,11 @@ telling anyone.
 Held until after the hardening run, with one exception: **correcting the matrix's phase-7 wording
 is not a rule change** and has been done.
 
+> **28 December 2026: the WinRM rows are closed, the Pass-the-Ticket row is not.** The rule
+> [runs in Splunk](../coverage-matrix.md#the-other-rules-over-60-days). It names the two workstations instead of keeping a list of approved sources, and it does not
+> filter on the connection state, so the reset connection counts. Over 60 days it returns both attack runs and one test. Of this case's
+> gaps one is left: nothing alerts when a stolen ticket is used.
+
 **And the after-run gains a prediction.** AES enforcement should make the Pass-the-Ticket fail
 outright - `Rubeus asktgt` with an RC4 key against a KDC that enforces AES has nothing to
 negotiate. So this phase has two things to measure next time rather than one: whether a rule
@@ -249,6 +254,9 @@ catches the attempt, and whether the attempt still works.
 > interactive logon falls back to NTLM and succeeds while the Kerberos evidence disappears
 > entirely; a tool asking specifically for a Kerberos TGT has nothing to fall back to, which is why
 > the prediction is still reasonable. See [the matrix](../coverage-matrix.md).
+> (Corrected 28 December 2026: the first of the three [was not
+> tested](../coverage-matrix.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour), because its
+> value was written where the KDC does not look for it. The rest stands.)
 
 
 ## 7. What a reader should take from this

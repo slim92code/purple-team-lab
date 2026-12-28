@@ -21,6 +21,10 @@ This report answers **how far it went**. Whether each individual alert was real 
 >    9.2 on THEPUNISHER with no rule seeing them.
 >    ([evidence](coverage-matrix.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session))
 >
+> **Added 28 December 2026.** A fifth, about the implant that ran on THEPUNISHER from 16:48. Defender had no verdict on it and
+> [sent it to Microsoft for analysis](coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft), 49 seconds after it was written, and logged that as event
+> `2050`. Wazuh had seen the file arrive too, at the level 6 of point 3. No rule read `2050` then.
+>
 > The "6 of 9" in the table below counts the first reading and was not recounted.
 
 ---
@@ -225,6 +229,10 @@ and
 altering a rule between the before and after columns destroys the comparison those columns exist
 to produce. The list of what is owed, and why each item waits, is in
 [the matrix](coverage-matrix.md#still-owed-to-this-matrix).
+
+> **28 December 2026.** The hardening runs are over and [the held changes are in](coverage-matrix.md#change-window-28-december-2026). Of the gaps above,
+> the lateral session, the C2 session that stays, and the rule in no inventory are closed. The notification action, the
+> Pass-the-Ticket rule and the enumeration rule are still open.
 
 ---
 

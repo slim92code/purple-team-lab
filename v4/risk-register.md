@@ -9,7 +9,7 @@ left unchanged in the README so it stays auditable.
 This file adds the half that only exists after the runs: **what each gap actually did** when the kill
 chain worked through it. The verdicts are transcribed from [the coverage
 matrix](coverage-matrix.md#consolidated-verdicts---before-step-7-step-9-side-by-side); this register
-makes no detection claim that the matrix does not. Last updated 26 December 2026.
+makes no detection claim that the matrix does not. Last updated 28 December 2026.
 
 A gap here is realistic, chosen, and load-bearing for a phase. It is not a bug and not a finding. The
 finding is whether the attack that the gap admits is then seen by a detection, and that is what the
@@ -21,7 +21,7 @@ right-hand column records.
 | --- | ------------------- | ----------------- | ---------------------- |
 | One legacy service account (`SQLService`) stays human-managed with an SPN | Applications that cannot use gMSA are the most common real exception | Kerberoasting (4a) | Attack viable in before and step 7: the service ticket was obtained. Detection holds: `#4` (etype-agnostic) **fires**, `#3` (RC4-specific) is **silent by design** because the ticket was AES, `#13` is **silent**. Parity before vs step 7. |
 | Lockout enforced, but the spray stays under the threshold | One password per account per window is what real spray does | Password spray (2) | Attack viable in before and step 7: `fcastle` recovered. `#6` Spray Success **fires**; `#5` Password Spray is **silent**, and the reason is sharper than the threshold (see below). `#12` lockout fires but its output is unusable. |
-| WinRM left reachable east-west between workstations | The deliberate, monitored pivot the lateral-movement detection watches | Lateral movement (7) | Attack viable in before and step 7: the pivot succeeds, a second session lands on THEPUNISHER. **No Splunk coverage** - the rule is Sigma-only and not deployed. Wazuh's own `92110` [alerted in both runs](coverage-matrix.md#winrm-was-alerted-on-in-both-runs-at-level-4), at a level nobody reads. A failure here would be the regression, not the success. |
+| WinRM left reachable east-west between workstations | The deliberate, monitored pivot the lateral-movement detection watches | Lateral movement (7) | Attack viable in before and step 7: the pivot succeeds, a second session lands on THEPUNISHER. **No Splunk coverage** - the rule is Sigma-only and not deployed. Wazuh's own `92110` [alerted in both runs](coverage-matrix.md#winrm-was-alerted-on-in-both-runs-at-level-4), at a level nobody reads. A failure here would be the regression, not the success. **Since 28 December a Splunk rule [is deployed](coverage-matrix.md#the-other-rules-over-60-days)**; it returns both runs when it is run over them, and it was not there while they ran. |
 | Credential Guard on one endpoint, not both | Uneven rollout is the norm | LSASS access (8) | The control could not be built as written (see below); `RunAsPPL` took its place. Measured delta: before `#10` **fires** on an un-hardened THEPUNISHER; step 7 and step 9 THEPUNISHER is **blocked** (PPL, no telemetry) and SPIDERMAN is **silent** (no privilege). This is the one before/after reversal in the whole matrix. |
 | PowerShell logging on, application allowlisting off | Extremely common combination | PowerShell execution (3, LOLBin) | **Never exercised.** Phase 3 was not run in any column (`N/E` across before, step 7, step 9), so this committed gap has a rationale and no measurement behind it. Recorded as owed, not as closed. |
 
@@ -58,9 +58,10 @@ through. They are collected here so the register is the one place that holds eve
 - **IPsec domain isolation, LAPS and gMSA were dropped from the plan**, because no detection in this
   estate would show the difference between having them and not. Dropping a control that changes no
   measurement is a scoping decision, not a gap in coverage, but it is recorded as accepted risk.
-- **The honeypot service account and its rule do not exist.** The plan named a decoy SPN that any
+- ~~**The honeypot service account and its rule do not exist.** The plan named a decoy SPN that any
   Kerberos request would incriminate; nothing in `detections/` keys on a honeypot or decoy SPN, so the
-  one detection that would have been true-positive by construction is absent.
+  one detection that would have been true-positive by construction is absent.~~ **Closed 28 December 2026:**
+  [both exist and a test request raised the alert](coverage-matrix.md#the-honeypot-exists-and-so-does-its-rule). They were absent from all three runs.
 - **PowerShell transcription is not set.** Script-block and module logging are on and verified across
   all three hosts; transcription is owed and belongs to step 8 rather than the hardening bundles.
 - **AMSI is an uncounted blocking layer.** The lab's own v2 playbook records AMSI stopping the DCSync
@@ -71,14 +72,41 @@ through. They are collected here so the register is the one place that holds eve
 ## Found on 26 December, and not chosen
 
 The gaps above were accepted. These three were not known about until the
-[read-only pass](coverage-matrix.md#read-only-pass-over-the-index-and-the-hosts-26-december-2026), and each has a fix waiting for the next change window.
+[read-only pass](coverage-matrix.md#read-only-pass-over-the-index-and-the-hosts-26-december-2026), ~~and each has a fix waiting for the next change window~~
+and all three were fixed in [the change window of 28 December](coverage-matrix.md#change-window-28-december-2026).
 
 - **A C2 session that connects once and stays is seen by no rule.** `#2` and `#14` count repeated connections.
   Three sessions of 9 to 14 hours went unseen in the before run.
+  **Fixed:** `#2` needs one connection now. A program outside the user-writable folders it watches still gets past it.
 - **Suricata has never had a signature loaded.** It looks for its rule file in the wrong directory. Its flow,
   protocol and anomaly records are good; anything said about its signatures is not.
+  **Fixed:** [52,795 rules are loaded](coverage-matrix.md#suricata-has-signatures-now-and-what-they-cost). No attack has been run against them, and no saved search
+  reads what they write.
 - **The DCSync rule is scheduled and has no input.** The audit subcategory it reads was switched on in November
   and [did not hold](infrastructure/hardening-baseline.md#why-the-three-did-not-hold-read-26-december-2026).
+  **Fixed:** the auditing is set by group policy, and the search, which [could not have matched](coverage-matrix.md#8-could-not-have-matched-even-with-its-input) either, reads
+  the right part of the event. It has alerted on a harmless test.
+
+## Left open on 28 December
+
+- **Alerts reach nobody.** All 24 searches are scheduled and record their alerts in Splunk. None sends anything. On
+  22 December [seven alerts in a row](coverage-matrix.md#thepunisher-sent-no-windows-logs-for-eight-hours-and-seven-alerts-went-unanswered---22-dec-2026) went unread for that reason.
+- **Pass-the-Ticket and Kerberos enumeration have no rule.** The evidence for both is in the index.
+- **The Splunk licence ends on 29 March 2027.** Without a new one the instance can only go on as Splunk
+  Free, which [has no alerting](https://help.splunk.com/en/splunk-enterprise/administer/admin-manual/10.2/configure-splunk-licenses/about-splunk-free), so the whole pack goes quiet, and the rules that watch for silence go quiet with it.
+- **The local `Administrator` is enabled on both workstations**, read on 28 December. In step 7 the two had
+  [the same password hash](coverage-matrix.md#phase-9b---sam-hive-dump-thepunisher-frankcastle---measured-4-dec-2026), so what is taken from one opens the other. Whether they still do was not read, and LAPS, which
+  exists for this, was dropped from the plan.
+- **THEPUNISHER runs with User Account Control off**, since v2.
+- **HYDRA-DC is years behind on updates, and updates are still frozen on all three Windows hosts.** The DC's build,
+  `20348.169`, is [older than January 2022](coverage-matrix.md#the-lever-that-works-is-the-policy-not-the-service). The workstations
+  are at October 2025, the month in which support for Windows 10 ended. The freeze was declared to the end of step 9, and nothing has
+  lifted it.
+- **HYDRA-DC is set to take its time from the attacker's machine.** Its time source is `192.168.182.133`, which is Kali:
+  [found during the benign window](benign-baseline.md#4-measured-during-the-window-2-nov-2026) and still so on 25 December. The domain
+  follows the clock of its DC, and a logon in Kerberos depends on that clock.
+- **Two of the four readers of LSASS on Wazuh's suppression list [have not been shown to be suppressed](coverage-matrix.md#the-wazuh-suppression-list-works-for-two-of-the-four-readers-it-names)**,
+  `csrss.exe` and `wininit.exe`. If they are not, the cost is two false alerts at a restart.
 
 ## What this register does not cover
 

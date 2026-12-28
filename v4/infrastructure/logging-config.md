@@ -1,8 +1,9 @@
 # v4 logging and sensor configuration
 
 This file records the logging-stack changes v4 makes, with before/after and why,
-as each is built. It is not complete - the Zeek JSON switch and the Splunk
-per-channel sourcetypes are later steps and are marked pending below.
+as each is built. ~~It is not complete - the Zeek JSON switch and the Splunk
+per-channel sourcetypes are later steps and are marked pending below.~~ (28 December 2026: what became of
+those two is [below](#pending).)
 
 ## Sensor persistence - the NDR capture interface and Zeek autostart
 
@@ -139,16 +140,43 @@ cross-check. It does **not** cover `wazuh-vm`, which sends only `wazuh` alerts a
 an alert fires - a single, event-driven feed cannot be told apart from a dead host from the
 indexer alone. Closing that needs a second heartbeat feed on `wazuh-vm`; scoped below.
 
+## Suricata signatures - loaded 28 December 2026
+
+**Status: loading, with a first alert and 88 minutes of noise measured. No attack has been run against them.**
+
+Suricata 6.0.4 on `security-vm` had been running [without one signature](../coverage-matrix.md#suricata-has-never-had-a-signature-loaded) at every start its log still
+holds, the oldest from 23 September. `suricata-update` writes to `/var/lib/suricata/rules`, and `suricata.yaml` read `/etc/suricata/rules`.
+
+| | Before | After |
+| --- | --- | --- |
+| `default-rule-path` | `/etc/suricata/rules` | `/var/lib/suricata/rules` |
+| signatures in the start-up log | 0 processed | 52,795 rules loaded, 0 failed |
+| `HOME_NET` | `192.168.182.0/24`, Kali included | `.0` to `.159` without `.132` and `.133`, so every machine of the lab except Kali |
+
+`HOME_NET` matters because `EXTERNAL_NET` is everything else, and many signatures are written from outside to inside. With the attacker
+counted as inside, those could never match:
+
+```yaml
+HOME_NET: "[192.168.182.0/25,192.168.182.128/30,192.168.182.134/31,192.168.182.136/29,192.168.182.144/28]"
+```
+
+**The cost:** the start takes about two minutes now, and the machine uses 1.2 of its 3.8 GiB of memory. The previous file is kept
+beside it as `suricata.yaml.bak-28dec`. [What it alerts on in a quiet lab](../coverage-matrix.md#suricata-has-signatures-now-and-what-they-cost) is in the matrix.
+
+`security-vm` shows UTC, an hour behind the workstations and Splunk. Its clock is right.
+
 ## Pending
 
 - ~~**A second heartbeat feed on `wazuh-vm`**~~ - **done 2 Nov 2026**, and the remedy as
   written here was wrong. See "Single-feed sensor host" below.
 - ~~**Forwarder hygiene on `security-vm`**~~ - **done 2 Nov 2026**. See "Zeek log filter" below.
 - **Zeek JSON output** via the Splunk Add-on for Zeek, so fields are TA-extracted
-  rather than parsed positionally from `_raw`. (v4 README, "Logging improvement".)
-- **Per-channel Windows sourcetypes** in the forwarder so the Sysmon add-on's CIM
+  rather than parsed positionally from `_raw`. (v4 README, "Logging improvement".) [Left out of
+  v4](../README.md#logging-improvement-over-v3) on 2 Nov 2026, so the Zeek rules still depend on the order of the columns in the raw log.
+- ~~**Per-channel Windows sourcetypes** in the forwarder so the Sysmon add-on's CIM
   mappings apply and `Network_Traffic` populates. (v4 README, "Forwarder sourcetypes
-  and CIM".)
+  and CIM".)~~ - **done 31 Oct 2026**, with one line on the Sysmon input, `renderXml = 1`. See [the
+  rollout](../README.md#rolled-out-and-verified-31-oct-2026---the-cim-gap-is-closed).
 
 ## Single-feed sensor host - a heartbeat for `wazuh-vm` (2 Nov 2026)
 

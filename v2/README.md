@@ -215,7 +215,8 @@ This is a lab, not production.
   produce the telemetry for that technique, and the detections are what the lab is about.
   [v3](../v3/) fixes the entry point: the spray lands on `pparker`, a standard domain user,
   who then Kerberoasts a Domain Admin SPN 98 seconds later, which is a real escalation.
-  [v4](../v4/) moves the service account to a gMSA.
+  ~~[v4](../v4/) moves the service account to a gMSA.~~ (Corrected 28 December 2026: v4 [kept it as it is on
+  purpose](../v4/risk-register.md#the-five-deliberate-gaps-with-their-measured-outcome).)
 - **Defender is enabled, but three paths are excluded and UAC is off on one host.** The
   exclusions are `C:\Temp`, `C:\Windows\` (the entire Windows folder) and
   `C:\Windows\Tasks`, set by GPO ([`01_lab_setup.md` §7](01_lab_setup.md)), so payload

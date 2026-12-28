@@ -10,9 +10,10 @@ than quietly fixed.
 Detection-as-code lives at the repo root. Each lab iteration has its own folder.
 
 Status: [v2](v2/) complete, [v3](v3/) complete, [v4](v4/) in progress - its
-[predictions are on record](v4/README.md), the pre-hardening baseline and the un-hardened
-kill-chain run are both measured, all five hardening bundles are applied and measured per-bundle,
-and the run after hardening was measured on 4 December. One more run is ahead.
+[predictions are on record](v4/README.md), all five hardening bundles are applied and measured
+per-bundle, and the kill chain has been run and measured three times: before hardening (6 November),
+after it (4 December), and, for phases 8 to 12, again with steady internet (25 and 26 December). The rule
+changes held back for that comparison are deployed.
 
 Built and measured by me. Details in [Notes](#notes).
 
@@ -27,7 +28,7 @@ measured.
 | ----- | ---------- |
 | [`detections/sigma/`](detections/sigma) | 13 vendor-agnostic Sigma rules: 10 host, 3 network/Zeek |
 | [`detections/wazuh/local_rules.xml`](detections/wazuh/local_rules.xml) | 7 Wazuh rules: LSASS detection, built-in false-positive tuning, scheduled-task gap, and pipeline-health (alert-delivery) monitoring |
-| [`detections/splunk/purple_lab/`](detections/splunk/purple_lab) | Deployable Splunk app, 21 saved searches, 17 scheduled (deployed to the instance 26 Dec 2026, which `| rest` confirms at 21/17; `NTLM Authentication Path` is the one of the three 10-Nov rules left unscheduled until its fix is deployed - [see detections/README.md](detections/README.md) for the repo-vs-instance count and the sourcetype breakdown). Scheduled detections ship with alert trigger and throttle settings; add your own notification action |
+| [`detections/splunk/purple_lab/`](detections/splunk/purple_lab) | Deployable Splunk app, 24 saved searches, all scheduled (deployed to the instance 28 Dec 2026, which `\| rest` confirms at 24/24 - [see detections/README.md](detections/README.md) for the count over time and the sourcetype breakdown). Scheduled detections ship with alert trigger and throttle settings; add your own notification action |
 | [`detections/attack_navigator_layer.json`](detections/attack_navigator_layer.json) | MITRE ATT&CK Navigator coverage layer, 15 techniques across v2 and v3 |
 | [`config/`](config/) | Sysmon config including the `NetworkConnect` gap fix, and what the hosts actually run |
 
@@ -37,7 +38,7 @@ measured.
 | ------- | --------------- | ------ |
 | [v2](v2/) | Sysmon + Splunk SIEM | Complete. [Playbooks and screenshots](v2/README.md) |
 | [v3](v3/) | + Zeek/Suricata NDR, Wazuh EDR | Complete. [Summary](v3/README.md), [technical report, 32 pp. (EN)](v3/Purple_Team_Report_v3_EN.pdf) |
-| [v4](v4/) | v3 stack on a hardened, CIS-aligned baseline | In progress. [Plan and measurements](v4/README.md) - baseline and before-run measured, all five hardening bundles applied and measured, after-run measured, one more run ahead |
+| [v4](v4/) | v3 stack on a hardened, CIS-aligned baseline | In progress. [Plan and measurements](v4/README.md) - baseline and before-run measured, all five hardening bundles applied and measured, all three runs measured, every held rule deployed (28 Dec 2026) |
 
 ### v2 - baseline
 
@@ -108,10 +109,11 @@ rule, and the kill chain run against the un-hardened estate with each detection 
 **All five bundles have since been applied and measured** - audit policy, credential protection,
 account and Kerberos, execution controls and network protocols, three of them split in two so that
 controls predicted to break the same thing could be told apart. The full kill-chain re-run and the
-second benign window followed on 4 December. One run is still ahead, on the hardened estate with
-steady internet: in both runs so far it kept dropping out, for a reason found and repaired on 22
-December. Each measurement is in its own dated section on that page, kept separate from the 24
-October predictions.
+second benign window followed on 4 December. In both runs the internet kept dropping out, for a
+reason found and repaired on 22 December, so phases 8 to 12 were run a third time on 25 and 26
+December, with steady internet, and every verdict came out the same. On 28 December everything held
+back for the comparison [was applied in one day](v4/coverage-matrix.md#change-window-28-december-2026).
+Each measurement is in its own dated section on that page, kept separate from the 24 October predictions.
 
 **Three of the five bundles turned out to be substantially already applied**, which changes what
 this project measures. The "before" column was not describing an un-hardened domain but a
@@ -120,10 +122,10 @@ therefore not "does hardening improve detection" but **"what does an estate actu
 what its own documentation says it runs"** - and every instance of the gap was found by measuring
 rather than by reading a plan.
 
-The [before/after coverage matrix](v4/coverage-matrix.md) has both columns. The first covers fifteen
+The [before/after coverage matrix](v4/coverage-matrix.md) has a column for each run. The first covers fifteen
 attack-facing searches, twelve measured against the un-hardened estate and three not executable,
 each cell carrying the query that produced it and the raw result. The second was measured on 4
-December, after hardening. Written against the first: nine
+December, after hardening, and the third on 25 and 26 December. Written against the first: nine
 [alert-triage case files](v4/investigations/), two [hunts](v4/hunts/), and one
 [incident report](v4/incident-report.md) that scopes how far the intrusion got rather than
 re-litigating each alert.
@@ -137,24 +139,29 @@ reading of the same logs on 26 December changed that. The lateral session had ra
 a level nobody reads, the data pull was an implant being delivered and Defender removed it, and of the
 three only the stolen ticket had no alert in any layer. The same reading found a real gap in its place: both C2 rules count reconnects, and
 [three live C2 sessions of 9 to 14 hours](v4/coverage-matrix.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session) were seen by neither.
+Since 28 December one of those two rules needs only a single connection.
 
 Seven of the twelve fire. The useful number is that **four of those seven are defective in ways a
 tick in the column would have hidden** - one cannot say which account was locked, one fires on
-benign clock skew, one has a gap in its allowlist, one is on an uncalibrated threshold a single
-Windows download clears. None of the five silent cells is silent because the rule is wrong, which
+benign clock skew, one has a gap in its allowlist, one is on an uncalibrated threshold ~~a single
+Windows download clears~~. (28 December: what cleared it was not a download but
+[Defender sending the implant itself to Microsoft](v4/coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).)
+None of the five silent cells is silent because the rule is wrong, which
 is the opposite of the v3 result: these fail by being imprecise rather than broken, and that is
 harder to see from a verdict alone.
 
-Three of the four false positives share a cause worth naming on its own. Each is triggered by a
-condition the 24-hour benign window did not contain - a Sysmon restart, a fourth OneDrive binary,
-real internet egress - so the baseline that measured "zero false positives across 78,495 reads"
-measured that correctly and still supports a narrower claim than it was read as making.
+~~Three of the four~~ Two of the three false positives share a cause worth naming on its own. Each is
+triggered by a condition the 24-hour benign window did not contain - a Sysmon restart, a fourth
+OneDrive binary, ~~real internet egress~~ - so the baseline that measured "zero false positives across
+78,495 reads" measured that correctly and still supports a narrower claim than it was read as making.
 
 **One finding recurs across the hardening work and is worth stating on its own.** Repeatedly, across
 different products (the [matrix](v4/coverage-matrix.md) enumerates the instances), a control
 reported success and held no state: a Splunk rule correct on disk and
-stale in memory until reloaded; a domain-wide Kerberos setting that turns out to be a *preference*
-the KDC overrides on request; `Add-MpPreference` storing ASR rules nowhere and returning no error;
+stale in memory until reloaded; a domain-wide Kerberos setting that ~~turns out to be a *preference*
+the KDC overrides on request~~ was written where the domain controller [does not look for
+it](v4/coverage-matrix.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour) (corrected 28 December
+2026); `Add-MpPreference` storing ASR rules nowhere and returning no error;
 three Windows services that cannot be configured even by an administrator; and a firewall log
 enabled on every profile, watched by the forwarder, writing into a directory that does not exist.
 **The interface that reports success is not the interface that holds the state** - and in every

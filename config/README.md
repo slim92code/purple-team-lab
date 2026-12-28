@@ -215,7 +215,9 @@ The `Purple - Telemetry Gap` search does not cover this: it is gated to Windows 
 why it cannot see a Linux sensor going dark. A per-sensor liveness check that spans the NDR hosts
 is scoped for v4, not bolted on here. The interface fix is also not persistent; it is lost on
 reboot, which is how it broke in the first place, and a netplan entry for `ens37` belongs in the
-v4 hardening pass.
+v4 hardening pass. (Both were done in v4: [the netplan entry on 30
+October](../v4/infrastructure/logging-config.md#sensor-persistence---the-ndr-capture-interface-and-zeek-autostart) and
+`Purple - Sensor Feed Stale` on 31 October.)
 
 Before reusing this file, compare it against what the host is actually running. The
 deployed config is the one that decides what gets logged.
