@@ -40,7 +40,7 @@ measured.
 | Version | Detection stack | Status |
 | ------- | --------------- | ------ |
 | [v2](v2/) | Sysmon + Splunk SIEM | Complete. [Playbooks and screenshots](v2/README.md) |
-| [v3](v3/) | + Zeek/Suricata NDR, Wazuh EDR | Complete. [Summary](v3/README.md), [technical report, 32 pp. (EN)](v3/Purple_Team_Report_v3_EN.pdf) |
+| [v3](v3/) | + Zeek/Suricata NDR, Wazuh EDR | Complete. [Summary](v3/README.md), [technical report, 36 pp. (EN)](v3/Purple_Team_Report_v3_EN.pdf) |
 | [v4](v4/) | v3 stack on a hardened, CIS-aligned baseline | Complete. [Plan and measurements](v4/README.md), [before/after matrix](v4/coverage-matrix.md), [case files](v4/investigations/), [incident report](v4/incident-report.md) |
 
 ### v2 - baseline

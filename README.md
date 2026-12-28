@@ -44,7 +44,7 @@ accounts, passwords and hashes in these pages belong to that lab.
 | Version | What it added |
 | ------- | ------------- |
 | [v2](v2/) | Sysmon and Splunk, and the first full attack |
-| [v3](v3/) | Zeek, Suricata and Wazuh. Also as a [32-page report](v3/Purple_Team_Report_v3_EN.pdf) |
+| [v3](v3/) | Zeek, Suricata and Wazuh. Also as a [36-page report](v3/Purple_Team_Report_v3_EN.pdf) |
 | [v4](v4/) | The same attack before and after hardening, with the predictions written down first |
 
 ## Where to start
