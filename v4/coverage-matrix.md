@@ -67,7 +67,8 @@ world - and a partial result is the same claim wearing better clothes.**
 **Which version of the rules this column was measured against.** A verdict is only meaningful
 against a named rule text, and in this lab the repo and the running instance are not the same
 thing: the Splunk host has no outbound internet, so
-[the app is deployed there by hand](../detections/README.md) rather than pulled. The timeline
+[the app is deployed there by hand](../detections/README.md) rather than pulled. (28 December 2026: it does have it now, a
+connection from it to `smtp.gmail.com` on port 587 opens. The app is still deployed by hand.) The timeline
 that applies to every cell above:
 
 | When | What changed |
@@ -4357,7 +4358,10 @@ index=main EventCode=10 TargetImage="*lsass.exe"
 
 The first three are the false positive that the rule leaves out since 26 December. The fourth is new, and still in: an
 installer is not among the ten programs on the list. It is better left there, because attackers use `msiexec.exe` as
-well. What was being installed is not on record.
+well. It was VMware Tools, version 13.0.1.0, being repaired that morning because copy and paste had stopped working after
+restarts. The installer's own events name it from 07:04:10 and report it reconfigured, with success, at 07:05:16. They
+cover the last of three runs. The two before it, at 06:20 and 06:51, left nothing under that name, and are most likely the
+same installer, started and not finished.
 
 **An alert can come a day late.** The read of 21:32:02 fell in the 24 hours in which the rule was quiet about that
 program on that host, since it had alerted at 16:30. It was reported at 19:40 the next day, 22 hours after it happened.
@@ -6200,8 +6204,8 @@ are in [the risk register](risk-register.md#left-open-on-28-december).
   quarantine record, and `update3.exe` by hash ([phase 10](#phase-10---scheduled-task-persistence-thepunisher-frankcastle---measured-4-dec-2026)).
 - Whether `#7` returned the `reg save` on SPIDERMAN at 17:23:57 on 4 December ([phase 8](#phase-8---lsass-access-sharpkatz-via-execute-assembly---measured-4-dec-2026)). It alerted at
   17:30 with 14 rows, which fits, and the hosts in them were not read.
-- Three more [from the alerts of 4 to 6 December](#the-alert-history-of-4-to-6-december-read-28-december-2026): what connected before 03:30 on
-  4 December, what the four rows of `#6` were on 6 December, and what was being installed on SPIDERMAN that morning.
+- Two more [from the alerts of 4 to 6 December](#the-alert-history-of-4-to-6-december-read-28-december-2026): what connected before 03:30 on
+  4 December, and what the four rows of `#6` were on 6 December.
 - `useACK` on the forwarders, and a rule that knows which channels each host should send. Both are described below.
 
 **New, from the 22 December measurements - three loose ends, none blocking.** The first is which guest
