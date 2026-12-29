@@ -3,7 +3,7 @@
 **I attack my own Active Directory domain and check whether my detections really fire.** When one does not, I find out
 why, fix it and test it again.
 
-I am Stevan Mrkšić, from Belgrade, looking for my first SOC analyst role, in Belgrade or remote.
+I am Stevan Mrkšić, from Belgrade, looking for my first SOC analyst role, in Serbia or remote.
 
 [LinkedIn](https://www.linkedin.com/in/stevan92mrksic/) ·
 [10 incident reports](https://github.com/slim92code/letsdefend-soc-reports)
