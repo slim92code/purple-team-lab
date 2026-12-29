@@ -9,7 +9,7 @@ left unchanged in the README so it stays auditable.
 This file adds the half that only exists after the runs: **what each gap actually did** when the kill
 chain worked through it. The verdicts are transcribed from [the coverage
 matrix](coverage-matrix.md#consolidated-verdicts---before-step-7-step-9-side-by-side); this register
-makes no detection claim that the matrix does not. Last updated 28 December 2026.
+makes no detection claim that the matrix does not. Last updated 29 December 2026.
 
 A gap here is realistic, chosen, and load-bearing for a phase. It is not a bug and not a finding. The
 finding is whether the attack that the gap admits is then seen by a detection, and that is what the
@@ -90,6 +90,11 @@ and all three were fixed in [the change window of 28 December](coverage-matrix.m
 
 ## Left open on 28 December
 
+- **The password of the domain `Administrator` is saved on THEPUNISHER, and was on SPIDERMAN too.** Found on 29 December. Windows
+  used it [79 times](coverage-matrix.md#the-password-of-the-domain-administrator-was-saved-on-both-workstations) to open a shared
+  folder on the DC, the last time on 28 December. Whoever gets into that user's session has the DC's own
+  Administrator within reach, and none of the hardening covers it. The repair is to delete it on both and to open the folder with
+  an account that has no other rights.
 - **Alerts reach nobody.** All 24 searches are scheduled and record their alerts in Splunk. None sends anything. On
   22 December [seven alerts in a row](coverage-matrix.md#thepunisher-sent-no-windows-logs-for-eight-hours-and-seven-alerts-went-unanswered---22-dec-2026) went unread for that reason.
 - **An alert can come back once, about a day later.** 21 of the 24 searches look back 24 hours and then to the start of the

@@ -41,6 +41,9 @@
 > from one Domain Admin to another. The phases exist to generate the telemetry each
 > detection is written against. v3 sprays onto `pparker`, a standard user, which makes the
 > chain a real escalation.
+>
+> The groups of `fcastle` and `SQLService` were [read on the DC on 29 December
+> 2026](../v4/coverage-matrix.md#both-stolen-accounts-are-domain-admins), and both are as the table says.
 
 ### Recovered credentials
 

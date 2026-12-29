@@ -3487,6 +3487,9 @@ One unexplained item, noted rather than chased: `klist` also showed a second cac
 @ MARVEL.LOCAL` for `cifs/HYDRA-DC`, `ok_as_delegate`, issued 03:23:46 the same morning - not ours, origin
 unknown, left for a dedicated look rather than folded into this measurement.
 
+> **Answered 29 December 2026.** Windows asked for it, with a password of `administrator` that [is saved on the
+> workstation](#the-password-of-the-domain-administrator-was-saved-on-both-workstations).
+
 | Cell | Before | After (step 7) | Mark |
 | ---- | ------ | -------------- | ---- |
 | Pass-the-Ticket (no shipped rule, any layer) | attack confirmed; nothing alerts | attack confirmed (AES, via a second tool after two failed attempts); nothing alerts | M |
@@ -6192,14 +6195,117 @@ purpose](#still-owed-to-this-matrix).
 - **The Splunk licence ends on 29 March 2027.** Without a new one the instance can only go on as [Splunk
   Free](https://help.splunk.com/en/splunk-enterprise/administer/admin-manual/10.2/configure-splunk-licenses/about-splunk-free), which has no alerting, so none of the 24 rules would raise an alert.
 
+## HYDRA-DC on 6 November, searched on 29 December 2026
+
+[The incident report](incident-report.md) rests on two statements that v4 had never measured: that both stolen accounts are
+Domain Admins, and that nothing was seen on the domain controller. Both were checked with the lab running.
+
+### Both stolen accounts are Domain Admins
+
+`net user <account> /domain` on HYDRA-DC, 29 December:
+
+| Account | Groups |
+| ------- | ------ |
+| `fcastle` | **Domain Admins**, Domain Users, Protected Users |
+| `SQLService` | **Domain Admins**, **Enterprise Admins**, **Schema Admins**, Administrators, Group Policy Creator Owners, Domain Users, Protected Users |
+
+They were Domain Admins on 6 November too. From 31 October on, the DC recorded two additions to a group (`4728`), and both are
+the additions to Protected Users of 10 November. For `fcastle` no earlier reading was found: [the table in
+v2](../v2/01_lab_setup.md#active-directory-users) had the group and no proof of it.
+
+### What the DC recorded that day
+
+```
+index=main host=HYDRA-DC earliest="11/06/2026:11:00:00" latest="11/07/2026:03:00:00"
+    EventCode IN (4624,4769,4720,4722,4724,4728,4732,4738,4756,4697,4698,7045)
+| eval who=coalesce(mvindex(Account_Name,-1),"-"), src=coalesce(Source_Network_Address,Client_Address,"-"),
+    what=coalesce(Group_Name,Service_Name,Task_Name,"-"), logon=coalesce(Logon_Type,"-")
+| search NOT who IN ("*$","*$@*","SYSTEM","ANONYMOUS LOGON","DWM-*","UMFD-*","LOCAL SERVICE","NETWORK SERVICE")
+| stats count min(_time) as first max(_time) as last by EventCode who logon src what
+```
+
+17 events. Seven are the DC being unlocked at its own screen. The other ten:
+
+| Time | Event | Account | From | For |
+| ---- | ----- | ------- | ---- | --- |
+| 11:48:12 | `4624`, type 3 | `fcastle` | `.133` | |
+| 11:48:12 | `4769` | `fcastle` | `.133` | `SQLService` |
+| 12:05:26 | `4624`, type 3, and two `4769` | `Administrator` | `.138` | `HYDRA-DC$`, `krbtgt` |
+| 12:23:39 | `4769` | `SQLService` | `.138` | `THEPUNISHER$` |
+| 15:23:49 | `4624`, type 3 | `Administrator` | `.137` | |
+| 19:40:06 | `4624`, type 3, and two `4769` | `Administrator` | `.137` | `HYDRA-DC$`, `krbtgt` |
+
+- **One logon by a stolen account**: `fcastle` from Kali, in the second in which it asked for the ticket. `SQLService` did
+  not log on to the DC. Its ticket was used for THEPUNISHER.
+- **No account was created, no password was reset, and nobody was added to a group.** That silence can be trusted, because the same
+  index holds a password reset of 2 November (`4724`), and the additions of 10 November. Removals and deletions were not searched for.
+- **No new service and no new task.** For a service no such check of the log was made.
+- It does not show whether passwords were copied from the DC. [The record of that was off](#8-could-not-have-matched-even-with-its-input).
+
+### The password of the domain Administrator was saved on both workstations
+
+Three of those logons are by `Administrator` and come from the two attacked workstations. The workstations record the other half,
+as `4648`: a password that does not belong to the session was used.
+
+```
+index=main earliest="10/31/2026:00:00:00" latest=now
+    ((host=HYDRA-DC EventCode IN (4720,4724,4728,4732,4738,4756)) OR (EventCode=4672 Account_Name IN (fcastle,SQLService))
+    OR ((host=SPIDERMAN OR host=THEPUNISHER) EventCode=4648 Account_Name=administrator))
+| rex field=_raw "Target Server Name:\s+(?<server>\S+)"
+| rex field=_raw "Additional Information:\s+(?<info>\S+)"
+| rex field=_raw "Process ID:\s+(?<pid>\S+)"
+| eval day=strftime(_time,"%m-%d"), clock=strftime(_time,"%H:%M:%S"), from_user=mvindex(Account_Name,0),
+    for_user=coalesce(mvindex(Account_Name,1),"-"), group=coalesce(Group_Name,"-"), server=coalesce(server,"-"),
+    info=coalesce(info,"-"), pid=coalesce(pid,"-"), admin=if(like(_raw,"%SeTakeOwnershipPrivilege%"),"YES","-"),
+    nov6=if(day="11-06",clock,null()), dec4=if(day="12-04",clock,null())
+| stats count values(nov6) as nov6 values(dec4) as dec4 min(_time) as first max(_time) as last
+    by EventCode host from_user for_user group server info pid admin
+```
+
+156 events. Two of the rows are the password being used by Windows itself:
+
+| Host | Session of | Password of | For | Process | Times | First and last | On 6 November |
+| ---- | ---------- | ----------- | --- | ------- | ----- | -------------- | ------------- |
+| THEPUNISHER | `frankcastle` | `administrator` | `cifs/HYDRA-DC` | `0x4` | **59** | 31 Oct 19:21, 28 Dec 15:59 | 09:14, 09:21, 09:30, 15:23:49, 19:40:06 |
+| SPIDERMAN | `peterparker` | `administrator` | `cifs/HYDRA-DC` | `0x4` | **20** | 31 Oct 19:21, 6 Dec 04:43 | 12:05:26 |
+
+`cifs` is a shared folder, and process `0x4` is Windows and not a program. The session belongs to a local user, the password to the
+domain's Administrator, and it goes on for weeks and across restarts. So the password is saved, and Windows uses it whenever that
+folder is needed. The other `4648` rows are not counted. They name a program, or the DC by its full name, and look like passwords
+typed in by hand.
+
+On THEPUNISHER [v3 had read it out of memory, in clear](../v3/investigations/CASE-05-lsass-access.md#5-verdict). The picture there shows
+the place, Credential Manager, and the name it is saved for, `HYDRA-DC`. Why it was there was not asked. On SPIDERMAN it is concluded
+from the pattern, and since 6 December the pattern is gone, so whether it is still saved there is not known. `cmdkey /list` would show
+it on both, and was not run.
+
+**What it means.** Whoever gets into the session of `peterparker`, an ordinary user, has the domain controller's own Administrator
+within reach, with nothing to guess and nothing to crack. No run tried it. No control that v4 applied covers it either: LSA protection
+guards the memory and not the use of a saved password, and Protected Users was given to `fcastle` and `SQLService` only.
+
+**Whether the attack used it.** Nothing shows that it did. SPIDERMAN used it once that day, at 12:05:26, and [the implant's first
+connection that held](#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session) came at 12:09:08. The implant ran as
+`SPIDERMAN\peterparker` at medium integrity (Sysmon `EventCode=1`, 12:04:15 and 12:05:08). At 15:23 there was no implant on
+THEPUNISHER yet. The use at 19:40 falls inside its nine-hour session and cannot be told from the ordinary ones.
+
+**It answers an older question.** The ticket of `administrator` for `cifs/HYDRA-DC` that [phase 6](#phase-6---pass-the-ticket-no-coverage-same-as-before---and-a-clean-three-step-trace-behind-the-silence)
+found on SPIDERMAN on 4 December was issued at 03:23:46. The `4648` is there one second later, from the session of `peterparker`.
+
+**What is left.** No rule reads `4648`: none of this lab's Splunk, Sigma or Wazuh rules, and none of the 167 rule files that come with
+Wazuh 4.12. And `4672`, the event for a logon with administrator rights, has no row for either account on any host, although
+`SQLService` opened a remote session on THEPUNISHER at 12:23. Either it is not written or it does not arrive. Wazuh reads the same
+event with a rule of its own, `67028`, so one search there would tell. It was not run.
+
 ## Still owed to this matrix
 
 **The small questions still open on 28 December 2026, in one place.** None of them changes a verdict. The larger things
 are in [the risk register](risk-register.md#left-open-on-28-december).
 
 - What the single `4625` at 01:55 on 10 November was ([bundle 4a](#why-the-cell-is-marked-partial-and-the-prediction-for-the-re-run)).
-- Who asked for the second ticket found on SPIDERMAN on 4 December, `administrator` for `cifs/HYDRA-DC`, issued at
-  03:23:46 ([phase 6](#phase-6---pass-the-ticket-no-coverage-same-as-before---and-a-clean-three-step-trace-behind-the-silence)).
+- ~~Who asked for the second ticket found on SPIDERMAN on 4 December, `administrator` for `cifs/HYDRA-DC`, issued at
+  03:23:46 ([phase 6](#phase-6---pass-the-ticket-no-coverage-same-as-before---and-a-clean-three-step-trace-behind-the-silence)).~~
+  **Answered 29 December 2026:** Windows did, with [a saved password](#the-password-of-the-domain-administrator-was-saved-on-both-workstations).
+- Two from that answer: `cmdkey /list` on both workstations, and whether `4672` reaches the index at all.
 - Who ran the `reg save` to `C:\Temp\sam.hive` that Defender flagged at 14:49:50 on the same day, and two checks: Defender's
   quarantine record, and `update3.exe` by hash ([phase 10](#phase-10---scheduled-task-persistence-thepunisher-frankcastle---measured-4-dec-2026)).
 - Whether `#7` returned the `reg save` on SPIDERMAN at 17:23:57 on 4 December ([phase 8](#phase-8---lsass-access-sharpkatz-via-execute-assembly---measured-4-dec-2026)). It alerted at

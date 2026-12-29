@@ -3,7 +3,7 @@
 > **This is the report as written on 7 November, with its corrections.** The current one is
 > [incident-report.md](incident-report.md). It replaces this one because of a seventh error, found on 28 December 2026:
 > the section below says that the domain controller was reached and not compromised. Both stolen accounts were
-> [Domain Admins](../v2/01_lab_setup.md#active-directory-users), so the whole domain was lost at 11:32, and no evidence here shows otherwise.
+> [Domain Admins](coverage-matrix.md#both-stolen-accounts-are-domain-admins), so the whole domain was lost at 11:32, and no evidence here shows otherwise.
 
 **Scope:** the v4 before-run. A full intrusion chain executed against the un-hardened estate, to
 establish the detection baseline the hardening run will be compared against.
