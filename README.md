@@ -49,8 +49,8 @@ accounts, passwords and hashes in these pages belong to that lab.
 
 ## Where to start
 
+- **Five minutes:** [the incident report](v4/incident-report.md)
 - **Ten minutes:** [one alert, and five reasons the EDR stayed silent](v3/investigations/CASE-05-lsass-access.md)
-- **Fifteen minutes:** [the incident report](v4/incident-report.md)
 - **To use the rules:** [how to install them](detections/README.md)
 - **Everything else:** [the long version of this page](LAB-NOTES.md), with dates and corrections
 
