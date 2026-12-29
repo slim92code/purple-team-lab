@@ -6,8 +6,7 @@ why, fix it and test it again.
 I am Stevan Mrkšić, from Belgrade, looking for my first SOC analyst role, in Belgrade or remote.
 
 [LinkedIn](https://www.linkedin.com/in/stevan92mrksic/) ·
-[10 incident reports](https://github.com/slim92code/letsdefend-soc-reports) ·
-[Video walkthrough, ten parts](https://www.youtube.com/playlist?list=PLL1zKaMLDyG24fX3g8Ck42y_e6nPrRU4-)
+[10 incident reports](https://github.com/slim92code/letsdefend-soc-reports)
 
 ![Splunk search result: notepad.exe on THEPUNISHER opened lsass.exe twice on 20 October 2026, once rated CRITICAL and once HIGH](v3/screenshots/07_lsass_sysmon_ec10.png)
 

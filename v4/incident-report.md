@@ -24,7 +24,7 @@ recorded and not sent to anyone.
 | Time | What the attacker did | Where it was seen | Alert |
 | ---- | --------------------- | ----------------- | ----- |
 | 11:03 | Tried 58 account names to see which exist | Zeek | none |
-| **11:32** | **Tried one password on eight accounts. It worked for `fcastle`** | Windows, Zeek, Wazuh | Wazuh 11:32, Splunk 11:40 |
+| **11:32** | **Tried one password on seven accounts. It worked for `fcastle`** | Windows, Zeek, Wazuh | Wazuh 11:32, Splunk 11:40 |
 | 11:32 | Tried several passwords on `tstark`, and the account locked | Windows, Zeek, Wazuh | Wazuh |
 | 11:48 | Asked for a ticket to `SQLService`, and cracked its password offline | Windows, Zeek, Suricata | Splunk 11:50 |
 | 12:04 | An implant on SPIDERMAN started calling the attacker. It got through at 12:09 | Zeek, Sysmon | Splunk 12:10 |
@@ -46,7 +46,7 @@ recorded and not sent to anyone.
 | SPIDERMAN, THEPUNISHER | compromised | Implants, memory read, scheduled task |
 | Other accounts used on THEPUNISHER | treat as compromised | What was read from memory was not recorded |
 | **HYDRA-DC and the domain** | **treat as compromised** | The attacker held two accounts that control them |
-| `tstark` | password not guessed | The lockout policy stopped it after five attempts |
+| `tstark` | password not guessed | The account locked before any password matched |
 | Splunk, Wazuh, network sensor | not touched | No connection from the attacker was seen |
 
 **The logs of the domain controller [were searched](coverage-matrix.md#what-the-dc-recorded-that-day)**, from 11:00 that day to 03:00 the next:
