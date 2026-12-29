@@ -7,7 +7,7 @@
 | Severity | High. RC4 was issued to an attacker twice and no rule read it. |
 | MITRE | [T1558.003 - Kerberoasting](https://attack.mitre.org/techniques/T1558/003/), [T1550.003 - Pass-the-Ticket](https://attack.mitre.org/techniques/T1550/003/) |
 | Verdict | Both rules correct as written, pointed at the wrong message type. |
-| Cells | [`#3` and `#13` in the coverage matrix](../coverage-matrix.md) |
+| Cells | [`#3` and `#13` in the coverage matrix](../coverage-matrix-1-before.md#3---kerberoasting-rc4-service-ticket-phase-4a--silent-by-design) |
 
 ## 1. Where this case starts
 
@@ -193,7 +193,7 @@ November run, and still received an RC4 TGT. The two fields answer to different 
 - `4768`'s `Ticket_Encryption_Type` is the **TGT's** etype, encrypted with the **`krbtgt`** key.
   `krbtgt` held `0`, meaning "inherit the domain default"; `DefaultDomainSupportedEncTypes` was
   absent on the DC, so the built-in `0x27` applied, and `0x27` permits RC4. (Corrected 28 December 2026: `0x27` comes
-  with an update [this DC does not have](../coverage-matrix.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour).
+  with an update [this DC does not have](../coverage-matrix-2-hardening.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour).
   That RC4 was allowed by default is measured. By which default is not.)
 - `4769`'s is the **service ticket's** etype, governed by the **target account**. `SQLService`
   held `16`, so all 1,649 baseline service tickets were `0x12`.
@@ -209,8 +209,8 @@ AES-only rollout applied account by account would have changed neither `0x17`.
 | Owed | Detail |
 | ---- | ------ |
 | ~~`#13` reads `4768` as well as `4769`~~ | **Done** - deployed and verified above, 10 Nov 2026 |
-| ~~`#13`'s positive test uses a TGT~~ | ~~After enforcement, a deliberate RC4 request should produce a row. Testing with a TGS would pass against a rule that still cannot see the real case~~ **Done**, step 7: a TGT was asked for with RC4 and the DC refused it, `4771` `0xE` ([matrix](../coverage-matrix.md#8-12-and-13-over-60-days)) |
-| ~~`#3`'s cell wording~~ | ~~"No RC4 anywhere" corrected to the scope the control actually covered~~ **Done**, [in the cell](../coverage-matrix.md#3---kerberoasting-rc4-service-ticket-phase-4a--silent-by-design) |
+| ~~`#13`'s positive test uses a TGT~~ | ~~After enforcement, a deliberate RC4 request should produce a row. Testing with a TGS would pass against a rule that still cannot see the real case~~ **Done**, step 7: a TGT was asked for with RC4 and the DC refused it, `4771` `0xE` ([matrix](../coverage-matrix-5-after-the-runs.md#8-12-and-13-over-60-days)) |
+| ~~`#3`'s cell wording~~ | ~~"No RC4 anywhere" corrected to the scope the control actually covered~~ **Done**, [in the cell](../coverage-matrix-1-before.md#3---kerberoasting-rc4-service-ticket-phase-4a--silent-by-design) |
 
 **And it gives the after column a real prediction rather than a hope.** AES enforcement should
 make the Pass-the-Ticket step fail: `Rubeus asktgt` presenting an RC4 key against a KDC that
@@ -229,11 +229,11 @@ question is answered too.
 > Pass-the-Ticket phase has not been re-run. What *was* measured at that lever is that a Windows
 > interactive logon falls back to NTLM and succeeds while the Kerberos evidence disappears
 > entirely; a tool asking specifically for a Kerberos TGT has nothing to fall back to, which is why
-> the prediction is still reasonable. See [the matrix](../coverage-matrix.md).
+> the prediction is still reasonable. See [the matrix](../coverage-matrix-2-hardening.md#bundle-4a-measured-10-nov-2026---the-rc4-was-never-a-misconfigured-account-it-was-the-domain-default).
 > (Corrected 28 December 2026: the first of the three [was not
-> tested](../coverage-matrix.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour), because its
+> tested](../coverage-matrix-2-hardening.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour), because its
 > value was written where the KDC does not look for it. The rest stands.)
-> (Measured since, on 4 December: the RC4 request [was refused](../coverage-matrix.md#phase-6---pass-the-ticket-no-coverage-same-as-before---and-a-clean-three-step-trace-behind-the-silence),
+> (Measured since, on 4 December: the RC4 request [was refused](../coverage-matrix-3-step-7.md#phase-6---pass-the-ticket-no-coverage-same-as-before---and-a-clean-three-step-trace-behind-the-silence),
 > as predicted, and the same step then succeeded with AES through a second tool.)
 
 

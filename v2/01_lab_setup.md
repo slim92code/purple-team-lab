@@ -43,7 +43,7 @@
 > chain a real escalation.
 >
 > The groups of `fcastle` and `SQLService` were [read on the DC on 29 December
-> 2026](../v4/coverage-matrix.md#both-stolen-accounts-are-domain-admins), and both are as the table says.
+> 2026](../v4/coverage-matrix-5-after-the-runs.md#both-stolen-accounts-are-domain-admins), and both are as the table says.
 
 ### Recovered credentials
 

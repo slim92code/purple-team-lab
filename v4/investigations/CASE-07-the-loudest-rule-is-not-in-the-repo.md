@@ -7,7 +7,7 @@
 | Severity | High as a process finding. The rule itself detects nothing an analyst receives. |
 | MITRE | n/a - this is a detection-engineering case, not an attack |
 | Verdict | Coverage that reports to nobody, invisible to every inventory, depending on data outside version control. |
-| Related | [the alert-history section of the matrix](../coverage-matrix.md) |
+| Related | [the alert-history section of the matrix](../coverage-matrix-1-before.md#the-alert-history-which-this-column-should-have-read-first) |
 
 ## 1. Where this case starts
 
@@ -178,7 +178,7 @@ the next scheduling cycle. **Two independent methods, no disagreement.** That wa
 > 6 November the searches and the alert history told the same story. It does not establish that
 > a matching search produces an alert, because three days later the same rule on the same shape
 > of data produced none. The matrix's verdicts come from re-running the searches, which is
-> [its stated method](../coverage-matrix.md) and is unaffected; what loses force is treating the
+> [its stated method](../coverage-matrix.md#marks) and is unaffected; what loses force is treating the
 > alert history as independent corroboration of the rules rather than of one run.
 >
 > The cause is in [CASE-01](CASE-01-password-spray-undercount.md) - a throttle keyed on a field
@@ -251,7 +251,7 @@ As with every other owed item in this column, the rule changes wait for step 8 -
 scope correction and the inventory query do not**, because neither alters what any detection does.
 
 > **Decided 28 December 2026: disabled.** The rule read `disabled=1` at 15:47:58. What is left outside the app is
-> unscheduled or disabled, so every detection that runs is in this repository, [24 of 24](../coverage-matrix.md#change-window-28-december-2026). Its better idea, a list of which account belongs on which host, was not
+> unscheduled or disabled, so every detection that runs is in this repository, [24 of 24](../coverage-matrix-5-after-the-runs.md#change-window-28-december-2026). Its better idea, a list of which account belongs on which host, was not
 > adopted, and it is the starting point for a Pass-the-Ticket rule. Nothing sends a notification yet, so that row stays open.
 
 ## 7. What a reader should take from this

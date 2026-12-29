@@ -115,7 +115,7 @@ controls predicted to break the same thing could be told apart. The full kill-ch
 second benign window followed on 4 December. In both runs the internet kept dropping out, for a
 reason found and repaired on 22 December, so phases 8 to 12 were run a third time on 25 and 26
 December, with steady internet, and every verdict came out the same. On 28 December everything held
-back for the comparison [was applied in one day](v4/coverage-matrix.md#change-window-28-december-2026).
+back for the comparison [was applied in one day](v4/coverage-matrix-5-after-the-runs.md#change-window-28-december-2026).
 Each measurement is in its own dated section on that page, kept separate from the 24 October predictions.
 
 **Three of the five bundles turned out to be substantially already applied**, which changes what
@@ -142,14 +142,14 @@ not its middle: a stolen ticket, a lateral session and an internal data pull fir
 reading of the same logs on 26 December changed that. The lateral session had raised an alert in Wazuh at
 a level nobody reads, the data pull was an implant being delivered and Defender removed it, and of the
 three only the stolen ticket had no alert in any layer. The same reading found a real gap in its place: both C2 rules count reconnects, and
-[three live C2 sessions of 9 to 14 hours](v4/coverage-matrix.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session) were seen by neither.
+[three live C2 sessions of 9 to 14 hours](v4/coverage-matrix-5-after-the-runs.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session) were seen by neither.
 Since 28 December one of those two rules needs only a single connection.
 
 ~~Seven~~ Eight of the twelve fire. The useful number is that **four of those ~~seven~~ eight are defective in ways a
 tick in the column would have hidden** - one cannot say which account was locked, one fires on
 benign clock skew, one has a gap in its allowlist, one is on an uncalibrated threshold ~~a single
 Windows download clears~~. (28 December: what cleared it was not a download but
-[Defender sending the implant itself to Microsoft](v4/coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).)
+[Defender sending the implant itself to Microsoft](v4/coverage-matrix-5-after-the-runs.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).)
 ~~None of the five silent cells is silent because the rule is wrong, which
 is the opposite of the v3 result: these fail by being imprecise rather than broken, and that is
 harder to see from a verdict alone.~~ One of the four silent cells is silent because the rule is wrong: `#13`
@@ -166,7 +166,7 @@ different products (the [matrix](v4/coverage-matrix.md) enumerates the instances
 reported success and held no state: a Splunk rule correct on disk and
 stale in memory until reloaded; a domain-wide Kerberos setting that ~~turns out to be a *preference*
 the KDC overrides on request~~ was written where the domain controller [does not look for
-it](v4/coverage-matrix.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour) (corrected 28 December
+it](v4/coverage-matrix-2-hardening.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour) (corrected 28 December
 2026); `Add-MpPreference` storing ASR rules nowhere and returning no error;
 three Windows services that cannot be configured even by an administrator; and a firewall log
 enabled on every profile, watched by the forwarder, writing into a directory that does not exist.

@@ -7,7 +7,7 @@
 | Severity | Medium. The control worked; the alert cannot describe what it did. |
 | MITRE | [T1110.003 - Password Spraying](https://attack.mitre.org/techniques/T1110/003/) (the lockout is the defence, not the attack) |
 | Verdict | True positive, unusable output. Two causes, one of them not the rule's fault. |
-| Cell | [`#12` in the coverage matrix](../coverage-matrix.md) |
+| Cell | [`#12` in the coverage matrix](../coverage-matrix-1-before.md#12---verify-account-lockout-phase-2--fires-and-the-output-is-unusable) |
 
 ## 1. What the alert showed
 
@@ -178,7 +178,7 @@ Four separate statements, which is why this cell needed a case file rather than 
 | Drop `Caller_Computer_Name` | It cannot hold a value; replace it with the `#6` correlation or with nothing |
 | De-duplicate, or state the factor | Two rows per lockout, consistently |
 
-> **Closed in Splunk.** The field was corrected on 26 December 2026 and the rule [has been scheduled](../coverage-matrix.md#the-other-rules-over-60-days) since 28 December, with a throttle
+> **Closed in Splunk.** The field was corrected on 26 December 2026 and the rule [has been scheduled](../coverage-matrix-5-after-the-runs.md#the-other-rules-over-60-days) since 28 December, with a throttle
 > per account, which takes care of the double rows.
 
 ## 7. What a reader should take from this

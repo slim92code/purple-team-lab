@@ -39,16 +39,16 @@ date the instance can only go on as Splunk Free, and no rule here raises an aler
 **Search count - the one source of truth (updated 28 Dec 2026; other files link here).** This app
 ships **24 searches, all 24 scheduled**, and the running Splunk **instance** carries the same: after the deployment of
 28 December, version 1.1.1, `| rest` reads back **24 searches, 24 scheduled**. Every one of them has
-[an end state in the v4 matrix](../v4/coverage-matrix.md#the-end-state-of-every-search).
+[an end state in the v4 matrix](../v4/coverage-matrix-5-after-the-runs.md#the-end-state-of-every-search).
 
 What changed that day: the four that were still unscheduled (`Verify Account Lockout`, `RC4 Anomaly`,
 `Large Outbound Transfer`, `NTLM Authentication Path`) were scheduled, each after a measurement over 60 days; `C2 Beacon` lost its minimum of six connections; `DCSync from non-DC` was
-[repaired](../v4/coverage-matrix.md#8-could-not-have-matched-even-with-its-input), because it could never have matched; and three were added, for
-[WinRM between workstations](../v4/coverage-matrix.md#the-other-rules-over-60-days), for [a decoy account](../v4/coverage-matrix.md#the-honeypot-exists-and-so-does-its-rule), and for
-[Defender uploading a file it does not know](../v4/coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).
+[repaired](../v4/coverage-matrix-5-after-the-runs.md#8-could-not-have-matched-even-with-its-input), because it could never have matched; and three were added, for
+[WinRM between workstations](../v4/coverage-matrix-5-after-the-runs.md#the-other-rules-over-60-days), for [a decoy account](../v4/coverage-matrix-5-after-the-runs.md#the-honeypot-exists-and-so-does-its-rule), and for
+[Defender uploading a file it does not know](../v4/coverage-matrix-5-after-the-runs.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).
 
 Before that, from 26 to 28 December, the count was 21 and 17: the three rules of 10 November had just been deployed, and
-`NTLM Authentication Path` was held back until [the source of its background rows](../v4/coverage-matrix.md#the-ntlm-source-is-the-dcs-own-screen-being-unlocked) was known.
+`NTLM Authentication Path` was held back until [the source of its background rows](../v4/coverage-matrix-5-after-the-runs.md#the-ntlm-source-is-the-dcs-own-screen-being-unlocked) was known.
 
 It now covers every alert that
 ran in the v3 lab: the JA4 C2 beacon and the large-outbound-transfer check were written ad hoc during
@@ -350,8 +350,8 @@ Pass-the-Ticket step of the v3 run obtained a `4768` TGT for it at `0x17`.
 > **DC's own machine Kerberos policy** refuses an explicit downgrade. So rule 2 covered a live
 > condition for the whole project up to that date, and the condition closed by one registry value
 > on one host, not by the account properties any of this pack's notes point at. Measurement in
-> [the v4 matrix](../v4/coverage-matrix.md). (Corrected 28 December 2026: the first of the three
-> [was not tested](../v4/coverage-matrix.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour),
+> [the v4 matrix](../v4/coverage-matrix-2-hardening.md#bundle-4a-measured-10-nov-2026---the-rc4-was-never-a-misconfigured-account-it-was-the-domain-default). (Corrected 28 December 2026: the first of the three
+> [was not tested](../v4/coverage-matrix-2-hardening.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour),
 > because its value was written where the KDC does not look for it. The rest stands.) The roast came
 back AES because `GetUserSPNs` requested no specific etype and the KDC issued the strongest
 one both sides shared. Rule 2 therefore still covers the explicit downgrade, which this
@@ -421,7 +421,7 @@ while Perfmon kept arriving, and nothing noticed.
 
 > **Added 23 December 2026.** It happened again on 22 December, and this time the search found it ten
 > minutes after the boot and raised seven alerts before the repair, eight hours later. None was answered:
-> [the matrix](../v4/coverage-matrix.md#thepunisher-sent-no-windows-logs-for-eight-hours-and-seven-alerts-went-unanswered---22-dec-2026).
+> [the matrix](../v4/coverage-matrix-4-step-9.md#thepunisher-sent-no-windows-logs-for-eight-hours-and-seven-alerts-went-unanswered---22-dec-2026).
 
 The first version of it could not detect the worst case it was written for. It opened with
 `index=main earliest=-4h`, so a host whose Windows logs had been dead longer than the window
@@ -492,8 +492,8 @@ is the right form for that one.
 The Zeek deployment here is otherwise stock, which is why no sensor config ships in this
 repo; Suricata is stock too, and the Suricata evidence cited in v3 is its built-in protocol
 logging and anomaly events rather than signatures written for this lab. It could not have been anything
-else: the sensor [has never had a signature loaded](../v4/coverage-matrix.md#suricata-has-never-had-a-signature-loaded) (measured 26 December
-2026). It has them [since 28 December](../v4/coverage-matrix.md#suricata-has-signatures-now-and-what-they-cost), from the stock rule file, and
+else: the sensor [has never had a signature loaded](../v4/coverage-matrix-5-after-the-runs.md#suricata-has-never-had-a-signature-loaded) (measured 26 December
+2026). It has them [since 28 December](../v4/coverage-matrix-5-after-the-runs.md#suricata-has-signatures-now-and-what-they-cost), from the stock rule file, and
 none of them written for this lab.
 
 Rule 11 had the same defect as the Wazuh rule documented in [v3](../v3/README.md): a filter

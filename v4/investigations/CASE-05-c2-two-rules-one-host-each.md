@@ -7,7 +7,7 @@
 | Severity | Critical |
 | MITRE | [T1071.001 - Web Protocols](https://attack.mitre.org/techniques/T1071/001/), [T1573 - Encrypted Channel](https://attack.mitre.org/techniques/T1573/) |
 | Verdict | True positive. Both rules fired on SPIDERMAN's failed reconnects. The sessions themselves, 13.8 hours on SPIDERMAN and 9.2 on THEPUNISHER, were seen by neither. |
-| Cells | [`#2` and `#14` in the coverage matrix](../coverage-matrix.md) |
+| Cells | [`#2` and `#14` in the coverage matrix](../coverage-matrix-1-before.md#2---c2-beacon-from-user-writable-path-phase-5b--fires-on-spiderman) |
 
 > **Corrected 26 December 2026.** This case concluded `#14` covers SPIDERMAN and `#2` covers both, so
 > the two are complementary. That came from running `#2` without its final `| where beacons > 5` - the
@@ -33,7 +33,7 @@
 > five minutes, then two that held for 13.8 hours. Both rules fired because of the nine. **They catch an implant
 > that keeps failing to connect, and a session that connects once and stays is seen by neither.** That is a
 > gap, and phase 8 ran through it. The evidence, and what closing it would cost, is in
-> [the matrix](../coverage-matrix.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session).
+> [the matrix](../coverage-matrix-5-after-the-runs.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session).
 
 ## 1. What the alerts showed
 
@@ -244,7 +244,7 @@ Level 15 is the highest severity anything in this chain produced, and it is the 
 implant being written to disk, before it ever beaconed.
 
 > **Corrected 26 December 2026.** `92213` is not the drop. All seven of its rows during the run are
-> [a file PowerShell writes when it starts](../coverage-matrix.md#92213-at-level-15-is-powershell-starting-not-the-implant). The drop was seen by `92203` at level 6 on each host, and
+> [a file PowerShell writes when it starts](../coverage-matrix-5-after-the-runs.md#92213-at-level-15-is-powershell-starting-not-the-implant). The drop was seen by `92203` at level 6 on each host, and
 > by `92207` at level 12 for the copy that came over WinRM.
 
 **There is no cell for it.** Not in the before column, not anywhere, because the matrix was built
@@ -288,10 +288,10 @@ Nothing here is urgent and all of it is cheap, which is exactly why it is being 
 before/after comparison is worth more than four small improvements applied at the wrong moment.
 
 > **Closed 28 December 2026, but for one row.** `#2` runs without `beacons > 5` and with the OneDrive entries. Over 60 days it returns
-> [the implants on both hosts and `nettest.exe`](../coverage-matrix.md#the-other-rules-over-60-days), THEPUNISHER's single connect among them. The missing `dest` is
+> [the implants on both hosts and `nettest.exe`](../coverage-matrix-5-after-the-runs.md#the-other-rules-over-60-days), THEPUNISHER's single connect among them. The missing `dest` is
 > still missing.
 >
-> And the implant behind the 9.2 hour session had left one more trace. Defender [uploaded it to Microsoft](../coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft)
+> And the implant behind the 9.2 hour session had left one more trace. Defender [uploaded it to Microsoft](../coverage-matrix-5-after-the-runs.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft)
 > 49 seconds after it was written, and logged it as event `2050`. That event is a rule now.
 
 ## 7. What a reader should take from this

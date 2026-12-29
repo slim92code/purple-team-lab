@@ -134,7 +134,7 @@ was added here, because execution found a case none of them covered:
 | Deleted | the rule is wrong, not merely uncalibrated |
 
 (28 December 2026: all 24 searches are scheduled, so none ended in the third or the fourth of these. [Where each one
-stands](coverage-matrix.md#the-end-state-of-every-search).)
+stands](coverage-matrix-5-after-the-runs.md#the-end-state-of-every-search).)
 
 ## What this measurement cannot claim
 
@@ -458,7 +458,7 @@ counts as clean where the control is non-zero.
 | 15 | Large Outbound Transfer | **4 rows** | see below | ~~**unscheduled**~~ scheduled 28 Dec 2026 |
 
 > **This table is the window of 2 and 3 November.** The end state of all 24 searches, as of 28 December 2026, is
-> [in the matrix](coverage-matrix.md#the-end-state-of-every-search).
+> [in the matrix](coverage-matrix-5-after-the-runs.md#the-end-state-of-every-search).
 
 > **† Corrected, 9 Nov 2026 - the 778 are not rule 8's input.** This row reads as though the rule
 > was measured against a populated event stream. It was not. `Purple - DCSync from non-DC` needs
@@ -467,7 +467,7 @@ counts as clean where the control is non-zero.
 > three hosts**. Checked against seven days of data: of 1,653 `4662` events across the estate,
 > **not one** carries a replication GUID - they are `WMI Namespace` and `SecretObject` accesses,
 > monitoring-agent traffic of the same kind as the `4674` floor described in
-> [the matrix](coverage-matrix.md).
+> [the matrix](coverage-matrix-1-before.md#5---password-spray-phase-2--silent-one-account-below-threshold).
 >
 > So "778 × `4662`" is a true count of a real event code and a false description of what the rule
 > sees, which is nothing. The rule has never had an input. Its "never fired on a true positive"
@@ -477,10 +477,10 @@ counts as clean where the control is non-zero.
 > is not. The same page already records three false positives the window could not see; this is
 > the inverse - benign volume the window **did** see and that was never relevant.
 >
-> (28 December 2026: the input exists now, and the search [had a second fault](coverage-matrix.md#8-could-not-have-matched-even-with-its-input) that is repaired as well.)
+> (28 December 2026: the input exists now, and the search [had a second fault](coverage-matrix-5-after-the-runs.md#8-could-not-have-matched-even-with-its-input) that is repaired as well.)
 
 > **Corrected, 28 December 2026 - the 26 in row 11 are not that rule's input either.** It needs `4768` with result
-> `0x6`, and [this domain controller writes none](coverage-matrix.md#11---kerbrute-user-enumeration-phase-1--silent-structural),
+> `0x6`, and [this domain controller writes none](coverage-matrix-1-before.md#11---kerbrute-user-enumeration-phase-1--silent-structural),
 > for an attacker or for a broken client. So the window could not exercise it, and by the rule at the top of this
 > page a zero of that kind does not make a threshold measured.
 

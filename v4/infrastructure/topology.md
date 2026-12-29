@@ -21,7 +21,7 @@ than v2: the network sensor and the Wazuh manager arrived in v3.
 | SPIDERMAN | `.138` | Windows 10 22H2, build 19045 | Workstation in the domain, where the chain gets in |
 | Splunk | `.131` | Linux | Splunk 10.2, the SIEM every source ends in |
 | Wazuh | `.150` | Linux | Wazuh 4.12 manager, with an agent on each Windows host |
-| security-vm | `.151` | Linux | Network sensor: Zeek and Suricata (Suricata [had no signatures](../coverage-matrix.md#suricata-has-never-had-a-signature-loaded) until 28 December) |
+| security-vm | `.151` | Linux | Network sensor: Zeek and Suricata (Suricata [had no signatures](../coverage-matrix-5-after-the-runs.md#suricata-has-never-had-a-signature-loaded) until 28 December) |
 | Kali | `.133` | Linux | Attacker |
 
 The Windows builds were last read on 23 December. The Splunk and Wazuh versions are the ones recorded
@@ -29,7 +29,7 @@ for v3 and were not read again in v4.
 
 HYDRA-DC is set to UTC+2, the workstations to UTC+1 and security-vm to UTC. On 15 December the three Windows
 clocks agreed in UTC, so a local time taken from the DC reads
-[an hour ahead](../coverage-matrix.md#the-instrument-that-works-is-on-the-sensor-not-the-host).
+[an hour ahead](../coverage-matrix-2-hardening.md#the-instrument-that-works-is-on-the-sensor-not-the-host).
 
 ## What each machine sends
 
@@ -46,11 +46,11 @@ Zeek captures on a second interface, `ens37`, which has no address of its own
 **The channels, as they arrived in Splunk on 28 December 2026,** read twice, a quarter of an hour each time. The three
 Windows hosts send the same eight event logs: `Security`, `System`, `Application`, and the `Operational` logs of Sysmon,
 PowerShell, Windows Defender, Task Scheduler and WMI-Activity. All three send the text files in `C:\Windows\Temp` as well.
-The firewall log came from both workstations, and the DC's [was quiet](../coverage-matrix.md#what-this-day-does-not-show). THEPUNISHER alone
+The firewall log came from both workstations, and the DC's [was quiet](../coverage-matrix-5-after-the-runs.md#what-this-day-does-not-show). THEPUNISHER alone
 sends performance counters. It has an AppLocker log too, which was quiet.
 
 This is what arrives. A list of what should arrive, one that could notice a channel that never started,
-[is still owed](../coverage-matrix.md#still-owed-to-this-matrix).
+[is still owed](../coverage-matrix-5-after-the-runs.md#still-owed-to-this-matrix).
 
 Three rules watch the flows themselves: `Purple - Telemetry Gap` for the Windows hosts,
 `Purple - Sensor Feed Stale` for security-vm, and `Purple - Wazuh Sensor Health` for the manager.
@@ -61,15 +61,15 @@ Three rules watch the flows themselves: `Purple - Telemetry Gap` for the Windows
 | ---- | ----- | --------------- |
 | THEPUNISHER to SPIDERMAN, SMB 445 | closed in IPv4 and in IPv6, measured 4 December | a local rule on SPIDERMAN for IPv4; for IPv6 the default inbound Block, once the `File and Printer Sharing` rules were off |
 | SPIDERMAN to THEPUNISHER, SMB 445 | closed by the mirrored rule and the same default, not measured | the same pair, on THEPUNISHER |
-| between the workstations, WinRM 5985 | open both ways, on purpose | left as the monitored lane; ~~its rule exists only as Sigma and [is not deployed](../coverage-matrix.md#phase-7---winrm-lateral-movement-logic-matches-still-not-deployed---parity), so nothing in Splunk alerts on it.~~ a Splunk rule [watches it](../coverage-matrix.md#the-other-rules-over-60-days) since 28 December. Wazuh's own `92110` does too, [at level 4](../coverage-matrix.md#winrm-was-alerted-on-in-both-runs-at-level-4) |
+| between the workstations, WinRM 5985 | open both ways, on purpose | left as the monitored lane; ~~its rule exists only as Sigma and [is not deployed](../coverage-matrix-3-step-7.md#phase-7---winrm-lateral-movement-logic-matches-still-not-deployed---parity), so nothing in Splunk alerts on it.~~ a Splunk rule [watches it](../coverage-matrix-5-after-the-runs.md#the-other-rules-over-60-days) since 28 December. Wazuh's own `92110` does too, [at level 4](../coverage-matrix-5-after-the-runs.md#winrm-was-alerted-on-in-both-runs-at-level-4) |
 | to HYDRA-DC, SMB, LDAP and Kerberos | open, measured 10 November after the default Block | ordinary domain traffic |
-| Kali to the Windows hosts, SMB and WMI | closed at v3. In v4 only SMB to HYDRA-DC was tried again, and it was closed [on 4 December](../coverage-matrix.md#phase-4a---kerberoast-3--silent-by-design--4--fires--13--silent---parity-on-detection-delta-on-execution) | per-host rules from v3, and since 10 November the default inbound Block |
+| Kali to the Windows hosts, SMB and WMI | closed at v3. In v4 only SMB to HYDRA-DC was tried again, and it was closed [on 4 December](../coverage-matrix-3-step-7.md#phase-4a---kerberoast-3--silent-by-design--4--fires--13--silent---parity-on-detection-delta-on-execution) | per-host rules from v3, and since 10 November the default inbound Block |
 | the Windows hosts outbound | open | no outbound rule was enabled on any of them on 6 November; the C2 traffic leaves this way |
 
 The SMB block is the path whose mechanism was corrected most often. No domain policy is involved, and
 the IPv6 half closed only when the `File and Printer Sharing` rules were disabled. The full account is
-in [bundle 3b](../coverage-matrix.md#bundle-3b-measured-10-nov-2026---the-default-block-prediction-was-wrong-and-the-instrument-had-to-be-found-first)
-and [phase 11](../coverage-matrix.md#phase-11---smb-exfil-attempt-blocked-by-a-local-host-firewall-rule---measured-4-dec-2026-mechanism-measured-15-dec-2026).
+in [bundle 3b](../coverage-matrix-2-hardening.md#bundle-3b-measured-10-nov-2026---the-default-block-prediction-was-wrong-and-the-instrument-had-to-be-found-first)
+and [phase 11](../coverage-matrix-3-step-7.md#phase-11---smb-exfil-attempt-blocked-by-a-local-host-firewall-rule---measured-4-dec-2026-mechanism-measured-15-dec-2026).
 
 **IPv6 has been off on the three Windows hosts since 4 December**, apart from one test on THEPUNISHER on
 6 December. The NAT advertises an IPv6 prefix with no route out, and Windows prefers IPv6, so
@@ -92,5 +92,5 @@ changes are things it does not show.
 | Defender's log came from THEPUNISHER only | it comes from all three Windows hosts | 10 Nov 2026 |
 | the DC's default for inbound traffic was `Allow`, and the workstations had none set | an explicit Block on all three | 10 Nov 2026 |
 | SMB between the workstations was blocked in IPv4 only | blocked in both | 10 Nov 2026 |
-| Suricata looked for its rules in the wrong directory and had none | 52,795 rules loaded, with Kali counted as external | 28 Dec 2026, [the matrix](../coverage-matrix.md#suricata-has-signatures-now-and-what-they-cost) |
-| no account existed only to be asked for | `svc_sqlreport`, a decoy with an SPN and nothing else | 28 Dec 2026, [the matrix](../coverage-matrix.md#the-honeypot-exists-and-so-does-its-rule) |
+| Suricata looked for its rules in the wrong directory and had none | 52,795 rules loaded, with Kali counted as external | 28 Dec 2026, [the matrix](../coverage-matrix-5-after-the-runs.md#suricata-has-signatures-now-and-what-they-cost) |
+| no account existed only to be asked for | `svc_sqlreport`, a decoy with an SPN and nothing else | 28 Dec 2026, [the matrix](../coverage-matrix-5-after-the-runs.md#the-honeypot-exists-and-so-does-its-rule) |

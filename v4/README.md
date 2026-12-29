@@ -10,9 +10,9 @@
 > | | |
 > | --- | --- |
 > | Written 24 Oct | scope, hardening baseline, firewall GPO design, logging change, residual-gap risk register |
-> | Measured since | sensor persistence (30 Oct), CIM sourcetype fix rolled out and verified (31 Oct), pre-hardening baseline verified across all five feeds and snapshotted on all seven VMs, both logging gaps closed and verified - `wazuh-vm` heartbeat with an 18th search, and the Zeek bookkeeping-file ingest (2 Nov), the benign baseline over a full 24h window (3 Nov), the guests' internet fault described (6 Nov, its cause found and repaired on 22 Dec), the before-run chain executed and measured into [`coverage-matrix.md`](coverage-matrix.md) - twelve Splunk cells, three N/E, two phases that have no Splunk rule, the Wazuh/Suricata/Zeek layers for five phases, and the week's alert history (6 Nov) - and step 5 complete: nine [case files](investigations/) (CASE-09 added 9 Nov), two [hunts](hunts/) and the [incident report](incident-report.md) (7 Nov) - then all five hardening bundles applied and measured per-bundle (9-10 Nov) and three new detection rules written (10 Nov), then the after-run chain executed and measured into [the matrix](coverage-matrix.md#after-run-step-7-measured-4-dec-2026---the-fresh-full-re-run) (step 7, 4 Dec), then the step 8 benign window with internet and the `#15` threshold measured (4 Dec), then what could have distorted those numbers: the firewall log's lag, lost records, and Defender's definitions (15 to 23 Dec), then step 9, the hardened re-run with steady internet - phases 8 to 12 - measured into [the matrix](coverage-matrix.md#step-9---hardened-kill-chain-re-run-with-steady-internet-phases-8-12---measured-25-26-dec-2026) at parity with step 7 (25-26 Dec), then the held rules deployed and [a read-only pass over the index and the hosts](coverage-matrix.md#read-only-pass-over-the-index-and-the-hosts-26-december-2026) that filled the missing layer cells and corrected several verdicts (26 Dec), then [one change window](coverage-matrix.md#change-window-28-december-2026): the held rules and three new ones deployed, the honeypot, Suricata's signatures, the three settings that had not held, and the cleanup of the estate (28 Dec) |
+> | Measured since | sensor persistence (30 Oct), CIM sourcetype fix rolled out and verified (31 Oct), pre-hardening baseline verified across all five feeds and snapshotted on all seven VMs, both logging gaps closed and verified - `wazuh-vm` heartbeat with an 18th search, and the Zeek bookkeeping-file ingest (2 Nov), the benign baseline over a full 24h window (3 Nov), the guests' internet fault described (6 Nov, its cause found and repaired on 22 Dec), the before-run chain executed and measured into [`coverage-matrix.md`](coverage-matrix.md) - twelve Splunk cells, three N/E, two phases that have no Splunk rule, the Wazuh/Suricata/Zeek layers for five phases, and the week's alert history (6 Nov) - and step 5 complete: nine [case files](investigations/) (CASE-09 added 9 Nov), two [hunts](hunts/) and the [incident report](incident-report.md) (7 Nov) - then all five hardening bundles applied and measured per-bundle (9-10 Nov) and three new detection rules written (10 Nov), then the after-run chain executed and measured into [the matrix](coverage-matrix-3-step-7.md#after-run-step-7-measured-4-dec-2026---the-fresh-full-re-run) (step 7, 4 Dec), then the step 8 benign window with internet and the `#15` threshold measured (4 Dec), then what could have distorted those numbers: the firewall log's lag, lost records, and Defender's definitions (15 to 23 Dec), then step 9, the hardened re-run with steady internet - phases 8 to 12 - measured into [the matrix](coverage-matrix-4-step-9.md#step-9---hardened-kill-chain-re-run-with-steady-internet-phases-8-12---measured-25-26-dec-2026) at parity with step 7 (25-26 Dec), then the held rules deployed and [a read-only pass over the index and the hosts](coverage-matrix-5-after-the-runs.md#read-only-pass-over-the-index-and-the-hosts-26-december-2026) that filled the missing layer cells and corrected several verdicts (26 Dec), then [one change window](coverage-matrix-5-after-the-runs.md#change-window-28-december-2026): the held rules and three new ones deployed, the honeypot, Suricata's signatures, the three settings that had not held, and the cleanup of the estate (28 Dec) |
 > | Closed | 28 Dec 2026. Every item of the [closing definition](#current-structure---changes-to-the-24-october-tree) is met. What the measurements suggest for later is under *Not done* |
-> | Not done | a rule for Pass-the-Ticket and one for the enumeration only Zeek sees; a notification action, without which every alert stays inside Splunk; PowerShell transcription; what [the risk register leaves open](risk-register.md#left-open-on-28-december), such as updates on the DC; and the rest of what is [still owed to the matrix](coverage-matrix.md#still-owed-to-this-matrix) |
+> | Not done | a rule for Pass-the-Ticket and one for the enumeration only Zeek sees; a notification action, without which every alert stays inside Splunk; PowerShell transcription; what [the risk register leaves open](risk-register.md#left-open-on-28-december), such as updates on the DC; and the rest of what is [still owed to the matrix](coverage-matrix-5-after-the-runs.md#still-owed-to-this-matrix) |
 > | Completed labs | [v2](../v2/) and [v3](../v3/) |
 >
 > It is published first on purpose. v4's deliverable is a before/after detection-coverage
@@ -124,7 +124,7 @@ the baseline rather than pretending it is a checkbox.
 > refused the test above is its mirror, `Block-THEPUNISHER-SMB`, inbound on SPIDERMAN with remote
 > `192.168.182.137`. Second, the last clause credits a default-inbound Block that is not delivered by
 > policy and did not in fact cover every source: measured on 10 November, it
-> [changed nothing about the IPv6 path](coverage-matrix.md#the-plans-own-prediction-about-ipv6-was-wrong-and-the-measurement-says-why),
+> [changed nothing about the IPv6 path](coverage-matrix-2-hardening.md#the-plans-own-prediction-about-ipv6-was-wrong-and-the-measurement-says-why),
 > because Windows Firewall consults a default only when no rule matches and an enabled `File and
 > Printer Sharing` allow rule was still matching. What closed IPv6 was disabling those 17 rules, not
 > the default.
@@ -136,7 +136,7 @@ the baseline rather than pretending it is a checkbox.
 > *after* the control meant to close it. Windows Firewall consults the default only when no rule
 > matches, and an allow rule is a match. The fix was to disable those 17 rules per workstation,
 > which is scoped to the service rather than to an address and so covers both families. Full
-> measurement in [the matrix](coverage-matrix.md).
+> measurement in [the matrix](coverage-matrix-2-hardening.md#bundle-3b-measured-10-nov-2026---the-default-block-prediction-was-wrong-and-the-instrument-had-to-be-found-first).
 
 ## Forwarder sourcetypes and CIM
 
@@ -250,7 +250,7 @@ traffic will all cross it, so enabling it as written would bury a real exfil eve
 false positives.
 
 > **Scheduled 28 December 2026**, at the same 10 MB. In 60 days nothing but the attack runs, one test copy and
-> [Defender's uploads of the lab's own implants](coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft) crossed it.
+> [Defender's uploads of the lab's own implants](coverage-matrix-5-after-the-runs.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft) crossed it.
 
 v4 measures the baseline first: `orig_bytes` per internal host per ten-minute window across a
 full week of normal operation, the 95th and 99th percentiles of that distribution, and the
@@ -445,7 +445,7 @@ of them measures a change to it:
    > (`0x25`) until `w32time` converges. This is not hypothetical: the before-run recorded four
    > such errors from SPIDERMAN at 09:29 on 6 November, and the week's alert history shows
    > `Purple - Spray Success` **delivered an alert** on them at 09:40 - the false positive in
-   > [`#6`](coverage-matrix.md) and [CASE-01](investigations/CASE-01-password-spray-undercount.md).
+   > [`#6`](coverage-matrix-1-before.md#6---spray-success-phase-2--fires-and-one-false-positive) and [CASE-01](investigations/CASE-01-password-spray-undercount.md).
    > Its cause was recorded as "clock skew" without knowing where the skew came from. **It came
    > from this procedure.**
    >
@@ -557,7 +557,7 @@ of them measures a change to it:
    with a diagnosis. **Corrected 22 December: it is the NAT**, through one IPv6
    setting, and the fix went around the fault without ending it.
    **Measured 4 Dec 2026** - the fix was applied and `#15` measured against real egress;
-   see [the matrix](coverage-matrix.md#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026).
+   see [the matrix](coverage-matrix-4-step-9.md#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026).
 
 9. **A third kill-chain run: after hardening, with internet.** The before-run and the after-run
    were both measured with the guests' egress broken, so those two columns share that condition
@@ -568,7 +568,7 @@ of them measures a change to it:
 
    > **Corrected 24 December.** The egress was interrupted in both runs, not absent, and the repair
    > made for step 8 did not end that. The NAT stalled
-   > [on every day with data](coverage-matrix.md#it-was-there-on-every-day-with-data) until it was
+   > [on every day with data](coverage-matrix-4-step-9.md#it-was-there-on-every-day-with-data) until it was
    > repaired on 22 December: 60% of the DC's IPv4 DNS attempts had no timely reply on 6 November, and
    > 28% on 4 December. Some traffic still got through. In one test on 6 November THEPUNISHER and
    > HYDRA-DC fetched a page over IPv4 and SPIDERMAN did not. On 4 December, between the first phase of
@@ -579,7 +579,7 @@ of them measures a change to it:
    > the internet alone. The same goes for any rule that reads Defender's own events. The other layers
    > do not read the definitions, and they can still record an attempt that Defender stops, as Sysmon
    > did on 4 December with
-   > [the `reg save` blocked on SPIDERMAN](coverage-matrix.md#phase-8---lsass-access-sharpkatz-via-execute-assembly---measured-4-dec-2026).
+   > [the `reg save` blocked on SPIDERMAN](coverage-matrix-3-step-7.md#phase-8---lsass-access-sharpkatz-via-execute-assembly---measured-4-dec-2026).
    > But what would have followed a stopped attempt never runs, and no layer can show it.
 
    **It runs IPv4-only, and that is a deliberate difference rather than a load-bearing condition.**
@@ -597,7 +597,7 @@ of them measures a change to it:
    > because the `File and Printer Sharing` inbound rules were disabled in bundle 3b and IPv6 now
    > falls through to `DefaultInboundAction: Block`. The rule name was wrong as well, and no GPO is
    > involved: the block is the local rule `Block-THEPUNISHER-SMB`, inbound on SPIDERMAN. See
-   > [the matrix](coverage-matrix.md#two-instruments-measured-15-december-agreeing-packet-for-packet).
+   > [the matrix](coverage-matrix-3-step-7.md#two-instruments-measured-15-december-agreeing-packet-for-packet).
    > **No replacement rationale is offered**, because none is supported by anything measured.
 
    **Ordering.** It runs before the rule fixes held for step 8, because changing the internet
@@ -623,7 +623,7 @@ of them measures a change to it:
    `C:\ProgramData\VMware\vmnetnat.conf` on the host. With `1` the guests lose the internet for a
    little over a minute in every five, and a run whose point is working egress would be measuring
    that. The setting is outside every snapshot, so a revert does not touch it, but a VMware upgrade
-   may. [The eleven-minute test](coverage-matrix.md#the-test) shows a stall directly.
+   may. [The eleven-minute test](coverage-matrix-4-step-9.md#the-test) shows a stall directly.
 
    **And reboot the three Windows guests, for the firewall log rather than the clock.** That log runs
    behind by the sum of the clock corrections made since the service last started, measured 22
@@ -631,14 +631,14 @@ of them measures a change to it:
    was **22 days** behind, and THEPUNISHER's 6 hours by night and 17 by day. A reboot clears it, but it
    grows again while the host runs, so read it at the start and at the end of the run:
    `_indextime - _time` on `sourcetype=firewall`, whose median is 5 to 18 s when there is no lag. See
-   [the matrix](coverage-matrix.md#the-fifteen-seconds-are-in-the-log-not-in-a-clock). And suspend no
+   [the matrix](coverage-matrix-4-step-9.md#the-fifteen-seconds-are-in-the-log-not-in-a-clock). And suspend no
    guest during the run: at five resumes
-   [the DC wrote events that Splunk never received](coverage-matrix.md#which-days-this-reaches-and-which-it-does-not).
+   [the DC wrote events that Splunk never received](coverage-matrix-4-step-9.md#which-days-this-reaches-and-which-it-does-not).
 
    **Added 23 December: after that reboot, check the Windows logs of each host, and the pipeline rules.**
    On 22 December THEPUNISHER's forwarder gave up on its Windows logs at boot and sent none for eight
    hours, while everything else from the host kept arriving
-   ([the matrix](coverage-matrix.md#thepunisher-sent-no-windows-logs-for-eight-hours-and-seven-alerts-went-unanswered---22-dec-2026)).
+   ([the matrix](coverage-matrix-4-step-9.md#thepunisher-sent-no-windows-logs-for-eight-hours-and-seven-alerts-went-unanswered---22-dec-2026)).
    At every start the forwarder gives that input thirty seconds to answer. The host's log records it 92
    times, two of them failures, and this run begins with three reboots. The check is by channel, because
    a live channel hides a dead one of the same sourcetype:
@@ -691,18 +691,18 @@ of them measures a change to it:
    run, that says nothing about the alerting path. The query is built from the ones in that case and
    ~~has not been run yet~~ was run on 25 December at 19:09, after two days with the lab off. It returned two rows, each on its
    own slot: `Wazuh Sensor Health` at 18:15, while the lab was starting, and `#10` at 18:20, on
-   [Sysmon's own read on the DC](coverage-matrix.md#phase-8---lsass-access-sharpkatz-via-execute-assembly-step-9).
+   [Sysmon's own read on the DC](coverage-matrix-4-step-9.md#phase-8---lsass-access-sharpkatz-via-execute-assembly-step-9).
    No stale slot. The second row mutes that program on that host and nothing else.
 
    **Added 23 December: and at the end, prove that nothing is missing.** Windows numbers the records of
    each channel in order, so
-   [the query for gaps](coverage-matrix.md#which-days-this-reaches-and-which-it-does-not), set to the
+   [the query for gaps](coverage-matrix-4-step-9.md#which-days-this-reaches-and-which-it-does-not), set to the
    hours of the run, shows every record that did not arrive. The pass is no row. Step 7 passes it: its
    only gaps are at two resumes, before the first phase and between the night and the afternoon.
 
    **Added 23 December: and read the patch level, because the update policy had been off.**
    `NoAutoUpdate` and `AUOptions` were removed on 4 December and put back on 23 December
-   ([the matrix](coverage-matrix.md#windows-update-frozen-11-nov-2026---declared-with-its-cost)). After
+   ([the matrix](coverage-matrix-2-hardening.md#windows-update-frozen-11-nov-2026---declared-with-its-cost)). After
    the reboot, on each of the three hosts:
 
    ```powershell
@@ -719,7 +719,7 @@ of them measures a change to it:
    off, so a revert to it brings that state back and the policy has to be set again first. Defender's
    definitions are a different matter. Nothing pins them, and they moved 13 times since the freeze,
    each time within about twenty minutes of a boot or a resume
-   ([the history](coverage-matrix.md#the-cost-declared-rather-than-discovered-later)). So wait half an
+   ([the history](coverage-matrix-2-hardening.md#the-cost-declared-rather-than-discovered-later)). So wait half an
    hour after the reboot, write the version down for each host, and read it again at the end. On 23
    December all three were at `1.467.123.0`.
 
@@ -780,7 +780,7 @@ Snapshot order: `v4-pre-hardening` (done) → `v4-post-logging` → `v4-post-ben
 > **Repaired, 4 Dec 2026.** IPv6 priority: `DisabledComponents = 0x20` by GPO on HYDRA-DC, plus
 > `Disable-NetAdapterBinding -ComponentID ms_tcpip6` on all three hosts. UDP/53: `8.8.8.8` as
 > secondary DNS on SPIDERMAN and THEPUNISHER. Details and verification in
-> [the step 8 section of `coverage-matrix.md`](coverage-matrix.md#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026).
+> [the step 8 section of `coverage-matrix.md`](coverage-matrix-4-step-9.md#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026).
 >
 > **The resolver order was the reverse of what both documents record - measured 6 Dec 2026.**
 > `Get-DnsClientServerAddress` on THEPUNISHER returned `{8.8.8.8, 192.168.182.135}`: the public
@@ -813,7 +813,7 @@ Snapshot order: `v4-pre-hardening` (done) → `v4-post-logging` → `v4-post-ben
 > compared two moments rather than two systems. The 4 December fix took IPv6 off the Windows hosts and
 > left it on in the NAT, so the DC's own DNS stayed 30 to 40% without a timely reply on the two days
 > after it. With `natIp6Enable = 0` on the host the stalls stopped. Full measurement:
-> [the matrix](coverage-matrix.md#the-dcs-dns-replies-arrive-late-and-the-nats-ipv6-is-the-reason---measured-22-dec-2026).
+> [the matrix](coverage-matrix-4-step-9.md#the-dcs-dns-replies-arrive-late-and-the-nats-ipv6-is-the-reason---measured-22-dec-2026).
 
 **The two axes, and where they touch.** Steps 4-7 run the hardening axis: before → bundles →
 after, measuring verdicts and coverage. Step 8 runs the internet axis, which calibrates
@@ -828,8 +828,8 @@ annotated with the risk, which keeps step 8 free to run before or after the hard
 it - the recurring benign outlier (12.63 MB) and the lowest true positive (14.3 MB) sit 1.7 MB
 apart, so no threshold choice could have separated them anyway, and the firewall GPO's cell does
 not need to be revisited on that account. See
-[the step 8 section](coverage-matrix.md#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026).
-(28 December 2026: the outlier is not benign. It is [Defender uploading the implants](coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft), and the threshold stays
+[the step 8 section](coverage-matrix-4-step-9.md#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026).
+(28 December 2026: the outlier is not benign. It is [Defender uploading the implants](coverage-matrix-5-after-the-runs.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft), and the threshold stays
 for the same reason.)
 
 ### Before-run detection measurement, 6 Nov 2026 - two cells closed, and a false-positive source the benign window could not see
@@ -856,7 +856,7 @@ and the two answer different questions.
 
 > **Corrected 26 December 2026.** "It is right to" does not stand. THEPUNISHER's one handshake opened a session
 > that held for 9.2 hours. And SPIDERMAN's 30.0 s and 23.9 s are two processes read as one, each reconnecting
-> every 60.0 s. See [the matrix](coverage-matrix.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session).
+> every 60.0 s. See [the matrix](coverage-matrix-5-after-the-runs.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session).
 
 **`ja4` is not a field in this pipeline.** This Zeek build ships `ja4d.log` (DHCP, 1,640 events)
 and `ja4ssh.log` (SSH, 69) but no `ja4.log`; the TLS fingerprint is appended as a column to
@@ -1021,8 +1021,8 @@ after-run will run it too. Dropping them from one column alone would make the co
 asymmetric, so they are dropped from both. `Purple - SAM Hive Dump` and the LOLBin branch carry
 no verdict in v4 - unmeasured, with the reason named, which is not the same as untested.
 
-> **28 December 2026.** 9b was run after all, [in step 7](coverage-matrix.md#phase-9b---sam-hive-dump-thepunisher-frankcastle---measured-4-dec-2026) and
-> [in step 9](coverage-matrix.md#phase-9b---sam-hive-dump-thepunisher-frankcastle-step-9), and `Purple - SAM Hive Dump` fired both times. What stays true is that it has no before-run
+> **28 December 2026.** 9b was run after all, [in step 7](coverage-matrix-3-step-7.md#phase-9b---sam-hive-dump-thepunisher-frankcastle---measured-4-dec-2026) and
+> [in step 9](coverage-matrix-4-step-9.md#phase-9b---sam-hive-dump-thepunisher-frankcastle-step-9), and `Purple - SAM Hive Dump` fired both times. What stays true is that it has no before-run
 > to be compared with. Phase 3 was not run.
 
 ### Revised, 7 Nov 2026 - what the before column changed about three of the five bundles
@@ -1050,7 +1050,7 @@ Two consequences for this bundle:
 2. The bundle gains a prediction it did not have, and a better one: **AES enforcement should
    break Pass-the-Ticket outright.** (**Qualified 10 Nov 2026: only at the fourth lever - the DC's
    own machine Kerberos policy. The three Active Directory levers are preferences and the KDC
-   issues RC4 on demand under all of them. See [the matrix](coverage-matrix.md).**) `Rubeus asktgt` presenting an RC4 key to a KDC that enforces
+   issues RC4 on demand under all of them. See [the matrix](coverage-matrix-2-hardening.md#bundle-4a-measured-10-nov-2026---the-rc4-was-never-a-misconfigured-account-it-was-the-domain-default).**) `Rubeus asktgt` presenting an RC4 key to a KDC that enforces
    AES has nothing to negotiate. So phase 6 has two questions in the after-run rather than zero -
    does a rule catch the attempt, and does the attempt still work. A phase with no coverage at all
    becomes the bundle's clearest measurement.
@@ -1062,7 +1062,7 @@ mask list."* That was the right worry and it was unquantified.
 
 The mask list is now known exactly - `0x1438`, `0x143a`, `0x1f0fff`, `0x1f1fff`, `0x1f2fff`,
 `0x1f3fff`, `0x1fffff` - and so is the full distribution of masks this estate's benign processes
-produce, from [the `#10` cell](coverage-matrix.md). So the test does not have to wait for the
+produce, from [the `#10` cell](coverage-matrix-1-before.md#10---lsass-access-phase-8--fires). So the test does not have to wait for the
 bundle's re-run: **apply `RunAsPPL` on the one endpoint, attempt the LSASS open, and read the
 `GrantedAccess` directly.** If it is outside the list, the silence is predicted rather than
 discovered, and the cell can be marked as *attack blocked, detection blind* instead of as a
@@ -1073,7 +1073,7 @@ GPO's default-inbound Block kills the IPv6 SMB copy, so
 `Purple - Large Outbound Transfer` *"goes silent"*. (**The mechanism in that prediction is also
 wrong - measured 10 Nov 2026: the default-inbound Block does not kill the IPv6 copy. Disabling the
 workstations' `File and Printer Sharing` inbound rules does. See
-[the matrix](coverage-matrix.md).** The conclusion below stands either way, for a reason unrelated
+[the matrix](coverage-matrix-2-hardening.md#bundle-3b-measured-10-nov-2026---the-default-block-prediction-was-wrong-and-the-instrument-had-to-be-found-first).** The conclusion below stands either way, for a reason unrelated
 to which control closes the path.)
 [CASE-06](investigations/CASE-06-exfil-uncalibrated-threshold.md) measured that the rule also
 fires on 12.5 MB of ordinary Microsoft HTTPS, which the GPO does not touch - it blocks inbound,
@@ -1084,7 +1084,7 @@ the benign one.** The cell reads `fires → fires`, with different contents, and
 only the verdicts would conclude the bundle did nothing. The cell has to record *what* fired, not
 just whether something did - which is a change to how this one is written down, not to the bundle.
 
-> **28 December 2026.** "The benign one" was [Defender uploading the implant to Microsoft](coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).
+> **28 December 2026.** "The benign one" was [Defender uploading the implant to Microsoft](coverage-matrix-5-after-the-runs.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).
 > The advice in the paragraph above holds, and this is the best example of it: the cell did record what fired, and
 > the name it recorded was still wrong.
 
@@ -1166,7 +1166,7 @@ to produce. See [the dated note](#deliberate-residual-gaps).
 > **Corrected 24 December: two rows marked "dropped" were applied after all, and a third is only half
 > known.** The table is the plan of 24 October and is left as written; "dropped" describes that plan,
 > not the estate. Bundle 3a applied two of these on 10 November, as
-> [the matrix records](coverage-matrix.md#bundle-3a-measured-10-nov-2026---two-test-designs-failed-before-one-worked).
+> [the matrix records](coverage-matrix-2-hardening.md#bundle-3a-measured-10-nov-2026---two-test-designs-failed-before-one-worked).
 > After it, no LLMNR or NBT-NS came from any of the three Windows hosts, nor any mDNS that could be
 > tied to them, and `wpad` resolved to a dead address. On the DC `LDAPServerIntegrity` and
 > `LdapEnforceChannelBinding` were both set to `2`. The SMB row is the half-known one: SMBv1 was
@@ -1309,7 +1309,7 @@ third error was mine rather than the register's.**
    Kerberos evidence stops existing entirely.
 
    > **Corrected 28 December 2026.** The first of these levers [was not tested after
-   > all](coverage-matrix.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour): its
+   > all](coverage-matrix-2-hardening.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour): its
    > value was written where the KDC does not look for it, and the `0x27` above belongs to an update this DC does
    > not have. That the DC's own policy refuses RC4 stands, and step 7 measured it again.
 
@@ -1321,7 +1321,7 @@ a silence that means "prevented" cannot be told from one that means "not looked 
 `0x17` is still a live finding rather than an anomaly against an enforced baseline.
 
 **The full measurement, all four levers and what lever 4 cost, is in
-[the matrix](coverage-matrix.md).** The first reading of bundle 4a is left on that page struck
+[the matrix](coverage-matrix-2-hardening.md#bundle-4a-measured-10-nov-2026---the-rc4-was-never-a-misconfigured-account-it-was-the-domain-default).** The first reading of bundle 4a is left on that page struck
 through rather than deleted, because the error it makes - reading an absence as a control - is the
 one this whole column exists to guard against.
 
@@ -1404,14 +1404,14 @@ on a missing idea** - each is blocked on a measurement or a setting. A sixth is 
 > the recurring benign outlier (12.63 MB) and the lowest true positive (14.3 MB) sit 1.7 MB apart,
 > so no threshold choice separates them, and the rule stays `enableSched = 0` on purpose - a row
 > needs destination attribution, not just the number, before it can be judged. See
-> [the step 8 section of `coverage-matrix.md`](coverage-matrix.md#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026).
+> [the step 8 section of `coverage-matrix.md`](coverage-matrix-4-step-9.md#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026).
 >
 > Results and allowlists: [`benign-baseline.md`](benign-baseline.md).
 >
 > **All of them are scheduled, 28 Dec 2026.** The app ships and the instance runs
-> [24 searches, 24 scheduled](coverage-matrix.md#change-window-28-december-2026). The target below, "19 searches shipped, 19 scheduled", is met with five more
-> than it counted on, and each one has [its end state](coverage-matrix.md#the-end-state-of-every-search). The
-> "recurring benign outlier" above was [Defender uploading this lab's implants](coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).
+> [24 searches, 24 scheduled](coverage-matrix-5-after-the-runs.md#change-window-28-december-2026). The target below, "19 searches shipped, 19 scheduled", is met with five more
+> than it counted on, and each one has [its end state](coverage-matrix-5-after-the-runs.md#the-end-state-of-every-search). The
+> "recurring benign outlier" above was [Defender uploading this lab's implants](coverage-matrix-5-after-the-runs.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).
 
 | Unscheduled rule | Blocked on | Unblocked by |
 | ---------------- | ---------- | ------------ |
@@ -1459,7 +1459,7 @@ together and neither ships without the other.
 
 > **Built 28 December 2026, account and rule together**, in the change window and not in step 6. The account is
 > `svc_sqlreport`, the rule has no threshold and no exclusions, and
-> [a test request for its ticket raised the alert](coverage-matrix.md#the-honeypot-exists-and-so-does-its-rule). It was not in place during any of the runs,
+> [a test request for its ticket raised the alert](coverage-matrix-5-after-the-runs.md#the-honeypot-exists-and-so-does-its-rule). It was not in place during any of the runs,
 > so no cell of the matrix can claim it.
 
 #### What this measurement cannot claim
@@ -1655,9 +1655,9 @@ three end states above, and the matrix is filled through the hardening run, v4 i
 > | three case files | nine, [`investigations/`](investigations/) |
 > | two to three hunt files | two, [`hunts/`](hunts/) |
 > | one IR report, one benign baseline | [`incident-report.md`](incident-report.md), [`benign-baseline.md`](benign-baseline.md) |
-> | every search in one of three end states | [24 of 24](coverage-matrix.md#the-end-state-of-every-search): nine measured, fourteen with values that belong to this lab and a note on what to measure again, the honeypot as the exception named above, and none deleted |
+> | every search in one of three end states | [24 of 24](coverage-matrix-5-after-the-runs.md#the-end-state-of-every-search): nine measured, fourteen with values that belong to this lab and a note on what to measure again, the honeypot as the exception named above, and none deleted |
 > | the matrix filled through the hardening run | [three runs, side by side](coverage-matrix.md#consolidated-verdicts---before-step-7-step-9-side-by-side). Phases that were not run read `N/E`, and the reasons are written beside the table |
 >
 > Met, then, on every line, and **v4 is closed**. What that does not promise is that nothing is left to do: phase 3 never ran in v4, the
-> firewall policy was never built as one policy, and [the matrix](coverage-matrix.md#what-this-day-does-not-show) lists what the last
+> firewall policy was never built as one policy, and [the matrix](coverage-matrix-5-after-the-runs.md#what-this-day-does-not-show) lists what the last
 > day did not show. Those are recorded as gaps and not counted as done.

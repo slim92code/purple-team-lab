@@ -20,7 +20,7 @@ evidence for the second. In the second column:
 
 ## Audit policy: bundle 1, 9 November
 
-[What was missing](../coverage-matrix.md#what-four-bundles-revealed-about-v4s-own-premise) of the planned
+[What was missing](../coverage-matrix-2-hardening.md#what-four-bundles-revealed-about-v4s-own-premise) of the planned
 auditing was one subcategory.
 
 | Control | Before | Set to | Shown to work | Last read |
@@ -32,8 +32,8 @@ auditing was one subcategory.
 
 ## Credential protection: bundle 2, 9 November
 
-Measured in [bundle 2](../coverage-matrix.md#what-bundle-2-actually-changed), and Protected Users in
-[bundle 4b](../coverage-matrix.md#bundle-4b-measured-10-nov-2026---the-control-that-closes-4as-hole-and-logs-it).
+Measured in [bundle 2](../coverage-matrix-2-hardening.md#what-bundle-2-actually-changed), and Protected Users in
+[bundle 4b](../coverage-matrix-2-hardening.md#bundle-4b-measured-10-nov-2026---the-control-that-closes-4as-hole-and-logs-it).
 
 | Control | Before | Set to | Shown to work | Last read |
 | ------- | ------ | ------ | ------------- | --------- |
@@ -48,7 +48,7 @@ Measured in [bundle 2](../coverage-matrix.md#what-bundle-2-actually-changed), an
 ## Accounts and Kerberos: bundle 4, 10 November
 
 Four settings are said to stop RC4, and
-[only one of them does](../coverage-matrix.md#four-levers-and-only-the-fourth-one-refuses-anything).
+[only one of them does](../coverage-matrix-2-hardening.md#four-levers-and-only-the-fourth-one-refuses-anything).
 
 | Control | Before | Set to | Shown to work | Last read |
 | ------- | ------ | ------ | ------------- | --------- |
@@ -62,9 +62,9 @@ Four settings are said to stop RC4, and
 ## Execution and logging: bundle 5, 10 November
 
 Measured in
-[bundle 5a](../coverage-matrix.md#bundle-5a-measured-10-nov-2026---nothing-to-apply-and-an-empty-control-found-while-checking)
+[bundle 5a](../coverage-matrix-2-hardening.md#bundle-5a-measured-10-nov-2026---nothing-to-apply-and-an-empty-control-found-while-checking)
 and
-[bundle 5b](../coverage-matrix.md#bundle-5b-measured-10-nov-2026---asr-configures-does-not-enforce-and-four-hypotheses-died-on-the-way).
+[bundle 5b](../coverage-matrix-2-hardening.md#bundle-5b-measured-10-nov-2026---asr-configures-does-not-enforce-and-four-hypotheses-died-on-the-way).
 
 | Control | Before | Set to | Shown to work | Last read |
 | ------- | ------ | ------ | ------------- | --------- |
@@ -78,9 +78,9 @@ and
 ## Network protocols and firewall: bundle 3, 10 November
 
 Measured in
-[bundle 3a](../coverage-matrix.md#bundle-3a-measured-10-nov-2026---two-test-designs-failed-before-one-worked)
+[bundle 3a](../coverage-matrix-2-hardening.md#bundle-3a-measured-10-nov-2026---two-test-designs-failed-before-one-worked)
 and
-[bundle 3b](../coverage-matrix.md#bundle-3b-measured-10-nov-2026---the-default-block-prediction-was-wrong-and-the-instrument-had-to-be-found-first).
+[bundle 3b](../coverage-matrix-2-hardening.md#bundle-3b-measured-10-nov-2026---the-default-block-prediction-was-wrong-and-the-instrument-had-to-be-found-first).
 
 | Control | Before | Set to | Shown to work | Last read |
 | ------- | ------ | ------ | ------------- | --------- |
@@ -103,7 +103,7 @@ and
   each host instead.
 - **IPsec domain isolation, LAPS and gMSA.** Dropped from the plan, because no detection would show the
   difference ([the reasoning](../README.md#which-hardening-controls-stay-and-the-rule-that-decides-it)).
-- ~~**The honeypot account** and the rule that watches it.~~ [Built 28 December](../coverage-matrix.md#the-honeypot-exists-and-so-does-its-rule).
+- ~~**The honeypot account** and the rule that watches it.~~ [Built 28 December](../coverage-matrix-5-after-the-runs.md#the-honeypot-exists-and-so-does-its-rule).
 - **PowerShell transcription.**
 
 The README calls the bundles group policies. On 15 December the domain had five group policies, and none
@@ -112,7 +112,7 @@ are linked was read on 25 December, and the audit part of them [on 26 December](
 
 ## Changed since, and not hardening
 
-- [Windows Update has been frozen](../coverage-matrix.md#windows-update-frozen-11-nov-2026---declared-with-its-cost)
+- [Windows Update has been frozen](../coverage-matrix-2-hardening.md#windows-update-frozen-11-nov-2026---declared-with-its-cost)
   since 11 November. The policy was off from 4 to 23 December, and no cumulative update was installed. The DC
   [was years behind before that](../risk-register.md#left-open-on-28-december).
 - [IPv6 has been off](topology.md#which-paths-are-open) on the three hosts since 4 December.
@@ -185,8 +185,8 @@ still issued, and the script's path is corrected then.
 > **Settled 28 December 2026, from the documentation and not from the lab.** The script looked in the right place, and
 > the value is in the wrong one. [Microsoft documents it](https://support.microsoft.com/en-us/help/5021131) under
 > `Services\KDC`, for domain controllers with the updates of 8 November 2022 or later, and [this one is
-> older](../coverage-matrix.md#the-lever-that-works-is-the-policy-not-the-service). So November's test [said
-> nothing about this setting](../coverage-matrix.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour).
+> older](../coverage-matrix-2-hardening.md#the-lever-that-works-is-the-policy-not-the-service). So November's test [said
+> nothing about this setting](../coverage-matrix-2-hardening.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour).
 > Phase 6 was not run again, because step 9 covered phases 8 to 12. That RC4 is refused had already been measured in step 7,
 > where a ticket asked for with RC4 was answered with `0xE`.
 
@@ -195,7 +195,7 @@ still issued, and the script's path is corrected then.
 Phases 8 to 12 ran against the state the pre-flight above describes, with steady internet and IPv6 off on
 all three hosts (`ms_tcpip6` disabled estate-wide, carried over from the NAT fix). Command by command, the
 run is in [`coverage-matrix.md`'s own Step 9
-section](../coverage-matrix.md#step-9---hardened-kill-chain-re-run-with-steady-internet-phases-8-12---measured-25-26-dec-2026).
+section](../coverage-matrix-4-step-9.md#step-9---hardened-kill-chain-re-run-with-steady-internet-phases-8-12---measured-25-26-dec-2026).
 What belongs on this page is narrower: which of the controls above were actually exercised again, and
 whether they still did what this page already says they do.
 
@@ -248,7 +248,7 @@ that is.**
 Not in the plan, and hardening all the same: the everyday user of each workstation had full control of
 `C:\Program Files\SplunkUniversalForwarder`, `peterparker` on SPIDERMAN and `frankcastle` on THEPUNISHER. On
 SPIDERMAN that was [the way to SYSTEM in step
-7](../coverage-matrix.md#after-run-step-7-measured-4-dec-2026---the-fresh-full-re-run). Both permissions were
+7](../coverage-matrix-3-step-7.md#after-run-step-7-measured-4-dec-2026---the-fresh-full-re-run). Both permissions were
 removed. The attack was not repeated against the new state.
 
 One thing learned on the way: `Restart-Service Sysmon64` is refused on the DC even to an administrator. For an

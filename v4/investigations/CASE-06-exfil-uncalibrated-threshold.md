@@ -7,13 +7,13 @@
 | Severity | High |
 | MITRE | [T1041 - Exfiltration Over C2 Channel](https://attack.mitre.org/techniques/T1041/) |
 | Verdict | True positive on both transfers. ~~One false positive from a threshold that was never calibrated, and cannot be yet.~~ The third row is not noise either - see the note below. |
-| Cell | [`#15` in the coverage matrix](../coverage-matrix.md) |
+| Cell | [`#15` in the coverage matrix](../coverage-matrix-1-before.md#15---large-outbound-transfer-phases-11-and-12--fires-on-both-exfils-plus-one-false-positive) |
 
 > **Corrected 28 December 2026 - the third row is neither Windows Update nor a download.** It is Defender uploading this lab's own
 > implant to Microsoft, because it had no verdict on the file. So all three rows come from the attack: two are the
 > attacker taking data out, and one is the defence reacting to the tool that did it. The title and the text are left as
 > written, with notes. The evidence is in
-> [the matrix](../coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).
+> [the matrix](../coverage-matrix-5-after-the-runs.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).
 
 ## 1. What the alert showed
 
@@ -48,7 +48,7 @@ would have meant nothing.
 ## 3. Queries
 
 The rule, verbatim, over the window - the full text is in
-[the matrix cell](../coverage-matrix.md).
+[the matrix cell](../coverage-matrix-1-before.md#15---large-outbound-transfer-phases-11-and-12--fires-on-both-exfils-plus-one-false-positive).
 
 The attribution query, which is what turns a row into a verdict:
 
@@ -107,7 +107,7 @@ that a Windows service downloaded something, which is what a volume threshold se
 > **Corrected 28 December 2026 - not a download, and not benign.** The bytes went out, not in: this rule counts what a host sends. They are Defender
 > uploading `C:\Temp\GlobalProtect_Update.exe`, this lab's own implant, because it had no verdict on it. Event `2050`
 > names the file at 16:48:28, eleven seconds after the second flow began. The same pairing holds for
-> [all four of these uploads in 60 days](../coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).
+> [all four of these uploads in 60 days](../coverage-matrix-5-after-the-runs.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft).
 >
 > So the third row was the one that mattered most. Of the Splunk rules as they shipped then, no other reacted to the arrival of
 > this implant, which went on to hold a session for 9.2 hours. This case dismissed the row because the address belonged to
@@ -164,7 +164,7 @@ than a byte count, since it identifies *what* left rather than how much. And the
 signature on it: this is stock Suricata with no custom rules, so the exfiltration is fully
 recorded and entirely unalerted.
 
-> **Corrected 26 December 2026.** Not stock: [no signatures at all](../coverage-matrix.md#suricata-has-never-had-a-signature-loaded). The sensor looks for its rule file
+> **Corrected 26 December 2026.** Not stock: [no signatures at all](../coverage-matrix-5-after-the-runs.md#suricata-has-never-had-a-signature-loaded). The sensor looks for its rule file
 > in the wrong directory, so whether a stock signature would have matched this transfer is unknown.
 
 Visibility without a rule, in the layer best placed to say what was taken. Same shape as
@@ -198,7 +198,7 @@ coupling is [already noted in the plan](../README.md) and this case is where it 
 the threshold and a hardening verdict are tied to the same number.
 
 **Resolved, 4 Dec 2026.** Step 8 ran (see section 4.4 above, and
-[the step 8 section of `coverage-matrix.md`](../coverage-matrix.md#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026))
+[the step 8 section of `coverage-matrix.md`](../coverage-matrix-4-step-9.md#step-8-benign-window-with-internet---rule-15-measured-4-dec-2026))
 and the threshold did not move: 10 MB is kept, because the recurring benign outlier (12.6 MB, one
 upload) and the lowest true positive (14.3 MB) sit 1.7 MB apart - no threshold separates them. The
 "Owed" table's first row is closed on that basis, not by producing a new number. The risk this
@@ -207,7 +207,7 @@ transfer. The other two "Owed" rows - weighting or dropping the port list, and t
 signature decision - are untouched by step 8 and remain open.
 
 **Closed, 28 December 2026.** `#15` is scheduled at the same 10 MB. The port list lost its weight: the output now names
-the destination that took most of the bytes, and its share. Suricata [has its signatures](../coverage-matrix.md#suricata-has-signatures-now-and-what-they-cost); whether one of them matches this transfer
+the destination that took most of the bytes, and its share. Suricata [has its signatures](../coverage-matrix-5-after-the-runs.md#suricata-has-signatures-now-and-what-they-cost); whether one of them matches this transfer
 has not been tested.
 
 ## 7. What a reader should take from this

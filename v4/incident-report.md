@@ -40,16 +40,16 @@ recorded and not sent to anyone.
 
 | What | State | Why |
 | ---- | ----- | --- |
-| `fcastle` | compromised | Password guessed. [Domain Admin](coverage-matrix.md#both-stolen-accounts-are-domain-admins) |
-| `SQLService` | compromised | Password cracked. [Domain Admin and Enterprise Admin](coverage-matrix.md#both-stolen-accounts-are-domain-admins) |
-| **`Administrator` of the domain** | **treat as compromised** | Its password [was saved on both workstations](coverage-matrix.md#the-password-of-the-domain-administrator-was-saved-on-both-workstations), and the memory of one was read |
+| `fcastle` | compromised | Password guessed. [Domain Admin](coverage-matrix-5-after-the-runs.md#both-stolen-accounts-are-domain-admins) |
+| `SQLService` | compromised | Password cracked. [Domain Admin and Enterprise Admin](coverage-matrix-5-after-the-runs.md#both-stolen-accounts-are-domain-admins) |
+| **`Administrator` of the domain** | **treat as compromised** | Its password [was saved on both workstations](coverage-matrix-5-after-the-runs.md#the-password-of-the-domain-administrator-was-saved-on-both-workstations), and the memory of one was read |
 | SPIDERMAN, THEPUNISHER | compromised | Implants, memory read, scheduled task |
 | Other accounts used on THEPUNISHER | treat as compromised | What was read from memory was not recorded |
 | **HYDRA-DC and the domain** | **treat as compromised** | The attacker held two accounts that control them |
 | `tstark` | password not guessed | The account locked before any password matched |
 | Splunk, Wazuh, network sensor | not touched | No connection from the attacker was seen |
 
-**The logs of the domain controller [were searched](coverage-matrix.md#what-the-dc-recorded-that-day)**, from 11:00 that day to 03:00 the next:
+**The logs of the domain controller [were searched](coverage-matrix-5-after-the-runs.md#what-the-dc-recorded-that-day)**, from 11:00 that day to 03:00 the next:
 
 - `fcastle` logged on once, at 11:48, to ask for the ticket. `SQLService` did not.
 - No account was created, no password was reset and nobody was added to a group. The log does record such changes, so this can
@@ -58,7 +58,7 @@ recorded and not sent to anyone.
   other days too, so they are not proof of the attacker.
 
 This does not prove that nothing was taken. The log that records password copying from a domain controller
-[was switched off](coverage-matrix.md#8-could-not-have-matched-even-with-its-input) that day.
+[was switched off](coverage-matrix-5-after-the-runs.md#8-could-not-have-matched-even-with-its-input) that day.
 
 ## What has to be done, in this order
 
@@ -90,9 +90,9 @@ Windows machines were put back to a clean snapshot on 9 November.
 | No rule for a stolen Kerberos ticket | open |
 | Windows records the use of a saved password, and no rule reads it | open |
 | Guessing of account names is visible only in Zeek, and no rule reads it | open |
-| Remote session between workstations | [rule added](coverage-matrix.md#change-window-28-december-2026) |
-| An implant that connects once and stays connected | [rule changed](coverage-matrix.md#change-window-28-december-2026) |
-| Large transfers out | [rule switched on](coverage-matrix.md#change-window-28-december-2026) |
+| Remote session between workstations | [rule added](coverage-matrix-5-after-the-runs.md#change-window-28-december-2026) |
+| An implant that connects once and stays connected | [rule changed](coverage-matrix-5-after-the-runs.md#change-window-28-december-2026) |
+| Large transfers out | [rule switched on](coverage-matrix-5-after-the-runs.md#change-window-28-december-2026) |
 
 ## More
 

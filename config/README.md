@@ -167,7 +167,7 @@ cleared it and every channel resumed within a minute.
 > had failed to start. `splunkd.log` on the host has the Windows log input killed at that second
 > for not answering within thirty seconds, and the forwarder does not try again until it is
 > restarted. It happened once more, on 22 December, and lasted eight hours:
-> [the matrix](../v4/coverage-matrix.md#thepunisher-sent-no-windows-logs-for-eight-hours-and-seven-alerts-went-unanswered---22-dec-2026).
+> [the matrix](../v4/coverage-matrix-4-step-9.md#thepunisher-sent-no-windows-logs-for-eight-hours-and-seven-alerts-went-unanswered---22-dec-2026).
 
 This is worse than the gap it was found chasing. A host whose security telemetry is dead but
 whose performance counters keep arriving **looks healthy in every "is this host reporting?"

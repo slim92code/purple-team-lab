@@ -7,7 +7,7 @@
 | Severity | High. These are the steps that connect the ones that did alert. |
 | MITRE | [T1550.003 - Pass the Ticket](https://attack.mitre.org/techniques/T1550/003/), [T1021.006 - WinRM](https://attack.mitre.org/techniques/T1021/006/), [T1074.001 - Local Data Staging](https://attack.mitre.org/techniques/T1074/001/) |
 | Verdict | ~~Three true positives, no alerts.~~ Corrected 26 Dec 2026: one step with no alert in any layer, the Pass-the-Ticket. |
-| Cells | Phases 6 and 7 in [the coverage matrix](../coverage-matrix.md) - neither has a numbered Splunk cell |
+| Cells | Phases 6 and 7 in [the coverage matrix](../coverage-matrix-1-before.md#phase-6---pass-the-ticket-executed-and-nothing-in-any-layer-alerts) - neither has a numbered Splunk cell |
 
 > **Corrected 26 December 2026 - two of the three silent steps were not silent.** This case was written from
 > the Splunk alert queue and Zeek. Reading Wazuh, Defender and the PowerShell log for the same minutes
@@ -21,7 +21,7 @@
 >
 > So the estate was not blind in the middle of the chain. It had the pivot at a level nobody reads, and one
 > step nothing reads at all. The title describes the Splunk queue. Evidence:
-> [WinRM](../coverage-matrix.md#winrm-was-alerted-on-in-both-runs-at-level-4), [the 16:24 session](../coverage-matrix.md#the-1624-session-delivered-an-implant-and-nothing-was-collected).
+> [WinRM](../coverage-matrix-5-after-the-runs.md#winrm-was-alerted-on-in-both-runs-at-level-4), [the 16:24 session](../coverage-matrix-5-after-the-runs.md#the-1624-session-delivered-an-implant-and-nothing-was-collected).
 
 ## 1. Where this case starts
 
@@ -235,7 +235,7 @@ Held until after the hardening run, with one exception: **correcting the matrix'
 is not a rule change** and has been done.
 
 > **28 December 2026: the WinRM rows are closed, the Pass-the-Ticket row is not.** The rule
-> [runs in Splunk](../coverage-matrix.md#the-other-rules-over-60-days). It names the two workstations instead of keeping a list of approved sources, and it does not
+> [runs in Splunk](../coverage-matrix-5-after-the-runs.md#the-other-rules-over-60-days). It names the two workstations instead of keeping a list of approved sources, and it does not
 > filter on the connection state, so the reset connection counts. Over 60 days it returns both attack runs and one test. Of this case's
 > gaps one is left: nothing alerts when a stolen ticket is used.
 
@@ -254,11 +254,11 @@ catches the attempt, and whether the attempt still works.
 > Pass-the-Ticket phase has not been re-run. What *was* measured at that lever is that a Windows
 > interactive logon falls back to NTLM and succeeds while the Kerberos evidence disappears
 > entirely; a tool asking specifically for a Kerberos TGT has nothing to fall back to, which is why
-> the prediction is still reasonable. See [the matrix](../coverage-matrix.md).
+> the prediction is still reasonable. See [the matrix](../coverage-matrix-2-hardening.md#bundle-4a-measured-10-nov-2026---the-rc4-was-never-a-misconfigured-account-it-was-the-domain-default).
 > (Corrected 28 December 2026: the first of the three [was not
-> tested](../coverage-matrix.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour), because its
+> tested](../coverage-matrix-2-hardening.md#the-enforcement-was-a-preference-and-the-zero-was-client-behaviour), because its
 > value was written where the KDC does not look for it. The rest stands.)
-> (Measured since, on 4 December: the RC4 request [was refused](../coverage-matrix.md#phase-6---pass-the-ticket-no-coverage-same-as-before---and-a-clean-three-step-trace-behind-the-silence),
+> (Measured since, on 4 December: the RC4 request [was refused](../coverage-matrix-3-step-7.md#phase-6---pass-the-ticket-no-coverage-same-as-before---and-a-clean-three-step-trace-behind-the-silence),
 > as predicted, and the same step then succeeded with AES through a second tool.)
 
 

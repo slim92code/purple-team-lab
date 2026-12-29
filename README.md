@@ -23,16 +23,19 @@ tool was running inside it.*
 | Hunted without an alert to start from | [Two hunts](v4/hunts/) |
 | Hardened the domain and measured what changed | [Before and after, side by side](v4/coverage-matrix.md#consolidated-verdicts---before-step-7-step-9-side-by-side) |
 
-## Three things I found
+## Four things I found
 
-1. **The traffic I had called harmless was the attack.** Since November I had a 12 MB upload to Microsoft marked as
+1. **The domain Administrator's password was saved on both workstations.** Windows had used it by itself 79 times in two
+   months, and none of my rules noticed. I found it while checking one sentence of my own report.
+   ([how I found out](v4/coverage-matrix-5-after-the-runs.md#the-password-of-the-domain-administrator-was-saved-on-both-workstations))
+2. **The traffic I had called harmless was the attack.** Since November I had a 12 MB upload to Microsoft marked as
    normal. It was Windows Defender sending my own test malware in for analysis, four times out of four.
-   ([how I found out](v4/coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft))
-2. **A rule can be loaded and never fire.** My Wazuh rule for password theft was tied to a group that does not exist. It
+   ([how I found out](v4/coverage-matrix-5-after-the-runs.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft))
+3. **A rule can be loaded and never fire.** My Wazuh rule for password theft was tied to a group that does not exist. It
    counted as coverage, and Wazuh had been printing the warning all along. ([the case](v3/investigations/CASE-05-lsass-access.md))
-3. **Blocking an attack can hide it.** With LSA Protection on, the password theft failed, and the rule that had caught it
+4. **Blocking an attack can hide it.** With LSA Protection on, the password theft failed, and the rule that had caught it
    before saw nothing at all.
-   ([the measurement](v4/coverage-matrix.md#bundle-2-measured-9-nov-2026---lsa-protection-blocks-the-attack-and-erases-the-evidence))
+   ([the measurement](v4/coverage-matrix-2-hardening.md#bundle-2-measured-9-nov-2026---lsa-protection-blocks-the-attack-and-erases-the-evidence))
 
 ## The lab
 

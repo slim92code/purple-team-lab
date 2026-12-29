@@ -7,7 +7,7 @@ hypothesis disproven".
 
 **The selection rule is to hunt the gaps, not the wins.** A hunt that re-describes an alert which
 already fired is triage in reverse. The material here is what the
-[before-run column](../coverage-matrix.md) measured as missing.
+[before-run column](../coverage-matrix-1-before.md#before-run---un-hardened-baseline-6-nov-2026) measured as missing.
 
 | Hunt | Hypothesis | Outcome |
 | ---- | ---------- | ------- |

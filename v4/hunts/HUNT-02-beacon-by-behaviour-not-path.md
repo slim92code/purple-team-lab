@@ -18,7 +18,7 @@
 The [v4 plan](../README.md) framed this hunt as *"`Purple - C2 Beacon` ships unscheduled because
 legitimate software beacons from `AppData` too"*. That was true on 24 October and is not true
 now: the rule was given an allowlist in `485811a` on 3 November, scheduled, and
-[it fired at 12:10](../coverage-matrix.md) on the before-run chain. The framing is stale and the
+[it fired at 12:10](../coverage-matrix-1-before.md#the-alert-history-which-this-column-should-have-read-first) on the before-run chain. The framing is stale and the
 hunt is better for it.
 
 What makes the question live is that **the allowlist has already failed once.**
@@ -120,7 +120,7 @@ interleaved seven seconds apart: gaps of 52.7 s and 7.4 s, taking turns. The imp
 
 **What the signal measures is narrower than its name.** Those intervals are an implant failing to connect
 and trying again every minute. Once a session held, on both hosts, there was
-[one connection for hours](../coverage-matrix.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session) and no interval to measure. So regularity finds an
+[one connection for hours](../coverage-matrix-5-after-the-runs.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session) and no interval to measure. So regularity finds an
 implant that is retrying, and says nothing about one that is connected.
 
 ## 3. S2 - destination cardinality: **proven, conditional on the path filter**
@@ -195,9 +195,9 @@ recommendation has to pass.
 
 > **Replaced 26 December 2026.** Neither condition below would see a session that connects once and stays,
 > which is what both hosts had for most of the day. The change that does is smaller: drop `beacons > 5` from
-> `#2`. Over 21 lab days that costs [two more OneDrive entries in the allowlist](../coverage-matrix.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session), and
+> `#2`. Over 21 lab days that costs [two more OneDrive entries in the allowlist](../coverage-matrix-5-after-the-runs.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session), and
 > the only other row that is not an implant is a test program of the lab's own. The ratio can still be added later as a severity, not as a gate.
-> **Deployed 28 December 2026**, and over 60 days it returns [what was predicted](../coverage-matrix.md#the-other-rules-over-60-days).
+> **Deployed 28 December 2026**, and over 60 days it returns [what was predicted](../coverage-matrix-5-after-the-runs.md#the-other-rules-over-60-days).
 
 **Add a behavioural condition to `#2`, after the hardening run, and stop extending the allowlist.**
 

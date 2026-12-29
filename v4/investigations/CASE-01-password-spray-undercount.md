@@ -7,7 +7,7 @@
 | Severity | High |
 | MITRE | [T1110.003 - Password Spraying](https://attack.mitre.org/techniques/T1110/003/) |
 | Verdict | True positive. The rule written for it did not fire, and the reason is in the telemetry rather than the threshold. |
-| Cell | [`#5` in the coverage matrix](../coverage-matrix.md) |
+| Cell | [`#5` in the coverage matrix](../coverage-matrix-1-before.md#5---password-spray-phase-2--silent-one-account-below-threshold) |
 
 ## 1. Where this case starts
 
@@ -220,7 +220,7 @@ events*, a built-in frequency rule.
 > the technique. Both layers were credited with a coverage they only had because two attacks
 > landed in the same few seconds - and the verdict in section 5, that the estate detected this
 > spray, does not survive. Full re-measurement in
-> [the matrix](../coverage-matrix.md).
+> [the matrix](../coverage-matrix-2-hardening.md#control-re-run-after-bundle-1-9-nov-2026---and-a-rule-that-matches-without-firing).
 >
 > `Purple - Spray Success` is a separate problem and is covered in 4.4 below: today its search
 > matched and the alert was suppressed before delivery.
@@ -250,7 +250,7 @@ So the support for "Wazuh covers this phase" is **zero false positives across ro
 hours of verified-alive Wazuh carrying 744 benign audit failures.** Stronger than it first looked,
 and still not a working day.
 
-> **Measured 26 December 2026** over [60 days, 21 of them with the lab on](../coverage-matrix.md#60205-silent-in-step-7-and-its-false-positives-counted). `60205` fired on both
+> **Measured 26 December 2026** over [60 days, 21 of them with the lab on](../coverage-matrix-5-after-the-runs.md#60205-silent-in-step-7-and-its-false-positives-counted). `60205` fired on both
 > attack runs of 30 October and 6 November, and 15 times on 6 December, the day a workstation's own account
 > was failing against the domain. On the other 18 days, never. And it stayed silent in step 7, where the spray
 > and the brute force were eleven minutes apart, which agrees with the reversal in 4.4.

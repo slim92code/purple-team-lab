@@ -12,7 +12,7 @@
 
 With a rule that matched and did not alert.
 
-The [bundle 1 control re-run](../coverage-matrix.md) repeated the password spray at 16:34:48.
+The [bundle 1 control re-run](../coverage-matrix-2-hardening.md#control-re-run-after-bundle-1-9-nov-2026---and-a-rule-that-matches-without-firing) repeated the password spray at 16:34:48.
 `Purple - Spray Success` returns a row for it when run by hand. The scheduled search then ran at
 16:40, 16:50 and 17:00, succeeded every time, returned one result every time - and no alert was
 recorded for any of them.
@@ -270,7 +270,7 @@ throttled real detection.
 > **28 December 2026.** The cause was not found. The check was run once more [on 25 December](../README.md#build-sequence), after the
 > lab had been off for two days, which is the condition this case suspects. Two rules had fired, both on their own slot. The
 > check lists only runs that fired, so a stale run without a result would not show. The 26 alerts of [4 to 6
-> December](../coverage-matrix.md#the-alert-history-of-4-to-6-december-read-28-december-2026) had their own slots too. Nothing marks a replayed result yet.
+> December](../coverage-matrix-3-step-7.md#the-alert-history-of-4-to-6-december-read-28-december-2026) had their own slots too. Nothing marks a replayed result yet.
 
 ## 7. What a reader should take from this
 

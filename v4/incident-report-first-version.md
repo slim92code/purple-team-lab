@@ -3,7 +3,7 @@
 > **This is the report as written on 7 November, with its corrections.** The current one is
 > [incident-report.md](incident-report.md). It replaces this one because of a seventh error, found on 28 December 2026:
 > the section below says that the domain controller was reached and not compromised. Both stolen accounts were
-> [Domain Admins](coverage-matrix.md#both-stolen-accounts-are-domain-admins), so the whole domain was lost at 11:32, and no evidence here shows otherwise.
+> [Domain Admins](coverage-matrix-5-after-the-runs.md#both-stolen-accounts-are-domain-admins), so the whole domain was lost at 11:32, and no evidence here shows otherwise.
 
 **Scope:** the v4 before-run. A full intrusion chain executed against the un-hardened estate, to
 establish the detection baseline the hardening run will be compared against.
@@ -16,18 +16,18 @@ This report answers **how far it went**. Whether each individual alert was real 
 > logs. The text is left as written on 7 November, with the rows marked.
 >
 > 1. **There was no internal data pull.** The 16:24 WinRM session fetched an implant onto THEPUNISHER and
->    started it. Wazuh `92207` (level 12) and Defender caught it. ([evidence](coverage-matrix.md#the-1624-session-delivered-an-implant-and-nothing-was-collected))
+>    started it. Wazuh `92207` (level 12) and Defender caught it. ([evidence](coverage-matrix-5-after-the-runs.md#the-1624-session-delivered-an-implant-and-nothing-was-collected))
 > 2. **The WinRM pivot did raise an alert**, Wazuh `92110`, at level 4. Of the three steps called unalerted
->    below, only the Pass-the-Ticket is. ([evidence](coverage-matrix.md#winrm-was-alerted-on-in-both-runs-at-level-4))
+>    below, only the Pass-the-Ticket is. ([evidence](coverage-matrix-5-after-the-runs.md#winrm-was-alerted-on-in-both-runs-at-level-4))
 > 3. **The level 15 alert is not the implant.** `92213` fired on a file PowerShell writes when it starts. The
->    implant itself was seen at levels 6 and 12. ([evidence](coverage-matrix.md#92213-at-level-15-is-powershell-starting-not-the-implant))
+>    implant itself was seen at levels 6 and 12. ([evidence](coverage-matrix-5-after-the-runs.md#92213-at-level-15-is-powershell-starting-not-the-implant))
 > 4. **The C2 sessions were not detected.** Both C2 rules fired because SPIDERMAN's implant failed to connect
 >    for five minutes, which did name the right host. The sessions that followed ran for 13.8 hours there and
 >    9.2 on THEPUNISHER with no rule seeing them.
->    ([evidence](coverage-matrix.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session))
+>    ([evidence](coverage-matrix-5-after-the-runs.md#both-c2-rules-fired-on-reconnects-and-neither-saw-a-session))
 >
 > **Added 28 December 2026.** A fifth, about the implant that ran on THEPUNISHER from 16:48. Defender had no verdict on it and
-> [sent it to Microsoft for analysis](coverage-matrix.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft), 49 seconds after it was written, and logged that as event
+> [sent it to Microsoft for analysis](coverage-matrix-5-after-the-runs.md#the-126-mb-upload-was-defender-sending-the-labs-implants-to-microsoft), 49 seconds after it was written, and logged that as event
 > `2050`. Wazuh had seen the file arrive too, at the level 6 of point 3. No rule read `2050` then.
 >
 > And a sixth: "thirty-seven minutes" is Splunk. Wazuh's `60205`, at level 10, came in the minute of the spray, 11:32, which
@@ -164,7 +164,7 @@ Every one of them. The interesting part is *how* each fails, because the failure
 | **Windows / Splunk** | roast, C2 path, LSASS, persistence, exfiltration volume | **the enumeration entirely** (no event is written), 5 of 8 spray principals, the lateral session ~~, the internal pull~~ |
 | **Zeek** | enumeration, all 8 spray principals, roast, C2 fingerprint, lateral session, both exfiltrations ~~, the internal pull~~ | LSASS, persistence, the implant drop - no host visibility at all |
 | **Wazuh** | spray, lockout **with the account name**, LSASS, persistence, the implant drop ~~at severity 15~~, the WinRM pivot at level 4 | the enumeration, the roast, exfiltration volume |
-| **Suricata** | the RC4 negotiation, the exfiltrated **file itself** via `fileinfo` | everything else, and it raised no alert on anything - ~~stock ruleset~~ [no signature was loaded](coverage-matrix.md#suricata-has-never-had-a-signature-loaded) |
+| **Suricata** | the RC4 negotiation, the exfiltrated **file itself** via `fileinfo` | everything else, and it raised no alert on anything - ~~stock ruleset~~ [no signature was loaded](coverage-matrix-5-after-the-runs.md#suricata-has-never-had-a-signature-loaded) |
 | **Sysmon** | C2 process and path on both hosts, LSASS access | all network volume, all Kerberos |
 
 Two conclusions, and the second is the one worth carrying.
@@ -239,9 +239,9 @@ and
 **Nothing above has been fixed.** Every change is held until after the hardening run, because
 altering a rule between the before and after columns destroys the comparison those columns exist
 to produce. The list of what is owed, and why each item waits, is in
-[the matrix](coverage-matrix.md#still-owed-to-this-matrix).
+[the matrix](coverage-matrix-5-after-the-runs.md#still-owed-to-this-matrix).
 
-> **28 December 2026.** The hardening runs are over and [the held changes are in](coverage-matrix.md#change-window-28-december-2026). Of the gaps above,
+> **28 December 2026.** The hardening runs are over and [the held changes are in](coverage-matrix-5-after-the-runs.md#change-window-28-december-2026). Of the gaps above,
 > the lateral session, the C2 session that stays, and the rule in no inventory are closed. The notification action, the
 > Pass-the-Ticket rule and the enumeration rule are still open.
 

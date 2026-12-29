@@ -1,7 +1,7 @@
 # v4 alert-triage case files
 
 One file per cell worth investigating, written against the
-[before-run column](../coverage-matrix.md) - the un-hardened estate, measured 6 November 2026.
+[before-run column](../coverage-matrix-1-before.md#before-run---un-hardened-baseline-6-nov-2026) - the un-hardened estate, measured 6 November 2026.
 Each follows the same shape: what the alert showed or failed to show, the questions asked, the
 queries run verbatim, the findings, a verdict, and what is owed.
 
@@ -34,5 +34,5 @@ because an inert rule and a quiet estate produce the same empty table and mean o
 
 The column these are written against produced four near-miss queries across two independent
 passes, one of which returned a partial result that looked like an answer. That history is
-recorded in [the matrix's method section](../coverage-matrix.md), and it is why every case file
+recorded in [the matrix's method section](../coverage-matrix.md#marks), and it is why every case file
 here carries its SPL.

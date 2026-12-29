@@ -144,7 +144,7 @@ indexer alone. Closing that needs a second heartbeat feed on `wazuh-vm`; scoped 
 
 **Status: loading, with a first alert and 88 minutes of noise measured. No attack has been run against them.**
 
-Suricata 6.0.4 on `security-vm` had been running [without one signature](../coverage-matrix.md#suricata-has-never-had-a-signature-loaded) at every start its log still
+Suricata 6.0.4 on `security-vm` had been running [without one signature](../coverage-matrix-5-after-the-runs.md#suricata-has-never-had-a-signature-loaded) at every start its log still
 holds, the oldest from 23 September. `suricata-update` writes to `/var/lib/suricata/rules`, and `suricata.yaml` read `/etc/suricata/rules`.
 
 | | Before | After |
@@ -161,7 +161,7 @@ HOME_NET: "[192.168.182.0/25,192.168.182.128/30,192.168.182.134/31,192.168.182.1
 ```
 
 **The cost:** the start takes about two minutes now, and the machine uses 1.2 of its 3.8 GiB of memory. The previous file is kept
-beside it as `suricata.yaml.bak-28dec`. [What it alerts on in a quiet lab](../coverage-matrix.md#suricata-has-signatures-now-and-what-they-cost) is in the matrix.
+beside it as `suricata.yaml.bak-28dec`. [What it alerts on in a quiet lab](../coverage-matrix-5-after-the-runs.md#suricata-has-signatures-now-and-what-they-cost) is in the matrix.
 
 `security-vm` shows UTC, an hour behind the workstations and Splunk. Its clock is right.
 

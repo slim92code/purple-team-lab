@@ -7,7 +7,7 @@
 | Severity | Low on its own. It supplied the target list for [CASE-01](CASE-01-password-spray-undercount.md). |
 | MITRE | [T1087.002 - Domain Account Discovery](https://attack.mitre.org/techniques/T1087/002/) |
 | Verdict | True positive, undetected. Structural, not a threshold. |
-| Cell | [`#11` in the coverage matrix](../coverage-matrix.md) |
+| Cell | [`#11` in the coverage matrix](../coverage-matrix-1-before.md#11---kerbrute-user-enumeration-phase-1--silent-structural) |
 
 ## 1. Where this case starts
 
@@ -123,7 +123,7 @@ Kerberoasting on `zeek/kerberos`, WinRM lateral movement on `zeek/conn`, and the
 `zeek/ssl`. None keys on `KDC_ERR_C_PRINCIPAL_UNKNOWN`.
 
 > **Added 26 December 2026.** "No signature on it" in the Suricata row could not have read otherwise: the
-> sensor [has never had a signature loaded](../coverage-matrix.md#suricata-has-never-had-a-signature-loaded). It has had them
+> sensor [has never had a signature loaded](../coverage-matrix-5-after-the-runs.md#suricata-has-never-had-a-signature-loaded). It has had them
 > since 28 December.
 
 So the one layer that can see this attack has no rule that reads it, and the only rule that
